@@ -91,7 +91,7 @@ Só as que continuam valendo. Nenhuma bloqueia a operação de hoje.
 | **75** | Suítes que fixavam o mês corrente — **fechadas** em 01/12 (commit `3daa7dc`). | — | fechada |
 | **76** | Leituras administrativas sem autenticação (16 rotas) — **fechada** em 01/12 (commit `6103dd2`). | Crítica | fechada |
 | **77** | Escritas administrativas sem sessão + autor vindo do corpo — **fechada** em 01/12 (commit `a2946ef`). Ver 4-A.2. | Crítica | fechada |
-| **78** | `GET /api/colaboradores` não devolve `papel`: a tela não mostra quem é administrador. | Média | aberta — ver 4-A.3 |
+| **78** | `GET /api/colaboradores` não devolvia `papel` — **fechada** em 01/12 (commit `3ded20d`): lista traz `papel`, linha mostra selo ADMIN, CSV ganhou coluna. | Média | fechada |
 
 **Nota sobre a 64:** é a única dívida que degrada um documento oficial. O espelho impresso continuaria correto, mas a tela de auditoria acusaria quebra falsa. Se o sistema for para produção com ajuste de horário em uso, esta precisa ser resolvida antes.
 
@@ -418,3 +418,37 @@ Acrescentadas:
 Os 22 arquivos anteriores foram movidos para `docs/historico/`. Nenhum foi apagado: eles contam a história das decisões que este documento resume. A v16 é a fonte do raciocínio técnico detalhado das etapas 16 e 16.1; a v7 é a fonte do detalhamento caso a caso do plano de testes.
 
 **Este documento é a única fonte viva.** Os demais são consulta.
+
+
+---
+
+# Capítulo 4-B — Estado do manual e das capturas (01/12/2026)
+
+## 4-B.1 Regressão encontrada ao capturar os prints
+
+Cinco telas administrativas caíam na tela de login: Colaboradores, Escalas,
+Triagem, Relatórios e Auditoria. Causa: chamadas `Api.requisitar('/api/...')`
+diretas, que não passam pelas funções de `api.js` que ganharam `token` quando
+as leituras passaram a exigir sessão. Corrigido em `378f3d6` — 4 chamadas.
+
+**TRIAGEM continua com 401** e a chamada não foi localizada. É o primeiro item
+a resolver: a tela principal do processo administrativo não abre.
+
+## 4-B.2 Capturas do manual — 2 de ~8
+
+| Arquivo | Estado |
+|---|---|
+| `01-login.png` | real |
+| `02-painel.png` | real |
+| 03 a 08 | **descartadas** — todas com o mesmo md5, eram a tela de login |
+
+O script `app/scripts/capturar-manual-admin.js` (puppeteer-core + Chromium do
+sistema) já faz login pela API e captura por tela; `diag-telas.js` relata por
+que uma tela cai no login. Rodar os dois depois de corrigir a triagem resolve
+as capturas restantes.
+
+## 4-B.3 O que o manual NÃO cumpre
+
+O critério de aceite da T4 exige um administrador real executando **M-A03,
+M-A06, M-A07 e M-A09** sem ajuda. Não foi feito: o manual foi escrito olhando
+o sistema, não validado como material de ensino.
