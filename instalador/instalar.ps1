@@ -480,6 +480,83 @@ if (-not (Test-Path -LiteralPath $launcherDestino)) {
 
 Ok "lancador em $launcherDestino"
 
+# -------------------------------------------------- 7b) atalhos e icone
+
+Passo '7b/10' 'Criando atalhos e icone do aplicativo'
+
+# Os quatro arquivos que fazem o sistema parecer um programa instalado:
+#   ABRIR-SISTEMA.bat  -> abre em janela de app (Edge/Chrome --app)
+#   DESINSTALAR.bat    -> remove
+#   ponto.ico          -> icone dos atalhos e da janela
+# Sem eles o usuario tem uma pasta com arquivos, nao um sistema.
+
+$PastaAppUsuario = Join-Path $DestinoAbsoluto 'instalador'
+
+foreach ($nome in @('ABRIR-SISTEMA.bat', 'ponto.ico', 'STATUS.bat', 'DESINSTALAR.bat', 'desinstalar.ps1')) {
+    $de = Join-Path $scriptDir $nome
+    $para = Join-Path $PastaAppUsuario $nome
+    if (Test-Path -LiteralPath $de) {
+        Copy-Item -LiteralPath $de -Destination $para -Force
+    } elseif (-not (Test-Path -LiteralPath $para)) {
+        Aviso "arquivo $nome nao encontrado (atalho pode ficar sem ele)"
+    }
+}
+
+$exeAbrir = Join-Path $PastaAppUsuario 'ABRIR-SISTEMA.bat'
+$icone = Join-Path $PastaAppUsuario 'ponto.ico'
+
+if (Test-Path -LiteralPath $exeAbrir) {
+
+    # WScript.Shell cria o .lnk. E a via nativa do Windows: nao exige modulo
+    # extra e funciona em qualquer Windows 10/11.
+    $ws = New-Object -ComObject WScript.Shell
+
+    $areas = @(
+        [Environment]::GetFolderPath('Desktop'),
+        [Environment]::GetFolderPath('Programs')
+    )
+
+    $criados = 0
+    foreach ($area in $areas) {
+        if ([string]::IsNullOrWhiteSpace($area)) { continue }
+        if (-not (Test-Path -LiteralPath $area)) { continue }
+
+        $lnk = Join-Path $area 'Controle de Ponto.lnk'
+        try {
+            $atalho = $ws.CreateShortcut($lnk)
+            $atalho.TargetPath = $exeAbrir
+            $atalho.WorkingDirectory = $PastaAppUsuario
+            $atalho.Description = 'Controle de Ponto - abrir o sistema'
+            if (Test-Path -LiteralPath $icone) {
+                $atalho.IconLocation = $icone
+            }
+            $atalho.WindowStyle = 7   # minimizado: o .bat nao pisca na tela
+            $atalho.Save()
+            $criados++
+        } catch {
+            Aviso "nao foi possivel criar atalho em $area : $($_.Exception.Message)"
+        }
+    }
+
+    if ($criados -gt 0) { Ok "$criados atalho(s) criado(s) com icone" }
+    else { Aviso 'nenhum atalho criado' }
+
+    # Atalho do DESINSTALAR junto ao app, para nao depender de lembrar o caminho
+    $exeDes = Join-Path $PastaAppUsuario 'DESINSTALAR.bat'
+    if (Test-Path -LiteralPath $exeDes) {
+        try {
+            $lnkDes = Join-Path $PastaAppUsuario 'Desinstalar Controle de Ponto.lnk'
+            $a2 = $ws.CreateShortcut($lnkDes)
+            $a2.TargetPath = $exeDes
+            $a2.WorkingDirectory = $PastaAppUsuario
+            if (Test-Path -LiteralPath $icone) { $a2.IconLocation = $icone }
+            $a2.Save()
+        } catch { }
+    }
+} else {
+    Aviso 'ABRIR-SISTEMA.bat ausente: atalhos nao criados'
+}
+
 # --------------------------------------------------------- 8) tarefa agendada
 
 Passo 8 'Registrando a Tarefa Agendada no boot'

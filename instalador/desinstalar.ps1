@@ -66,6 +66,28 @@ if ($tarefa) {
     Write-Host '    tarefa nao existia'
 }
 
+Passo 2.5 'Removendo atalhos do usuario'
+# Atalho que sobrevive a desinstalacao vira icone quebrado na area de trabalho:
+# o usuario clica e nada acontece. Remove antes dos arquivos.
+$areas = @(
+    [Environment]::GetFolderPath('Desktop'),
+    [Environment]::GetFolderPath('Programs')
+)
+$removidos = 0
+foreach ($area in $areas) {
+    if ([string]::IsNullOrWhiteSpace($area)) { continue }
+    $lnk = Join-Path $area 'Controle de Ponto.lnk'
+    if (Test-Path -LiteralPath $lnk) {
+        try { Remove-Item -LiteralPath $lnk -Force; $removidos++ } catch { }
+    }
+}
+$lnkInterno = Join-Path (Join-Path $Destino 'instalador') 'Desinstalar Controle de Ponto.lnk'
+if (Test-Path -LiteralPath $lnkInterno) {
+    try { Remove-Item -LiteralPath $lnkInterno -Force; $removidos++ } catch { }
+}
+if ($removidos -gt 0) { Write-Host "    $removidos atalho(s) removido(s)" }
+else { Write-Host '    nenhum atalho encontrado' }
+
 Passo 3 'Removendo arquivos'
 
 $PastaDados = Join-Path $Destino 'dados'
