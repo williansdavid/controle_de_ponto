@@ -431,16 +431,24 @@ Triagem, Relatórios e Auditoria. Causa: chamadas `Api.requisitar('/api/...')`
 diretas, que não passam pelas funções de `api.js` que ganharam `token` quando
 as leituras passaram a exigir sessão. Corrigido em `378f3d6` — 4 chamadas.
 
-**TRIAGEM continua com 401** e a chamada não foi localizada. É o primeiro item
-a resolver: a tela principal do processo administrativo não abre.
+**TRIAGEM — RESOLVIDA** em `a4c6739`: `Api.listarAjustes` era a única função de
+leitura que ficou sem `token`. Depois disso, as 7 telas abrem com o título
+certo e zero 401.
 
-## 4-B.2 Capturas do manual — 2 de ~8
+## 4-B.2 Capturas do manual — 8 de 8 FEITAS
 
-| Arquivo | Estado |
+| Arquivo | Tela |
 |---|---|
-| `01-login.png` | real |
-| `02-painel.png` | real |
-| 03 a 08 | **descartadas** — todas com o mesmo md5, eram a tela de login |
+| `01-login.png` | identificação |
+| `02-painel.png` | painel de pendências |
+| `03-colaboradores.png` | lista com selo ADMIN |
+| `04-escalas.png` | escalas |
+| `05-triagem.png` | triagem de pendências |
+| `06-fechamento.png` | fechamento de período |
+| `07-relatorios.png` | relatórios |
+| `08-auditoria.png` | auditoria da cadeia |
+
+8 arquivos, 8 md5 distintos, todas do sistema real com dados do seed.
 
 O script `app/scripts/capturar-manual-admin.js` (puppeteer-core + Chromium do
 sistema) já faz login pela API e captura por tela; `diag-telas.js` relata por
@@ -452,3 +460,50 @@ as capturas restantes.
 O critério de aceite da T4 exige um administrador real executando **M-A03,
 M-A06, M-A07 e M-A09** sem ajuda. Não foi feito: o manual foi escrito olhando
 o sistema, não validado como material de ensino.
+
+
+---
+
+# Capítulo 4-C — Fechamento da T4/T5/T6 (01/12/2026)
+
+## 4-C.1 O que foi entregue
+
+| Item | Estado | Evidência |
+|---|---|---|
+| Manual do administrador, 16 seções | **feito** | `app/frontend/manual-admin.html` |
+| Prints das telas | **feito — 8 imagens** | `app/frontend/img/manual-admin/` |
+| Botão de acesso ao manual | **feito — nas 7 telas** | medido: 7/7, 36px, `target=_blank` |
+| Integridade do manual | **verificada** | 16 seções, 8 imagens, 0 quebradas |
+
+Ferramentas criadas, que ficam no repositório:
+- `diag-telas.js` — abre cada rota administrativa e diz o título e os erros de console
+- `diag-401.js` — mostra a **URL** de cada resposta 401 (foi como o bug da triagem apareceu)
+- `capturar-manual-admin.js` — captura as 8 telas com login real
+- `verificar-botao-manual.js` — prova que o botão existe e o manual abre
+
+## 4-C.2 BLOQUEIO: o critério de aceite depende do dono
+
+O critério da T4 exige **um administrador real executando M-A03, M-A06, M-A07 e
+M-A09 sem ajuda**. As três condições abaixo NÃO podem ser medidas por mim:
+
+- "executa sem ajuda" — eu escrevi o texto, sei o que ele quer dizer;
+- "o texto corresponde à tela" — eu já sei onde clicar;
+- "erro classificado como defeito de texto ou de tela" — exige o olhar de quem
+  lê pela primeira vez.
+
+Roteiro entregue ao dono pelo WhatsApp em 01/12/2026.
+
+## 4-C.3 O que continua pendente
+
+| Item | Estado |
+|---|---|
+| T2 — executar os 96 casos do plano de testes | **não feito**. As 12 suítes automatizadas cobrem parte, não os 96 |
+| Dívida 78 | fechada |
+| Dívida 64 | fechada, incluindo a causa raiz (ordem de encadeamento) |
+| Dívida 76/77 | fechadas |
+| Suítes | 12 verdes em banco limpo |
+
+Verde em 01/12, banco recém-semeado: triagem 117 · fechamento 60 ·
+relatório 75 · ajuste-horario 77 · ciência 77 · cálculo 98 ·
+cadeia-ajustes 22 · senha 14 · sessão 21 · admin 36 · admin-login 59 ·
+admin-escrita 24.
