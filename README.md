@@ -145,14 +145,14 @@ Outras regras impostas pelo servidor:
 
 ## Documentação
 
-O roadmap e os manuais estão em `docs/`. Há versões antigas preservadas como
-histórico; a vigente é a de número mais alto:
+- **`docs/ROADMAP.md`** — a fonte viva: estado, próximas etapas, dívidas e regras
+- **`docs/PLANO-DE-TESTES.md`** — os 96 casos de tela
+- `docs/README.md` — por onde começar
+- `docs/manual/` — manual do colaborador em .docx (histórico)
+- `docs/historico/` — 22 documentos anteriores, preservados
 
-- `docs/Roadmap-Desenvolvimento-Sistema-Ponto-v16.docx` — roadmap vigente
-- `docs/Roadmap-Testes-e-Manual-v7.docx` — plano de testes vigente
-- `docs/Plano-Desenvolvimento-Sistema-Ponto_v3.docx` — plano original
-- `docs/manual/` — manual do colaborador
-- `docs/DUMP-1..4.txt` — despejo de código para consulta de contexto
+O manual do colaborador **em uso** não está em `docs/`: é a página
+`app/frontend/manual.html`, aberta pelo link "Manual e duvidas" na tela de login.
 
 ---
 
