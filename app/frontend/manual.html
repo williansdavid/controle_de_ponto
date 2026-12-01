@@ -1107,6 +1107,9 @@ body { background: #fff; }
 <h2 class="part-title-print">Operação</h2>
 <p class="lead-line">Poucos passos, uma vez cada, na ordem. Você não precisa ler as Dúvidas para registrar o ponto.</p>
 
+<div class="callout"><strong>Como abrir este manual de novo.</strong> Na tela de identificação, antes de digitar a senha, clique no link <strong>"Manual e duvidas"</strong>, no rodapé do cartão. Ele abre em outra janela e não atrapalha o registro: feche a janela e siga no sistema.</div>
+
+
 <div class="card-box">
 <h2>1. Registrar o ponto</h2>
 <p class="sec-sub">Até quatro vezes por dia: ao chegar, ao sair para o almoço, ao voltar e ao ir embora. O sistema já sabe qual batida é.</p>
@@ -1128,9 +1131,9 @@ body { background: #fff; }
 <h2>2. Receber e assinar a via do mês</h2>
 <p class="sec-sub">Uma vez por mês a administração imprime o seu espelho e entrega. Você confere, assina e devolve.</p>
 <ol class="steps">
-<li>Receba a folha e confira seu nome, sua matrícula e o mês no alto.
-<figure class="fig"><img class="fig-box" src="./img/manual/05-espelho.png" alt="Primeira página do espelho de ponto mensal" onerror="this.style.minHeight='160px';this.style.background='#eef1f4';this.removeAttribute('src');this.alt='';"><figcaption>Figura 4 — primeira página do espelho</figcaption></figure></li>
-<li>Percorra os dias. Horário com asterisco foi ajustado pelo administrador, e o motivo está logo abaixo da tabela.</li>
+<li>Receba a folha e confira seu nome, sua matrícula e o mês no alto de cada página.
+<figure class="fig"><img class="fig-box" src="./img/manual/05-espelho.png" alt="Primeira página do espelho de ponto mensal" onerror="this.style.minHeight='160px';this.style.background='#eef1f4';this.removeAttribute('src');this.alt='';"><figcaption>Figura 4 — uma página do espelho, com a tabela de dias e os totais</figcaption></figure></li>
+<li>Percorra os dias. Horário com <strong>asterisco</strong>, em negrito e cor âmbar, foi ajustado pelo administrador. O motivo de cada ajuste aparece no bloco <strong>"Horários ajustados pelo administrador"</strong>, que vem depois da tabela — pode estar na página seguinte, procure o título.</li>
 <li>Confira os totais, assine no espaço indicado, preencha a data e devolva ao RH.</li>
 </ol>
 </div>
@@ -1178,7 +1181,7 @@ body { background: #fff; }
 <h3>Aparece "Horario do servidor (sem confirmacao NTP)"</h3>
 <p><strong>O que você viu:</strong> abaixo do relógio, em vez de "HORARIO OFICIAL", o texto "Horario do servidor (sem confirmacao NTP)" e um ponto de status apagado.</p>
 <p><strong>O que significa:</strong> o sistema não conseguiu confirmar o horário com a fonte oficial. O relógio funciona, mas a hora pode estar alguns segundos fora.</p>
-<p><strong>O que fazer:</strong> avise a administração antes de registrar. Liberado, registre normalmente.</p>
+<p><strong>O que fazer:</strong> registre normalmente. Sem a confirmação, o sistema usa o relógio do próprio servidor e <strong>não bloqueia</strong> a marcação. Avise a administração para ela restabelecer a fonte oficial, mas não deixe de registrar por causa disso.</p>
 </article>
 
 <article class="faq-card" data-text="Esqueci batida numero coluna saldo lancar administracao dia incompleto">
@@ -1211,7 +1214,7 @@ body { background: #fff; }
 
 <article class="faq-card" data-text="Marcacao muito recente aguarde segundos clique duplo bloqueio">
 <h3>Apareceu "Marcacao muito recente"</h3>
-<p><strong>O que você viu:</strong> "Marcacao muito recente", com "Ja existe uma batida registrada ha poucos segundos. Aguarde e tente novamente." ou "Aguarde N segundos antes de registrar outra batida."</p>
+<p><strong>O que você viu:</strong> "Marcacao muito recente", com "Aguarde N segundos antes de registrar outra batida." aparecendo um contador regressivo. Em casos raros, no lugar do número aparece "Ja existe uma batida registrada ha poucos segundos. Aguarde e tente novamente."</p>
 <p><strong>O que significa:</strong> duas batidas em sequência imediata. A causa mais comum é clique duplo ou dois colegas registrando ao mesmo tempo no balcão.</p>
 <p><strong>O que fazer:</strong> espere o tempo indicado e registre uma vez só. Se já tinha registrado, confira a coluna antes de tentar de novo.</p>
 </article>
@@ -1219,8 +1222,8 @@ body { background: #fff; }
 <article class="faq-card" data-text="Mes fechado periodo fechado nao deixa registrar reabre administracao">
 <h3>O dia está em mês fechado e não deixa registrar</h3>
 <p><strong>O que você viu:</strong> a tela recusa a batida citando o período fechado.</p>
-<p><strong>O que significa:</strong> a administração já fechou aquele mês, e o sistema não aceita escrita em período fechado.</p>
-<p><strong>O que fazer:</strong> procure a administração. Ela reabre o mês com motivo registrado e fecha de novo.</p>
+<p><strong>O que significa:</strong> o período daquele dia já foi fechado pela administração. Registro em período fechado é recusado para não alterar um mês que já foi conferido e assinado.</p>
+<p><strong>O que fazer:</strong> procure a administração. Só ela reabre o período, com motivo registrado. A batida que faltou é lançada por ela, e o dia é recalculado.</p>
 </article>
 </div>
 <div class="no-result" id="noResult">Nenhuma dúvida encontrada. Tente outra palavra ou procure a administração.</div>
