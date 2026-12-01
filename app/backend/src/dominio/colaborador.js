@@ -169,7 +169,8 @@ function buscar(banco, id) {
 function buscarComSenha(banco, id) {
   return banco
     .prepare(
-      `SELECT id, nome, usuario, senha_hash, ativo
+      `SELECT id, nome, usuario, senha_hash, ativo,
+              COALESCE(senha_flexivel, 0) AS senha_flexivel
          FROM colaborador
         WHERE id = ?`
     )
@@ -272,9 +273,28 @@ function criar(banco, dados) {
     return { ok: false, codigo: 'DADOS_INVALIDOS', mensagem: erroMatricula };
   }
 
-  const erroSenha = senhaSeguranca.validarForca(entrada.senha);
-  if (erroSenha) {
-    return { ok: false, codigo: 'SENHA_FRACA', mensagem: erroSenha };
+  /* Mesma excecao do administrador base, na CRIACAO.
+   *
+   * Se a conta e a 'administrador', a politica de sequencia obvia nao barra
+   * (ver migration 002). Sem isso, recriar a conta base com a senha padrao
+   * pela tela seria impossivel, embora ela ja exista no seed com essa senha.
+   * Para qualquer outro usuario, a regra continua inteira.
+   */
+  const ehAdministradorBase = String(entrada.usuario || '').trim().toLowerCase() === 'administrador';
+
+  if (ehAdministradorBase) {
+    if (typeof entrada.senha !== 'string' || entrada.senha.length < 4) {
+      return {
+        ok: false,
+        codigo: 'SENHA_FRACA',
+        mensagem: 'A senha deve ter ao menos 4 caracteres.',
+      };
+    }
+  } else {
+    const erroSenha = senhaSeguranca.validarForca(entrada.senha);
+    if (erroSenha) {
+      return { ok: false, codigo: 'SENHA_FRACA', mensagem: erroSenha };
+    }
   }
 
   const papel = normalizarPapel(entrada.papel);
@@ -522,9 +542,32 @@ function trocarSenha(banco, id, { senhaAtual, senhaNova, confirmacao } = {}) {
     };
   }
 
-  const erroForca = senhaSeguranca.validarForca(senhaNova);
-  if (erroForca) {
-    return { ok: false, codigo: 'SENHA_FRACA', mensagem: erroForca };
+  /* EXCECAO DO ADMINISTRADOR BASE (pedido do dono, 01/12/2026).
+   *
+   * 'ponto123' esta em SENHAS_OBVIAS. Sem esta excecao a coerencia quebrava:
+   * a senha base servia para ENTRAR (o admin e criado direto no banco) e a
+   * tela "Trocar senha" recusava REDEFINIR para ela.
+   *
+   * A excecao e POR LINHA (coluna senha_flexivel, migration 002), nao uma
+   * folga na politica: os demais colaboradores seguem com a regra inteira.
+   * So o comprimento minimo continua valendo, porque senha de 1 caractere
+   * nao protege nada nem no usuario base.
+   */
+  const flexivel = Number(registro.senha_flexivel) === 1;
+
+  if (flexivel) {
+    if (typeof senhaNova !== 'string' || senhaNova.length < 4) {
+      return {
+        ok: false,
+        codigo: 'SENHA_FRACA',
+        mensagem: 'A senha deve ter ao menos 4 caracteres.',
+      };
+    }
+  } else {
+    const erroForca = senhaSeguranca.validarForca(senhaNova);
+    if (erroForca) {
+      return { ok: false, codigo: 'SENHA_FRACA', mensagem: erroForca };
+    }
   }
 
   if (senhaSeguranca.verificarSenha(senhaNova, registro.senha_hash)) {

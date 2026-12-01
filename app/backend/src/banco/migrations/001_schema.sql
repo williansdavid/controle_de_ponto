@@ -192,6 +192,16 @@ CREATE TABLE IF NOT EXISTS colaborador (
     ativo             INTEGER NOT NULL DEFAULT 1 CHECK (ativo IN (0, 1)),
     papel             TEXT    NOT NULL DEFAULT 'colaborador'
                       CHECK (papel IN ('colaborador', 'admin')),
+    -- senha_flexivel: dispensa a politica de senha obvia para ESTA linha.
+    --
+    -- Pedido do dono (01/12/2026): "liberar a excecao para o admin base".
+    -- 'ponto123' esta em SENHAS_OBVIAS, e sem esta marca a coerencia quebrava:
+    -- a senha base servia para ENTRAR (o admin e criado direto no banco) e a
+    -- tela "Trocar senha" recusava REDEFINIR para ela.
+    --
+    -- E POR LINHA, nao uma folga na politica: os demais colaboradores seguem
+    -- com a regra inteira. Default 0 — ninguem ganha a excecao por engano.
+    senha_flexivel    INTEGER NOT NULL DEFAULT 0 CHECK (senha_flexivel IN (0, 1)),
     criado_em         TEXT    NOT NULL DEFAULT (datetime('now', 'localtime')),
     atualizado_em     TEXT    NOT NULL DEFAULT (datetime('now', 'localtime'))
 );

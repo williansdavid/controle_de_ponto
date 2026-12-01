@@ -44,13 +44,13 @@ DELETE FROM colaborador;
 -- Colaboradores. senha_hash preenchida pelo re-seed.js.
 -- papel: 'colaborador' na maioria, 'admin' apenas para o Willians.
 -- ----------------------------------------------------------------------------
-INSERT INTO colaborador (nome, matricula, usuario, senha_hash, cargo, ativo, papel) VALUES
-('Ana Paula Ribeiro',    '001', 'ana.ribeiro',     'PENDENTE', 'Analista Administrativo', 1, 'colaborador'),
-('Bruno Costa Lima',     '002', 'bruno.lima',      'PENDENTE', 'Tecnico de Suporte',      1, 'colaborador'),
-('Carla Menezes Souza',  '003', 'carla.souza',     'PENDENTE', 'Assistente Financeiro',   1, 'colaborador'),
-('Diego Almeida',        '004', 'diego.almeida',   'PENDENTE', 'Operador de Producao',    1, 'colaborador'),
-('Elaine Ferreira',      '005', 'elaine.ferreira', 'PENDENTE', 'Coordenadora',            1, 'colaborador'),
-('Administrador',        '006', 'administrador',   'PENDENTE', 'Administrador',           1, 'admin');
+INSERT INTO colaborador (nome, matricula, usuario, senha_hash, cargo, ativo, papel, senha_flexivel) VALUES
+('Ana Paula Ribeiro',    '001', 'ana.ribeiro',     'PENDENTE', 'Analista Administrativo', 1, 'colaborador', 0),
+('Bruno Costa Lima',     '002', 'bruno.lima',      'PENDENTE', 'Tecnico de Suporte',      1, 'colaborador', 0),
+('Carla Menezes Souza',  '003', 'carla.souza',     'PENDENTE', 'Assistente Financeiro',   1, 'colaborador', 0),
+('Diego Almeida',        '004', 'diego.almeida',   'PENDENTE', 'Operador de Producao',    1, 'colaborador', 0),
+('Elaine Ferreira',      '005', 'elaine.ferreira', 'PENDENTE', 'Coordenadora',            1, 'colaborador', 0),
+('Administrador',        '006', 'administrador',   'PENDENTE', 'Administrador',           1, 'admin', 1);
 
 -- ----------------------------------------------------------------------------
 -- Escalas, vigentes desde o inicio do ano corrente

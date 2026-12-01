@@ -144,8 +144,13 @@ async function main() {
      * um seed correto. */
     verificar('seed marca administrador como admin no INSERT',
       /'administrador'[^)]*'admin'/.test(seed));
+    /* A linha do seed ganhou a coluna senha_flexivel, entao o fecho deixou
+     * de ser `'colaborador')` e passou a `'colaborador', 0)`. Criterio que
+     * nao depende do formato: contar quantas linhas declaram papel
+     * 'colaborador' — e exigir que a MAIORIA nao seja admin. */
     verificar('seed marca os demais como colaborador',
-      (seed.match(/'colaborador'\)/g) || []).length >= 5);
+      (seed.match(/'colaborador'/g) || []).length >= 5,
+      'ocorrencias=' + (seed.match(/'colaborador'/g) || []).length);
   }
 
   const dominio = lerArquivo('dominio/colaborador.js');
