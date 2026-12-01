@@ -342,20 +342,14 @@
         ));
       }
 
-      // --- bloco de sessao --------------------------------------------------
-      var sessaoBloco = C.el('div', { classe: 'admin-sessao' });
-      sessaoBloco.appendChild(C.el('span', { texto: nomeAdmin + ' \u00b7 ' }));
-      sessaoBloco.appendChild(C.el('span', { classe: 'admin-sessao-tempo', texto: '--' }));
-
-      var rodape = C.el('div', { classe: 'espaco-entre margem-topo' }, [
-        sessaoBloco,
-        C.el('a', {
-          href: '#/login',
-          classe: 'botao botao-secundario',
-          texto: 'Sair',
-        }),
-      ]);
-      area.appendChild(rodape);
+      // v12/v13 (01/12/2026) — ESTA TELA NAO DESENHA MAIS SESSÃO NEM "SAIR".
+      //
+      // Ela desenhava um segundo botao "Sair" e, abaixo, um bloco com
+      // "Willians David 29min 57s". Os dois ja existem na barra do topo, que
+      // aparece em TODAS as telas administrativas. Repetir nao informa duas
+      // vezes: faz a pessoa procurar diferenca entre as duas copias.
+      //
+      // Coerencia entre telas vale mais que atalho local.
     }
 
     renderizar();

@@ -966,21 +966,24 @@ tbody tr:hover td {
   .grade-carga { text-align: left; }
 }
 
-/* ================================================ MENU LATERAL (v9, 01/12)
+/* ================================================ MENU LATERAL (v11, 01/12)
  *
- * Pedido do dono: "deixar o menu principal na lateral esquerda, assim
- * ganhamos mais espaco na tela".
+ * Pedido do dono: "precisa de mais estilo para parecer realmente com um menu"
+ * e "mais cara de sistema".
  *
- * PROBLEMA QUE RESOLVE: a barra horizontal gastava ~80px de altura em toda
- * tela administrativa e, com nove itens, ja estava no limite em 1280px. A
- * grade de escala nao cabia sem rolagem por causa disso.
+ * O QUE MUDOU em relacao ao v9 (que so jogava a barra para o lado):
+ *   - cabecalho de identidade no topo (icone de relogio + nome do sistema),
+ *     que ancorava a coluna e fazia falta — sem ele a coluna comecava vazia;
+ *   - dois grupos com rotulo (OPERACAO / REGISTROS), porque nove itens sem
+ *     agrupamento obrigam a ler todos para achar um;
+ *   - TODOS os itens com icone. Antes os nove tinham icone vazio, e o menu
+ *     lia como lista de links, nao como sistema;
+ *   - item ativo com marca a esquerda e fundo verde suave, em vez de so
+ *     mudar a cor do texto;
+ *   - hover com deslocamento de 1px, que da resposta ao passar o mouse;
+ *   - largura 236px, que cabe "Colaboradores" com icone e contagem.
  *
- * COMO FUNCIONA: so em desktop (>= 1000px). O .admin-nav vira uma coluna
- * fixa a esquerda e o conteudo recebe margem. Em telas menores nada muda: a
- * barra horizontal continua, porque coluna fixa em celular roubaria a largura
- * util que e justamente o que falta la.
- *
- * ESCOPO: so o menu administrativo (.admin-nav), nao a area do colaborador.
+ * ESCOPO: so em >= 1000px. Abaixo disso a barra horizontal continua.
  */
 @media (min-width: 1000px) {
   .admin-nav {
@@ -988,52 +991,170 @@ tbody tr:hover td {
     top: 0;
     left: 0;
     bottom: 0;
-    width: 216px;
+    width: 236px;
     margin: 0;
-    padding: 74px 10px 16px;   /* 74px = altura da barra do topo */
+    padding: 0 10px 18px;
     display: flex;
     flex-direction: column;
     align-items: stretch;
-    gap: 2px;
+    gap: 0;
     overflow-y: auto;
     overflow-x: hidden;
-    background: var(--plano-superficie);
+    background: var(--cor-superficie);
     border-radius: 0;
-    box-shadow: inset -1px 0 0 var(--linha-fraca);
+    box-shadow: inset -1px 0 0 var(--cor-borda);
     z-index: 20;
   }
 
+  /* --- cabecalho de identidade ---------------------------------------- */
+  .admin-nav-marca {
+    position: sticky;
+    top: 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 16px 8px 14px;
+    margin-bottom: 6px;
+    background: var(--cor-superficie);
+    border-bottom: 1px solid var(--cor-borda);
+    z-index: 1;
+  }
+
+  .admin-nav-marca-icone {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    flex: 0 0 auto;
+    border-radius: 9px;
+    background: var(--cor-primaria-suave);
+    color: var(--cor-primaria);
+  }
+
+  .admin-nav-marca-texto {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 1.25;
+  }
+
+  .admin-nav-marca-texto strong {
+    font-size: 13.5px;
+    font-weight: 700;
+    letter-spacing: -.01em;
+    color: var(--cor-texto);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .admin-nav-marca-texto span {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: .02em;
+    color: var(--cor-texto-suave);
+  }
+
+  /* --- grupos ---------------------------------------------------------- */
+  .admin-nav-grupo {
+    padding: 0 0 4px;
+    margin-bottom: 8px;
+  }
+
+  .admin-nav-grupo-titulo {
+    padding: 10px 10px 6px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .09em;
+    text-transform: uppercase;
+    color: #94a3b8;
+  }
+
+  .admin-nav-grupo-itens {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+
+  /* --- item ------------------------------------------------------------ */
   .admin-nav-item {
+    position: relative;
     display: flex;
     align-items: center;
     gap: 10px;
     width: 100%;
-    padding: 9px 12px;
+    padding: 9px 10px;
     border-radius: 8px;
-    white-space: normal;
+    font-size: 13.5px;
+    font-weight: 500;
+    color: var(--cor-texto-suave-aa);
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background .12s ease, color .12s ease, transform .12s ease;
+  }
+
+  .admin-nav-item svg {
+    flex: 0 0 auto;
+    opacity: .8;
+    transition: opacity .12s ease;
+  }
+
+  .admin-nav-item:hover {
+    background: var(--cor-cinza-suave);
+    color: var(--cor-texto);
+    transform: translateX(1px);
+  }
+
+  .admin-nav-item:hover svg { opacity: 1; }
+
+  .admin-nav-item.ativo {
+    background: var(--cor-primaria-suave);
+    color: var(--cor-primaria-escura);
+    font-weight: 650;
+  }
+
+  .admin-nav-item.ativo svg {
+    opacity: 1;
+    color: var(--cor-primaria);
+  }
+
+  /* Marca a esquerda do item ativo: ancora o olho na coluna. */
+  .admin-nav-item.ativo::before {
+    content: "";
+    position: absolute;
+    left: -10px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 3px;
+    height: 20px;
+    border-radius: 0 3px 3px 0;
+    background: var(--cor-primaria);
   }
 
   .admin-nav-item .contagem {
     margin-left: auto;
+    min-width: 20px;
+    padding: 1px 6px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 700;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+    color: var(--cor-texto-suave-aa);
+    background: var(--cor-cinza-suave);
   }
 
-  /* O conteudo abre espaco para a coluna — SO nas telas que tem o menu.
-   *
-   * Sem o :has(), a tela de login e a de marcacao tambem seriam empurradas
-   * 216px para a direita, porque todas renderizam no mesmo #conteudo. */
-  /* A MARGEM TEM DE DESCONTAR, NAO SOMAR.
-   *
-   * `.conteudo` tem width:100% + max-width fixo + margin:0 auto. Só aplicar
-   * margin-left:216px somava a coluna ao 100% e jogava a pagina 96px para
-   * fora da tela em 1400px — o que cortava o botao "Salvar horarios".
-   *
-   * Aqui: a largura vira calc() descontando a coluna, e o max-width tambem,
-   * para o conteudo continuar centralizado dentro do espaco que sobra.
-   */
+  .admin-nav-item.ativo .contagem {
+    color: #fff;
+    background: var(--cor-primaria);
+  }
+
+  /* A MARGEM TEM DE DESCONTAR, NAO SOMAR — ver nota no v9. */
   .conteudo:has(.admin-nav) {
-    margin-left: 216px;
+    margin-left: 236px;
     margin-right: 0;
-    width: calc(100% - 216px);
+    width: calc(100% - 236px);
     max-width: calc(var(--largura-max) - 0px);
     box-sizing: border-box;
   }
@@ -1198,4 +1319,202 @@ tbody tr:hover td {
 .grade-acoes .botao {
   white-space: nowrap;
   flex: 0 0 auto;
+}
+
+
+/* --------------------------------- marca repetida (v11, correcao)
+ *
+ * Com o menu lateral, a marca "NANOSI / Controle de Ponto" aparecia DUAS
+ * vezes na mesma tela: na barra do topo e no cabecalho da coluna. A coluna
+ * e o lugar certo (e o que da identidade ao sistema); a barra do topo fica
+ * so com as acoes da sessao.
+ */
+@media (min-width: 1000px) {
+  .topo-marca {
+    display: none;
+  }
+
+  /* Sem a marca, o space-between jogava as acoes da sessao para a ESQUERDA,
+   * por baixo da coluna. O topo passa a comecar depois da coluna e as acoes
+   * ficam a direita. */
+  .topo {
+    margin-left: 236px;
+    justify-content: flex-end;
+  }
+}
+
+/* ==================================================================== v12
+ * POLIMENTO VISUAL — "cara de sistema" (pedido do dono, 01/12/2026)
+ *
+ * O dono pediu: menu com mais estilo, e todas as telas mais modernas com
+ * aparencia de sistema. O que faltava nao era cor nem ornamento: era
+ * HIERARQUIA e PROFUNDIDADE. Tudo estava no mesmo plano — cartao, fundo e
+ * cabecalho com o mesmo peso, e as metricas do painel do mesmo tamanho do
+ * texto comum.
+ *
+ * Nada aqui muda estrutura, fluxo ou conteudo: so peso visual.
+ * ==================================================================== */
+
+/* ---------------------------------------------------- 1. barra do topo
+ * A barra perdeu a marca (que foi para a coluna) e ficou com fundo claro,
+ * parecendo um segundo cabecalho vazio. Aqui ela vira uma faixa fina e
+ * discreta: o conteudo e o protagonista, nao a moldura.
+ */
+@media (min-width: 1000px) {
+  .topo {
+    height: 56px;
+    background: rgba(255, 255, 255, .82);
+    backdrop-filter: saturate(180%) blur(12px);
+    color: var(--cor-texto);
+    box-shadow: inset 0 -1px 0 var(--cor-borda);
+    padding: 0 24px;
+  }
+
+  /* Os textos da sessao na barra sao claros-para-fundo-escuro no CSS
+   * original; com fundo claro precisam virar escuros, senao somem. */
+  .topo-direita {
+    color: var(--cor-texto-suave-aa);
+  }
+
+  .topo-sessao {
+    background: var(--cor-cinza-suave);
+    box-shadow: inset 0 0 0 1px var(--cor-borda);
+    color: var(--cor-texto-suave-aa);
+  }
+
+  .topo-usuario-nome {
+    color: var(--cor-texto);
+  }
+}
+
+/* ------------------------------------------------- 2. titulo da pagina
+ * O H1 de cada tela administrativa estava com o mesmo peso do resto. Um
+ * sistema moderno tem titulo de secao claro e subtitulo menor: e o que
+ * orienta quem chega de outra tela.
+ */
+.conteudo:has(.admin-nav) h1 {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -.02em;
+  color: var(--cor-texto);
+  margin-bottom: 4px;
+}
+
+/* O rotulo "AREA ADMINISTRATIVA" acima do titulo vira um selo discreto. */
+.conteudo:has(.admin-nav) .admin-rotulo,
+.conteudo:has(.admin-nav) .secao-rotulo {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--cor-primaria);
+  background: var(--cor-primaria-suave);
+  padding: 2px 8px;
+  border-radius: 20px;
+  margin-bottom: 10px;
+}
+
+/* ------------------------------------------------ 3. cartoes e metricas
+ * Metricas (0, 1, 6) precisam saltar; descricao precisa sumir. Sem essa
+ * separacao o cartao de numero le igual ao cartao de texto.
+ */
+.conteudo:has(.admin-nav) .metrica-valor,
+.conteudo:has(.admin-nav) .indicador-valor {
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: -.03em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--cor-texto);
+}
+
+.conteudo:has(.admin-nav) .metrica-rotulo,
+.conteudo:has(.admin-nav) .indicador-rotulo {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--cor-texto-suave-aa);
+  margin-top: 6px;
+}
+
+/* Cartao de metrica ganha um fio de cor no topo: identifica o tipo sem
+ * precisar ler. Verde = normal, ambar = atencao, vermelho = pendencia. */
+.conteudo:has(.admin-nav) .cartao-metrica::before,
+.conteudo:has(.admin-nav) .indicador::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  border-radius: var(--raio-md) var(--raio-md) 0 0;
+  background: var(--cor-primaria);
+  opacity: .9;
+}
+
+.conteudo:has(.admin-nav) .cartao-metrica[data-tom="atencao"]::before,
+.conteudo:has(.admin-nav) .indicador[data-tom="atencao"]::before {
+  background: var(--cor-ambar);
+}
+
+.conteudo:has(.admin-nav) .cartao-metrica[data-tom="critico"]::before,
+.conteudo:has(.admin-nav) .indicador[data-tom="critico"]::before {
+  background: var(--cor-vermelho);
+}
+
+.conteudo:has(.admin-nav) .cartao-metrica[data-tom="neutro"]::before,
+.conteudo:has(.admin-nav) .indicador[data-tom="neutro"]::before {
+  background: var(--cor-borda-forte);
+}
+
+/* ------------------------------------------------- 4. foco e movimento
+ * Um sistema se sente "vivo" quando responde. Foco visivel para teclado e
+ * transicao curta nos clicaveis — nada alem de 150ms, senao atrapalha.
+ */
+.conteudo:has(.admin-nav) .cartao-titulo {
+  font-size: 13px;
+  letter-spacing: .01em;
+  color: var(--cor-texto);
+}
+
+.conteudo:has(.admin-nav) a:focus-visible,
+.conteudo:has(.admin-nav) button:focus-visible,
+.conteudo:has(.admin-nav) select:focus-visible,
+.conteudo:has(.admin-nav) input:focus-visible {
+  outline: 2px solid var(--cor-primaria);
+  outline-offset: 2px;
+  border-radius: var(--raio-sm);
+}
+
+.conteudo:has(.admin-nav) .botao,
+.conteudo:has(.admin-nav) .cartao-hub {
+  transition: box-shadow .14s ease, transform .14s ease, background .14s ease;
+}
+
+.conteudo:has(.admin-nav) .botao:hover {
+  box-shadow: 0 2px 8px rgba(15, 23, 42, .12);
+}
+
+.conteudo:has(.admin-nav) .cartao-hub:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--sombra-card-hover);
+}
+
+/* ------------------------------------------ rotulo de area (v12, fix)
+ *
+ * "AREA ADMINISTRATIVA" aparece como sobrelinha do titulo em toda tela. Era
+ * texto cinza solto — mais uma linha para ler, sem funcao. Como selo verde
+ * discreto ele faz o trabalho dele: diz onde voce esta, em uma olhada, e
+ * cria hierarquia acima do H1.
+ */
+.conteudo:has(.admin-nav) .admin-topo-rotulo,
+.conteudo:has(.admin-nav) .triagem-sobrelinha {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: #0f5c38;
+  background: #e8f5ee;
+  padding: 3px 9px;
+  border-radius: 20px;
+  margin-bottom: 8px;
 }

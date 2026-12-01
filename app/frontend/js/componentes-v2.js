@@ -248,6 +248,64 @@
         ['line', { x1: '21', y1: '21', x2: '16.65', y2: '16.65' }],
       ]);
     },
+
+    // --- icones do menu administrativo (v10, 01/12/2026) ------------------
+    // O menu tinha nove itens todos com `icone: null`, e por isso parecia
+    // uma lista de links em vez de um sistema. Estes seis completam os nove
+    // (Inicio usa 'casa', Painel usa 'grafico', Triagem usa 'alvo'). Traco
+    // unico de 2px, 24x24, mesmo peso visual dos existentes.
+    casa: function () {
+      return criarSvg([
+        ['path', { d: 'M3 10.5 12 3l9 7.5' }],
+        ['path', { d: 'M5.5 9.5V20a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1V9.5' }],
+        ['path', { d: 'M9.5 21v-6h5v6' }],
+      ]);
+    },
+    pessoas: function () {
+      return criarSvg([
+        ['circle', { cx: '9', cy: '8', r: '3.2' }],
+        ['path', { d: 'M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5' }],
+        ['path', { d: 'M16 5.2a3 3 0 0 1 0 5.6' }],
+        ['path', { d: 'M18 20c0-2.5-1-4.2-2.5-5.2' }],
+      ]);
+    },
+    escala: function () {
+      return criarSvg([
+        ['rect', { x: '3', y: '5', width: '18', height: '16', rx: '2' }],
+        ['line', { x1: '3', y1: '10', x2: '21', y2: '10' }],
+        ['line', { x1: '8', y1: '3', x2: '8', y2: '7' }],
+        ['line', { x1: '16', y1: '3', x2: '16', y2: '7' }],
+        ['line', { x1: '7.5', y1: '14', x2: '11', y2: '14' }],
+        ['line', { x1: '7.5', y1: '17.5', x2: '14', y2: '17.5' }],
+      ]);
+    },
+    fechar: function () {
+      return criarSvg([
+        ['rect', { x: '4', y: '3', width: '16', height: '18', rx: '2' }],
+        ['path', { d: 'M8 12.5l2.7 2.7L16.5 9' }],
+      ]);
+    },
+    relatorio: function () {
+      return criarSvg([
+        ['path', { d: 'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z' }],
+        ['polyline', { points: '14 3 14 8 19 8' }],
+        ['line', { x1: '9', y1: '13', x2: '15', y2: '13' }],
+        ['line', { x1: '9', y1: '17', x2: '13', y2: '17' }],
+      ]);
+    },
+    assinatura: function () {
+      return criarSvg([
+        ['path', { d: 'M3 17c2.5-1 3.5-7 5-7s1 5 2.5 5 2-3 3.5-3' }],
+        ['line', { x1: '3', y1: '20.5', x2: '21', y2: '20.5' }],
+        ['circle', { cx: '18.5', cy: '6.5', r: '2.5' }],
+      ]);
+    },
+    escudo: function () {
+      return criarSvg([
+        ['path', { d: 'M12 2.5 20 6v6c0 5-3.4 8.3-8 9.5C7.4 20.3 4 17 4 12V6z' }],
+        ['path', { d: 'M8.8 12.2l2.3 2.3 4.1-4.4' }],
+      ]);
+    },
   };
   /**
    * Devolve um <svg> com aria-hidden. Nome desconhecido devolve null, para o
@@ -459,21 +517,23 @@
   // Sem essa normalizacao, o badge apareceria em telas que nao o pediram.
   // ---------------------------------------------------------------------------
   var ITENS_ADMIN = [
-    { rota: 'admin', rotulo: 'Início', icone: null },
-    { rota: 'dashboard', rotulo: 'Painel', icone: null },
-    { rota: 'triagem', rotulo: 'Triagem', icone: null },
-    { rota: 'colaboradores', rotulo: 'Colaboradores', icone: null },
-    { rota: 'escala', rotulo: 'Escalas', icone: null },
+    // v10 (01/12/2026) — cada item ganhou icone. O menu tinha nove itens com
+    // `icone: null`, e por isso parecia lista de links em vez de sistema.
+    { rota: 'admin', rotulo: 'Início', icone: 'casa' },
+    { rota: 'dashboard', rotulo: 'Painel', icone: 'grafico' },
+    { rota: 'triagem', rotulo: 'Triagem', icone: 'alvo' },
+    { rota: 'colaboradores', rotulo: 'Colaboradores', icone: 'pessoas' },
+    { rota: 'escala', rotulo: 'Escalas', icone: 'escala' },
     // v5 (18/11/2026): fechamento entra como SEXTO item.
-    { rota: 'fechamento', rotulo: 'Fechamento', icone: null },
+    { rota: 'fechamento', rotulo: 'Fechamento', icone: 'fechar' },
     // v6 (18/11/2026): relatorios como SETIMO e ciencia como OITAVO.
     //
     // CIENCIA como item de menu foi decisao do usuario em 18/11/2026, revista
     // sobre a recomendacao anterior de deixa-la apenas como botao dentro de
     // Relatorios. O custo declarado: #/ciencia sem ?emissao=N abre no estado
     // "Nenhuma emissao selecionada", que orienta em vez de quebrar.
-    { rota: 'relatorios', rotulo: 'Relatórios', icone: null },
-    { rota: 'ciencia', rotulo: 'Ciência', icone: null },
+    { rota: 'relatorios', rotulo: 'Relatórios', icone: 'relatorio' },
+    { rota: 'ciencia', rotulo: 'Ciência', icone: 'assinatura' },
     // v7 (25/11/2026): auditoria como NONO item.
     //
     // POR QUE ITEM PROPRIO E NAO BOTAO DENTRO DE RELATORIOS: auditoria nao
@@ -485,7 +545,7 @@
     // CUSTO DECLARADO: a barra passa a ser o elemento mais apertado da
     // interface em 1280px. O criterio de aceite e nenhum item inacessivel por
     // overflow. Se cortar, corrige-se em admin-v2.css, nao se volta ao oito.
-    { rota: 'auditoria', rotulo: 'Auditoria', icone: null },
+    { rota: 'auditoria', rotulo: 'Auditoria', icone: 'escudo' },
   ];
   // Rotas cujo badge e NEUTRO (cinza). As demais usam o verde de alerta/contagem.
   // Contagem de cadastro e de documento nao e trabalho pendente: pinta-la de
@@ -522,10 +582,59 @@
         'aria-current': entrada.rota === rotaAtiva ? 'page' : null,
       }, filhos);
     }
+    // v11 (01/12/2026) — O MENU GANHOU CABECALHO E GRUPOS.
+    //
+    // Antes era uma lista plana de nove links. Nove itens sem agrupamento e
+    // sem rotulo de secao obrigam a pessoa a ler todos para achar um, e o
+    // menu nao comunicava "este e um sistema de ponto" — parecia um site.
+    //
+    // Agora: identidade no topo (marca + nome do sistema) e dois grupos com
+    // rotulo — OPERACAO (o dia a dia) e REGISTROS (o que vira documento).
+    // Os mesmos nove itens, na mesma ordem, nenhuma rota mudou.
+    var GRUPOS = [
+      { titulo: 'Operação', rotas: ['admin', 'dashboard', 'triagem', 'colaboradores', 'escala'] },
+      { titulo: 'Registros', rotas: ['fechamento', 'relatorios', 'ciencia', 'auditoria'] },
+    ];
+
+    var porRota = {};
+    ITENS_ADMIN.forEach(function (i) { porRota[i.rota] = i; });
+
+    var filhos = [];
+
+    // --- identidade ------------------------------------------------------
+    filhos.push(el('div', { classe: 'admin-nav-marca' }, [
+      el('span', { classe: 'admin-nav-marca-icone' }, [
+        icone('relogio', 18) || el('span'),
+      ]),
+      el('div', { classe: 'admin-nav-marca-texto' }, [
+        el('strong', { texto: 'Controle de Ponto' }),
+        el('span', { texto: 'Área administrativa' }),
+      ]),
+    ]));
+
+    // --- grupos ----------------------------------------------------------
+    GRUPOS.forEach(function (g) {
+      var itens = g.rotas.map(function (r) { return porRota[r]; })
+        .filter(Boolean);
+      if (itens.length === 0) return;
+
+      filhos.push(el('div', { classe: 'admin-nav-grupo' }, [
+        el('div', { classe: 'admin-nav-grupo-titulo', texto: g.titulo }),
+        el('div', { classe: 'admin-nav-grupo-itens' }, itens.map(item)),
+      ]));
+    });
+
+    // Itens que nao entraram em nenhum grupo (defesa para o futuro).
+    var usadas = GRUPOS.reduce(function (a, g) { return a.concat(g.rotas); }, []);
+    var soltos = ITENS_ADMIN.filter(function (i) { return usadas.indexOf(i.rota) === -1; });
+    if (soltos.length) {
+      filhos.push(el('div', { classe: 'admin-nav-grupo' }, soltos.map(item)));
+    }
+
     return el('nav', {
       classe: 'admin-nav',
       'aria-label': 'Seções administrativas',
-    }, ITENS_ADMIN.map(item));
+    }, filhos);
   }
   // ---------------------------------------------------------------------------
   // ESTADO VAZIO — v2

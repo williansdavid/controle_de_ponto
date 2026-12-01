@@ -106,20 +106,25 @@ function chk(nome, cond, det) {
   });
   await new Promise((r) => setTimeout(r, 2500));
 
+  // v2 (01/12/2026) — a tela de escala virou grade semanal: o botao que abre
+  // o modal agora e "Exceção por data", e o modal se chama igual. O caso foi
+  // reescrito para o que existe hoje; a lista de vigencias nao esta mais la.
   const temBotao = await p.evaluate(() => {
     const bs = Array.from(document.querySelectorAll('button'));
     return {
-      novaEscala: bs.some((x) => /^nova escala$/i.test(x.textContent.trim())),
+      excecao: bs.some((x) => /exceção por data/i.test(x.textContent.trim())),
       novaVigencia: bs.some((x) => /nova vig[êe]ncia/i.test(x.textContent)),
+      grade: !!document.querySelector('.grade-semana'),
     };
   });
-  chk('o botao se chama "Nova escala"', temBotao.novaEscala);
+  chk('a grade semanal substituiu a lista de vigências', temBotao.grade);
+  chk('o botao se chama "Exceção por data"', temBotao.excecao);
   chk('nao existe mais "Nova vigência"', !temBotao.novaVigencia);
 
   // abre o modal
   await p.evaluate(() => {
     const b = Array.from(document.querySelectorAll('button'))
-      .find((x) => /^nova escala$/i.test(x.textContent.trim()));
+      .find((x) => /exceção por data/i.test(x.textContent.trim()));
     if (b) b.click();
   });
   await new Promise((r) => setTimeout(r, 900));
@@ -137,7 +142,8 @@ function chk(nome, cond, det) {
     };
   });
   chk('o modal da escala abriu', m2.aberto);
-  chk('titulo = "Nova escala"', m2.titulo === 'Nova escala', m2.titulo);
+  chk('titulo do modal = "Exceção por data"',
+    /exceção por data/i.test(m2.titulo), m2.titulo);
   chk('modal largo (> 500px)', m2.largura > 500, 'largura=' + m2.largura);
   chk('tem 3 blocos numerados', m2.secoes === 3, 'secoes=' + m2.secoes);
   console.log('        blocos: ' + JSON.stringify(m2.titulos));
