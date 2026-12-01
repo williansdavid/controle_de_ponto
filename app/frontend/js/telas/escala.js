@@ -643,6 +643,22 @@
         (function () {
           var acoes = C.el('div', { classe: 'grade-acoes' });
 
+          // v10 (01/12/2026) — EXCECAO POR DATA continua acessivel.
+          //
+          // Ao trocar a lista de vigencias pela grade, o botao que abria o
+          // modal de vigencia desapareceu junto — e com ele a unica forma de
+          // criar uma excecao pontual (jornada diferente num dia). O caso
+          // TC-B09 do plano de testes depende disso. A grade NAO substitui a
+          // excecao: sao coisas diferentes, e as duas ficam.
+          var excecao = C.el('button', {
+            classe: 'botao botao-secundario',
+            type: 'button',
+            texto: 'Exceção por data',
+            title: 'Jornada diferente em um dia específico',
+          });
+          excecao.addEventListener('click', abrirFormulario);
+          acoes.appendChild(excecao);
+
           if (!editando) {
             var editar = C.el('button', { classe: 'botao', type: 'button', texto: 'Editar horários' });
             editar.addEventListener('click', function () {
@@ -826,7 +842,10 @@
       var acoesEl = document.getElementById('modal-acoes');
       if (!fundo) return;
 
-      titulo.textContent = 'Nova escala';
+      // v10 (01/12/2026) — o titulo acompanha o botao que abre o modal.
+      // O botao diz "Excecao por data"; o modal dizia "Nova escala", que nao
+      // existe mais como acao (a grade semanal e sempre editavel).
+      titulo.textContent = 'Exceção por data';
       // Modal largo: a jornada tem 4 horarios lado a lado.
       fundo.dataset.tamanho = 'largo';
       // Nao fecha por clique fora nem ESC: sao 10 campos preenchidos.

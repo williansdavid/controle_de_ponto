@@ -238,23 +238,36 @@
 
       <span class="marca-tela">Tela Escalas</span>
       <figure class="print">
-        <img src="./img/manual-admin/04-escalas.png" alt="Tela de escalas de uma colaboradora, com o seletor de colaborador, a resolução do dia e as vigências cadastradas">
-        <figcaption>Escalas: escolha a pessoa no seletor, confira a jornada que vale no dia e veja as vigências já cadastradas. O botão <strong>Nova escala</strong> fica acima da lista.</figcaption>
-      </figure>
-      <figure class="print">
-        <img src="./img/manual-admin/04b-modal-escala.png" alt="Modal Nova escala com três blocos: quando vale, que dias cobre e qual é a jornada">
-        <figcaption>O modal de <strong>Nova escala</strong>, em três blocos: quando ela vale, que dias cobre e qual é a jornada.</figcaption>
+        <img src="./img/manual-admin/04-escalas.png" alt="Grade semanal com os sete dias, cada um com marcação de trabalho, início, fim e intervalo">
+        <figcaption>A grade dos sete dias. Marque os dias em que a pessoa trabalha e informe os horários; a carga do dia aparece à direita, já descontado o intervalo.</figcaption>
       </figure>
 
       <ol>
         <li>Abra <strong>Escalas</strong> no menu.</li>
-        <li>Escolha o colaborador na lista da esquerda.</li>
-        <li>Clique em <strong>Nova escala</strong>.</li>
-        <li>Informe <strong>entrada</strong>, <strong>saída para o almoço</strong>, <strong>retorno do almoço</strong> e <strong>saída</strong>.</li>
-        <li>Escolha o tipo: <strong>dia da semana</strong> (vale sempre) ou <strong>data específica</strong> (vale só naquele dia).</li>
-        <li>Informe a <strong>vigência</strong> — a partir de quando a escala passa a valer.</li>
-        <li>Clique em <strong>Criar escala</strong>.</li>
+        <li>Escolha o colaborador no seletor. A grade dos sete dias aparece já pronta para editar.</li>
+        <li>Marque a caixa dos dias em que a pessoa <strong>trabalha</strong>. Desmarcado significa folga.</li>
+        <li>Em cada dia marcado, informe <strong>Início</strong> e <strong>Fim</strong>.</li>
+        <li>No <strong>Intervalo</strong>, informe de que hora até que hora a pessoa para. Se o dia não tem intervalo, deixe em branco.</li>
+        <li>Confira a <strong>carga do dia</strong> na última coluna — ela é calculada na hora, já sem o intervalo.</li>
+        <li>Clique em <strong>Salvar horários</strong>.</li>
       </ol>
+
+      <div class="aviso">
+        <strong>A semana vale a partir de hoje</strong>
+        Ao salvar, a grade passa a valer da data do salvamento em diante. A escala anterior não é apagada: ela fica encerrada na véspera, e por isso os meses já fechados e os espelhos já emitidos continuam válidos.
+      </div>
+
+      <div class="aviso atencao">
+        <strong>Dia sem escala não cobra hora — mas esconde ausência</strong>
+        Se um dia ficar desmarcado, o sistema não cobra jornada nele. Isso é correto para folga e errado para um dia em que a pessoa deveria trabalhar: a falta não aparece. Confira a grade inteira antes de salvar.
+      </div>
+
+      <h3>Jornada diferente num dia só</h3>
+      <p>Para um dia específico com horário diferente — chegada mais tarde, saída mais cedo —, use o botão <strong>Exceção por data</strong>. Ela vale só naquela data e tem precedência sobre a grade da semana.</p>
+      <figure class="print">
+        <img src="./img/manual-admin/04b-modal-escala.png" alt="Modal de exceção por data com tipo de vigência, dia, horários e período">
+        <figcaption>Exceção por data: escolha <strong>Exceção pontual</strong>, informe a data e os horários daquele dia.</figcaption>
+      </figure>
 
       <div class="aviso">
         <strong>Data específica ganha da semanal</strong>

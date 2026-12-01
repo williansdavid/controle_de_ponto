@@ -824,11 +824,22 @@ tbody tr:hover td {
   border: 1px solid var(--cor-borda);
   border-radius: 10px;
   overflow: hidden;
+  /* A grade nunca e mais larga que o cartao que a contem. */
+  max-width: 100%;
 }
 
 .grade-linha {
   display: grid;
-  grid-template-columns: 150px 104px 104px 1fr 62px;
+  /* Colunas dimensionadas pelo conteudo, nao por chute:
+   *  - time input precisa de ~118px para "07:00" + icone do relogio;
+   *  - intervalo tem dois inputs + "ate";
+   *  - carga mostra "8h00".
+   */
+  /* minmax(0, ...) em TODAS as colunas: sem ele o conteudo minimo do input
+   * de hora forca a coluna a crescer e a grade estoura a largura da pagina,
+   * empurrando o botao "Salvar horarios" para fora da tela (medido: 96px de
+   * overflow horizontal em 1400px). */
+  grid-template-columns: minmax(140px, 148px) minmax(0, 124px) minmax(0, 124px) minmax(0, 1fr) 62px;
   gap: 10px;
   align-items: end;
   padding: 8px 14px;
@@ -872,7 +883,14 @@ tbody tr:hover td {
   color: var(--cor-texto-tenue);
 }
 
-.grade-par { display: flex; align-items: center; gap: 6px; }
+.grade-par {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  /* min-width:0 tambem aqui: flex-item tem min-width auto por padrao e o
+     input de hora nao encolheria. */
+  min-width: 0;
+}
 
 .grade-ate {
   font-size: 12px;
@@ -881,6 +899,8 @@ tbody tr:hover td {
 }
 
 .grade-campo input[type="time"] {
+  width: 100%;
+  max-width: 100%;
   font-family: inherit;
   font-size: 13.5px;
   padding: 5px 7px;
@@ -922,6 +942,7 @@ tbody tr:hover td {
 
 .grade-acoes {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: 10px;
   margin-top: 16px;
@@ -1000,8 +1021,21 @@ tbody tr:hover td {
    *
    * Sem o :has(), a tela de login e a de marcacao tambem seriam empurradas
    * 216px para a direita, porque todas renderizam no mesmo #conteudo. */
+  /* A MARGEM TEM DE DESCONTAR, NAO SOMAR.
+   *
+   * `.conteudo` tem width:100% + max-width fixo + margin:0 auto. Só aplicar
+   * margin-left:216px somava a coluna ao 100% e jogava a pagina 96px para
+   * fora da tela em 1400px — o que cortava o botao "Salvar horarios".
+   *
+   * Aqui: a largura vira calc() descontando a coluna, e o max-width tambem,
+   * para o conteudo continuar centralizado dentro do espaco que sobra.
+   */
   .conteudo:has(.admin-nav) {
     margin-left: 216px;
+    margin-right: 0;
+    width: calc(100% - 216px);
+    max-width: calc(var(--largura-max) - 0px);
+    box-sizing: border-box;
   }
 }
 
@@ -1086,18 +1120,13 @@ tbody tr:hover td {
     padding-bottom: 12px;
   }
 
-  /* Rotulo do campo de hora na mesma linha do input. */
-  .conteudo:has(.admin-nav) .grade-campo {
-    flex-direction: row;
-    align-items: center;
-    gap: 6px;
-  }
-
-  .conteudo:has(.admin-nav) .grade-rotulo {
-    font-size: 10px;
-    min-width: 40px;
-  }
-
+  /* NAO por o rotulo na mesma linha do input.
+   *
+   * v10 (01/12/2026) — esta compactacao deixava ~64px para o campo de hora,
+   * e o valor aparecia CORTADO na tela ("07" no lugar de "07:00", "04" no
+   * lugar de "16:00"). Ganhar 30px de altura escondendo o horario e um mau
+   * negocio: o horario e o dado da tela. Rotulo acima, como estava.
+   */
   .conteudo:has(.admin-nav) .grade-campo-duplo {
     flex-direction: column;
     align-items: stretch;
@@ -1156,4 +1185,17 @@ tbody tr:hover td {
   .conteudo:has(.admin-nav) .grade-carga {
     padding-bottom: 4px;
   }
+}
+
+
+/* ------------------------------------------- botoes da grade (v10, fix)
+ *
+ * O botao "Salvar horários" aparecia cortado ("Salvar hor"). O container
+ * .grade-acoes e flex com justify-content:flex-end; quando faltava largura o
+ * flex encolhia o texto em vez de quebrar. these 3 linhas garantem que o
+ * botao mantem o texto inteiro.
+ */
+.grade-acoes .botao {
+  white-space: nowrap;
+  flex: 0 0 auto;
 }
