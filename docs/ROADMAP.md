@@ -90,7 +90,7 @@ Só as que continuam valendo. Nenhuma bloqueia a operação de hoje.
 | **48** | Tabela nova com FK RESTRICT muda o contrato de exclusão de todas as tabelas que a referenciam. | Média | ao criar tabela nova |
 | **75** | Suítes que fixavam o mês corrente — **fechadas** em 01/12 (commit `3daa7dc`). | — | fechada |
 | **76** | Leituras administrativas sem autenticação (16 rotas) — **fechada** em 01/12 (commit `6103dd2`). | Crítica | fechada |
-| **77** | Escrita confia no autor vindo do corpo, não da sessão: a auditoria pode registrar em nome de outro. | **Alta** | aberta — ver 4-A.2 |
+| **77** | Escritas administrativas sem sessão + autor vindo do corpo — **fechada** em 01/12 (commit `a2946ef`). Ver 4-A.2. | Crítica | fechada |
 | **78** | `GET /api/colaboradores` não devolve `papel`: a tela não mostra quem é administrador. | Média | aberta — ver 4-A.3 |
 
 **Nota sobre a 64:** é a única dívida que degrada um documento oficial. O espelho impresso continuaria correto, mas a tela de auditoria acusaria quebra falsa. Se o sistema for para produção com ajuste de horário em uso, esta precisa ser resolvida antes.
@@ -194,20 +194,40 @@ leitura nao exige sessao", sem justificar.
 admin e a explicar isso na tela. Medido: as 16 rotas passaram de `200` para
 `401` sem token, continuam `200` com token, e `testar-triagem` ficou 117/117.
 
-## 4-A.2 ABERTO: a escrita confia no autor vindo do corpo
+## 4-A.2 CORRIGIDO: escritas administrativas abertas e autor falsificável
 
-**Severidade: alta.** Seis rotas de escrita recebem o autor no CORPO da
-requisição (`decididoPor`, `autorId`, `emitidoPor`, `fechadoPor`) em vez de
-derivá-lo da sessão.
+**Severidade: crítica — pior que a 4-A.1.**
 
-Com uma sessão de admin válida, é possível registrar uma decisão, um ajuste ou
-um fechamento **em nome de outra pessoa**. A auditoria deixa de provar quem
-fez o quê — que é a razão de ela existir.
+Nenhuma rota de ESCRITA administrativa exigia sessão. Reproduzido sem login:
 
-**Correção:** derivar o autor do token em `POST /api/triagem/decidir`,
-`/ajuste`, `/ajuste-horario`, `/feriado`, `/api/fechamento` e
-`/api/relatorio/gerar`. É mudança de contrato — as telas precisam parar de
-enviar o campo.
+```
+POST /api/fechamento {"mes":"2026-10","autorId":6}
+-> 201, versao 1, fechadoPor "Willians David"
+```
+
+O mês fechou de verdade, e a auditoria gravou como responsável alguém que
+nunca tocou no sistema. O mesmo valia para `decidir`, `ajuste`,
+`ajuste-horario`, `feriado`, `gerar relatório` e `ciencia`.
+
+Combinado com a 4-A.1, a área administrativa inteira — ler e escrever —
+estava aberta a quem alcançasse a porta.
+
+**Corrigido no commit `a2946ef`:**
+1. `sessaoAdmin` nas 11 rotas de escrita.
+2. O autor passa a vir de `req.sessao.colaboradorId`, nunca do corpo
+   (`decididoPor`, `autorId`, `emitidoPor`). O corpo é aceito e ignorado.
+
+**Medido:** as 11 rotas passaram de 200/201 para 401 sem token. Com sessão
+do Willians (id 6) tentando gravar autor=1, o banco gravou 6 — conferido em
+`decisao_dia` e `relatorio_emissao.emitido_por`.
+
+**Suítes:** 16 casos verificavam o comportamento antigo (400 sem autorId,
+404 para autor inexistente, 403 para não-admin, 200 sem token na listagem).
+Reescritos. Uma suíte que valida uma porta aberta é parte do problema.
+
+Verde em 01/12: triagem 117 · fechamento 60 · relatório 75 ·
+ajuste-horario 77 · ciência 77 · cálculo 98 · cadeia-ajustes 22 ·
+senha 14 · sessão 21 · admin 36 · admin-login 59 · admin-escrita 24.
 
 ## 4-A.3 Divergências entre o manual e o sistema
 
