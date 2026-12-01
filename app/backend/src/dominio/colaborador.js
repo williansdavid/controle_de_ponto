@@ -512,13 +512,26 @@ function atualizar(banco, id, dados) {
  *
  * Retorna { ok: true } ou { ok: false, codigo, mensagem }.
  */
-function trocarSenha(banco, id, { senhaAtual, senhaNova, confirmacao } = {}) {
+function trocarSenha(banco, id, { senhaAtual, senhaNova, confirmacao, redefinirPorTerceiro } = {}) {
   const registro = buscarComSenha(banco, id);
   if (!registro) {
     return { ok: false, codigo: 'NAO_ENCONTRADO', mensagem: 'Colaborador nao encontrado.' };
   }
 
-  if (typeof senhaAtual !== 'string' || senhaAtual.length === 0) {
+  /* REDEFINICAO POR TERCEIRO (01/12/2026)
+   *
+   * O administrador redefinindo a senha de OUTRA pessoa nao informa a senha
+   * atual dela — e nao deve saber. Antes disso, a rota exigia senhaAtual e
+   * conferia contra o hash do ALVO: na pratica o admin so conseguia trocar a
+   * senha de quem ele ja conhecia a senha, enquanto o manual prometia o
+   * contrario. Medido: PUT /api/colaboradores/1/senha devolvia
+   * "A senha atual e obrigatoria" para o admin.
+   *
+   * Quem autoriza a operacao e a sessao administrativa (sessaoAdmin na rota),
+   * nao a senha do alvo. O caminho do proprio usuario trocando a sua senha
+   * continua exigindo a senha atual, como antes.
+   */
+  if (!redefinirPorTerceiro && (typeof senhaAtual !== 'string' || senhaAtual.length === 0)) {
     return {
       ok: false,
       codigo: 'DADOS_INVALIDOS',
@@ -526,7 +539,7 @@ function trocarSenha(banco, id, { senhaAtual, senhaNova, confirmacao } = {}) {
     };
   }
 
-  if (!senhaSeguranca.verificarSenha(senhaAtual, registro.senha_hash)) {
+  if (!redefinirPorTerceiro && !senhaSeguranca.verificarSenha(senhaAtual, registro.senha_hash)) {
     return {
       ok: false,
       codigo: 'SENHA_ATUAL_INCORRETA',

@@ -42,6 +42,14 @@ set "DADOS=%BASE%\dados"
 set "LOG=%DADOS%\servidor.log"
 set "LOG_ANTIGO=%DADOS%\servidor.anterior.log"
 
+rem ---------------------------------------------------- modo producao
+rem NODE_ENV=production DESLIGA as rotas de teste (_teste/relogio), que
+rem so existem para a suite automatizada injetar deriva de horario. Sem
+rem esta linha o servidor do cliente sobe com a rota ligada: ela exige um
+rem segredo gerado no boot, mas nao ha motivo para existir na maquina dele.
+rem Ver app/backend/src/rotas/rotas-teste.js (trava 1).
+set "NODE_ENV=production"
+
 rem ------------------------------------------------------------- log primeiro
 
 if not exist "%DADOS%" mkdir "%DADOS%" >nul 2>&1

@@ -544,10 +544,15 @@ function registrarRotasAdmin(roteador, obterBanco) {
       const banco = obterBanco();
       const corpo = req.body || {};
 
+      // redefinirPorTerceiro: o administrador autenticado esta trocando a
+      // senha de OUTRA pessoa. Exigir a senha atual do alvo (como era antes)
+      // obrigava o admin a conhecer a senha dele — o contrario do que o
+      // manual promete. A autorizacao e a sessao (sessaoAdmin acima).
       const resultado = colaborador.trocarSenha(banco, id, {
         senhaAtual: corpo.senhaAtual,
         senhaNova: corpo.senhaNova,
         confirmacao: corpo.confirmacao,
+        redefinirPorTerceiro: true,
       });
 
       if (!resultado.ok) {

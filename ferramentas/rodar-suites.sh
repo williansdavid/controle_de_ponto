@@ -5,7 +5,7 @@
 cd /home/ethos/.assistant/workspace/work/ponto || exit 1
 
 TOTAL_OK=0; TOTAL_FALHA=0; FALHAS=""
-DOMINIO="testar-calculo testar-triagem testar-fechamento testar-relatorio testar-ciencia testar-ajuste-horario testar-cadeia-ajustes testar-admin"
+DOMINIO="testar-calculo testar-triagem testar-fechamento testar-relatorio testar-ciencia testar-ajuste-horario testar-cadeia-ajustes testar-admin testar-migracao"
 SEGURANCA="testar-admin-login testar-admin-escrita testar-senha testar-sessao"
 
 for s in $DOMINIO; do

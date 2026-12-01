@@ -47,6 +47,7 @@ const { registrarRotasRelatorio, garantirPastaRelatorios, PASTA_RELATORIOS } = r
 const { registrarRotasAuditoria } = require('./rotas/rotas-auditoria.js');
 const { registrarRotasTeste } = require('./rotas/rotas-teste.js');
 const sessao = require('./seguranca/sessao.js');
+const { sincronizar: sincronizarBanco } = require('./banco/migracoes.js');
 
 const PORTA_PADRAO = 3000;
 const HOST_PADRAO = '127.0.0.1';
@@ -170,6 +171,27 @@ async function iniciar() {
 
   const banco = obterBanco();
   console.log('Banco aberto.');
+
+  // Atualizacao de banco existente (divida 63). Roda ANTES de registrar as
+  // rotas: uma rota que le coluna nova responderia 500 permanente se o banco
+  // fosse de uma versao anterior. Ver banco/migracoes.js.
+  const migracao = sincronizarBanco(banco);
+  if (migracao.feitas.length) {
+    console.log('\nBanco atualizado para o schema atual:');
+    migracao.feitas.forEach((f) => console.log('  + ' + f));
+  } else {
+    console.log('Banco em dia com o schema.');
+  }
+  if (migracao.avisos.length) {
+    console.log('AVISO no banco (nao alterado):');
+    migracao.avisos.forEach((a) => console.log('  ! ' + a));
+  }
+  if (migracao.falhas.length) {
+    console.error('\nFALHA ao atualizar o banco. O servidor vai continuar, mas');
+    console.error('rotas que dependem do que nao foi criado vao responder erro:');
+    migracao.falhas.forEach((f) => console.error('  ! ' + f));
+  }
+
   console.log('Frontend: ' + PASTA_PUBLICA);
 
   garantirPastaRelatorios();

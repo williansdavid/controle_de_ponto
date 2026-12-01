@@ -414,7 +414,7 @@
       return { caixa: caixa, entrada: entrada };
     }
 
-    var atual = campo('senha-atual', 'Senha atual');
+    var atual = campo('senha-atual', 'Senha atual (deixe vazio para redefinir)');
     var nova = campo('senha-nova', 'Nova senha', 'Mínimo 8 caracteres.');
     var confirma = campo('senha-confirma', 'Confirmar nova senha');
 
@@ -446,7 +446,8 @@
         c.caixa.appendChild(C.el('span', { classe: 'campo-erro', texto: msg }));
         ok = false;
       }
-      if (!dados.senhaAtual) marcar(atual, 'Informe a senha atual.');
+      // O admin redefinindo a senha de outra pessoa NAO precisa da senha
+      // atual dela (o manual promete isso e a rota passou a aceitar).
       if (!dados.senhaNova) marcar(nova, 'Informe a nova senha.');
       if (dados.senhaNova !== dados.confirmacao) {
         marcar(confirma, 'A confirmação não confere.');
@@ -922,7 +923,7 @@
       C.limpar(corpoEl);
       corpoEl.appendChild(C.el('p', {
         classe: 'texto-pequeno margem-baixo',
-        texto: 'A senha atual do colaborador é obrigatória. A troca fica registrada na auditoria.',
+        texto: 'Deixe a senha atual vazia para redefinir a senha do colaborador. A troca fica registrada na auditoria com o seu nome.',
       }));
       corpoEl.appendChild(form.elemento);
 
