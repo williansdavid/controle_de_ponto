@@ -1,0 +1,4214 @@
+DUMP 4-outras-telas - CONTROLE DE PONTO
+Frontend: C:\sistema\Controle_de_Ponto\app\frontend
+Gerado: 2026-11-17 14:55:04
+
+================================================================
+ARQUIVO: js\telas\dashboard.js
+Tamanho: 13.1 KB | Linhas: 424
+================================================================
+// ============================================================================
+// Tela de dashboard â€” Etapa 10
+//
+// O QUE ESTA TELA E: leitura. Mostra o estado da triagem do mes e nao grava
+// nada. A decisao fica na tela #/triagem, que tem as rotas de escrita.
+//
+// POR QUE A SEPARACAO EXISTE: o administrador precisa de um lugar que
+// responda "como esta o mes" sem oferecer botoes que alteram dados. Cada
+// acao que muda estado exige confirmacao ou justificativa, e misturar isso
+// com a leitura faz o painel perder a funcao de painel.
+//
+// FONTE: GET /api/triagem/resumo?mes=YYYY-MM
+//   - backlog: pendencias de dias ENCERRADOS (nao inclui hoje)
+//   - dia_corrente: pendencias de hoje, informativas, fora do backlog
+//   - contador_principal: total do backlog
+//
+// O DIA CORRENTE NAO SOMA NO BACKLOG (regra de 05/11/2026): enquanto
+// alguem nao terminou a jornada, o dia de hoje nunca fecha. Se somasse, o
+// contador nunca zeraria durante o expediente.
+//
+// ---------------------------------------------------------------------------
+// v2 (11/11/2026, Etapa 11) â€” NAVEGACAO VIA COMPONENTE (divida 35)
+//
+// A barra administrativa virou C.navAdmin('dashboard'). A funcao
+// navegacaoTela() local foi REMOVIDA. Nenhum outro comportamento mudou.
+// ============================================================================
+(function (global) {
+  'use strict';
+
+  var Api = global.Api;
+  var C = global.Componentes;
+
+  var ROTULO_TIPO = {
+    dia_sem_presenca: 'Dia sem presenca',
+    colaborador_sem_marcacao: 'Sem marcacao',
+    divergencia_no_dia: 'Divergencia no dia',
+    relogio_divergente: 'Relogio divergente',
+  };
+
+  var AJUDA_TIPO = {
+    dia_sem_presenca: 'Dia util com escala prevista e nenhuma batida de ninguem.',
+    colaborador_sem_marcacao: 'Escala prevista e nenhuma batida registrada.',
+    divergencia_no_dia: 'Ciclo de batidas incompleto ou fora da escala.',
+    relogio_divergente: 'Marcacao gravada com relogio fora da tolerancia.',
+  };
+
+  function lerSessaoAdmin() {
+    try {
+      var bruto = sessionStorage.getItem('ponto.sessao.admin');
+      return bruto ? JSON.parse(bruto) : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function sessaoValida(sessao) {
+    if (!sessao || !sessao.token || !sessao.expiraEm) return false;
+    var expira = new Date(String(sessao.expiraEm).replace(' ', 'T') + 'Z').getTime();
+    return Number.isFinite(expira) && expira > Date.now();
+  }
+
+  function voltarAoLogin(motivo) {
+    try {
+      sessionStorage.removeItem('ponto.sessao.admin');
+    } catch (e) { /* ignora */ }
+    if (motivo) C.toast(motivo, 'erro');
+    if (global.Roteador && typeof global.Roteador.ir === 'function') {
+      global.Roteador.ir('login');
+    }
+  }
+
+  function rotuloTipo(tipo) {
+    return ROTULO_TIPO[tipo] || String(tipo || '').replace(/_/g, ' ');
+  }
+
+  function montar(container) {
+    var sessao = lerSessaoAdmin();
+
+    if (!sessaoValida(sessao)) {
+      voltarAoLogin('Sessao administrativa expirada. Entre novamente.');
+      return { destruir: function () { /* nada */ } };
+    }
+
+    var estado = {
+      mes: C.mesAtual(),
+      carregando: true,
+      erro: null,
+      resumo: null,
+    };
+
+    var area = C.el('div');
+    var areaConteudo = C.el('div');
+
+    // -------------------------------------------------------------- cabecalho
+    function cabecalhoTela() {
+      var esquerda = C.el('div', { classe: 'admin-topo-titulo' }, [
+        C.el('span', { classe: 'admin-topo-rotulo', texto: 'Area administrativa' }),
+        C.el('h1', { texto: 'Painel de pendencias' }),
+        C.el('p', {
+          classe: 'admin-topo-descricao',
+          texto: 'Situacao da triagem no mes. Somente leitura.',
+        }),
+      ]);
+
+      var irTriagem = C.el('a', {
+        href: '#/triagem',
+        classe: 'botao',
+        texto: 'Ir para a triagem',
+      });
+
+      var direita = C.el('div', { classe: 'admin-topo-acoes' }, [irTriagem]);
+
+      return C.el('div', { classe: 'admin-topo' }, [esquerda, direita]);
+    }
+
+    function barraMes() {
+      var entradaMes = C.el('input', {
+        type: 'month',
+        id: 'dash-mes',
+        value: estado.mes,
+        'aria-label': 'Mes de referencia',
+      });
+
+      entradaMes.addEventListener('change', function () {
+        if (!entradaMes.value) {
+          entradaMes.value = estado.mes;
+          return;
+        }
+        estado.mes = entradaMes.value;
+        carregar();
+      });
+
+      return C.el('div', { classe: 'admin-barra' }, [
+        C.el('div', { classe: 'admin-filtro' }, [
+          C.el('label', { for: 'dash-mes', texto: 'Mes' }),
+          entradaMes,
+        ]),
+      ]);
+    }
+
+    // ---------------------------------------------------------- indicadores
+    function cartaoIndicador(opcoes) {
+      return C.el('div', {
+        classe: 'dash-indicador' + (opcoes.variante ? ' dash-indicador-' + opcoes.variante : ''),
+      }, [
+        C.el('span', { classe: 'dash-indicador-valor', texto: String(opcoes.valor) }),
+        C.el('span', { classe: 'dash-indicador-rotulo', texto: opcoes.rotulo }),
+        opcoes.ajuda ? C.el('span', { classe: 'dash-indicador-ajuda', texto: opcoes.ajuda }) : null,
+      ]);
+    }
+
+    function gradeIndicadores(resumo) {
+      var backlog = resumo.backlog || {};
+      var diaCorrente = resumo.dia_corrente || {};
+      var tipos = backlog.por_tipo || {};
+      var colaboradores = backlog.por_colaborador || [];
+
+      var tiposAtivos = 0;
+      Object.keys(tipos).forEach(function (k) {
+        if (tipos[k] > 0) tiposAtivos++;
+      });
+
+      return C.el('div', { classe: 'dash-grade' }, [
+        cartaoIndicador({
+          valor: backlog.total || 0,
+          rotulo: 'Pendencias no backlog',
+          ajuda: 'Dias encerrados e nao decididos',
+          variante: (backlog.total || 0) > 0 ? 'alerta' : 'ok',
+        }),
+        cartaoIndicador({
+          valor: diaCorrente.total || 0,
+          rotulo: 'Pendencias de hoje',
+          ajuda: 'Informativo. Nao soma no backlog',
+        }),
+        cartaoIndicador({
+          valor: tiposAtivos,
+          rotulo: 'Tipos ativos',
+          ajuda: 'Categorias com pelo menos uma pendencia',
+        }),
+        cartaoIndicador({
+          valor: colaboradores.length,
+          rotulo: 'Colaboradores afetados',
+          ajuda: 'Pessoas com pendencia no periodo',
+        }),
+      ]);
+    }
+
+    // ---------------------------------------------------------- por tipo
+    function cartaoPorTipo(resumo) {
+      var tipos = (resumo.backlog && resumo.backlog.por_tipo) || {};
+
+      var linhas = Object.keys(tipos)
+        .filter(function (k) { return tipos[k] > 0; })
+        .map(function (k) { return { tipo: k, total: tipos[k] }; });
+
+      if (linhas.length === 0) {
+        return C.cartao('Por tipo de pendencia', [
+          C.estadoVazio('Nenhuma pendencia no periodo.'),
+        ]);
+      }
+
+      var total = (resumo.backlog && resumo.backlog.total) || 1;
+
+      var colunas = [
+        {
+          rotulo: 'Tipo',
+          valor: function (linha) {
+            return C.el('div', { classe: 'tabela-nome' }, [
+              C.el('span', { classe: 'tabela-nome-forte', texto: rotuloTipo(linha.tipo) }),
+              AJUDA_TIPO[linha.tipo]
+                ? C.el('span', { classe: 'tabela-nome-fraco', texto: AJUDA_TIPO[linha.tipo] })
+                : null,
+            ]);
+          },
+        },
+        {
+          rotulo: 'Total',
+          alinhamento: 'direita',
+          valor: function (linha) {
+            return String(linha.total);
+          },
+        },
+        {
+          rotulo: 'Fatia',
+          alinhamento: 'direita',
+          valor: function (linha) {
+            var pct = Math.round((linha.total / total) * 100);
+            return pct + '%';
+          },
+        },
+      ];
+
+      return C.cartao('Por tipo de pendencia', [C.tabela(colunas, linhas)]);
+    }
+
+    // ---------------------------------------------------- por colaborador
+    function cartaoPorColaborador(resumo) {
+      var colaboradores = (resumo.backlog && resumo.backlog.por_colaborador) || [];
+
+      if (colaboradores.length === 0) {
+        return C.cartao('Por colaborador', [
+          C.estadoVazio('Nenhum colaborador com pendencia.'),
+        ]);
+      }
+
+      var colunas = [
+        {
+          rotulo: 'Colaborador',
+          valor: function (linha) {
+            return linha.nome || ('Colaborador ' + linha.colaboradorId);
+          },
+        },
+        {
+          rotulo: 'Pendencias',
+          alinhamento: 'direita',
+          valor: function (linha) {
+            return String(linha.total);
+          },
+        },
+        {
+          rotulo: '',
+          alinhamento: 'direita',
+          valor: function (linha) {
+            var link = C.el('a', {
+              href: '#/triagem',
+              classe: 'botao botao-texto',
+              texto: 'Ver na triagem',
+            });
+            return link;
+          },
+        },
+      ];
+
+      return C.cartao('Por colaborador', [
+        C.tabela(colunas, colaboradores),
+        C.el('p', {
+          classe: 'texto-pequeno margem-topo',
+          texto: 'A filtragem por colaborador fica na tela de triagem.',
+        }),
+      ]);
+    }
+
+    // -------------------------------------------------------- dia corrente
+    function cartaoDiaCorrente(resumo) {
+      var dia = resumo.dia_corrente || {};
+
+      if (!dia.total || dia.total === 0) {
+        return C.cartao('Hoje', [
+          C.estadoVazio('Nenhuma pendencia no dia de hoje.'),
+        ]);
+      }
+
+      var pendencias = dia.pendencias || [];
+
+      var lista = C.el('div', { classe: 'dash-dia-lista' });
+
+      pendencias.forEach(function (p) {
+        lista.appendChild(C.el('div', { classe: 'dash-dia-item' }, [
+          C.el('div', { classe: 'dash-dia-titulo' }, [
+            C.el('span', {
+              classe: 'dash-dia-nome',
+              texto: p.colaboradorNome || 'Dia inteiro',
+            }),
+            C.selo(rotuloTipo(p.tipo), p.tipo === 'dia_sem_presenca' ? 'ambar' : 'azul'),
+          ]),
+          AJUDA_TIPO[p.tipo]
+            ? C.el('p', { classe: 'dash-dia-ajuda', texto: AJUDA_TIPO[p.tipo] })
+            : null,
+        ]));
+      });
+
+      return C.cartao('Hoje, em andamento', [
+        C.el('p', {
+          classe: 'texto-pequeno margem-baixo',
+          texto: dia.nota || 'Dia em andamento. Nao soma no backlog de fechamento.',
+        }),
+        lista,
+      ]);
+    }
+
+    // ---------------------------------------------------------- faixa
+    function faixaEstado(resumo) {
+      var total = (resumo.backlog && resumo.backlog.total) || 0;
+      var ok = total === 0;
+
+      return C.el('div', {
+        classe: 'dash-faixa ' + (ok ? 'dash-faixa-ok' : 'dash-faixa-alerta'),
+      }, [
+        C.el('span', { classe: 'dash-faixa-icone', texto: ok ? '\u2713' : '\u26a0' }),
+        C.el('div', { classe: 'dash-faixa-texto' }, [
+          C.el('strong', {
+            texto: ok ? 'Tudo decidido no periodo' : 'Ha pendencias abertas',
+          }),
+          C.el('span', {
+            texto: ok
+              ? 'Nenhum dia encerrado ficou sem decisao neste mes.'
+              : total + (total === 1 ? ' pendencia aguarda' : ' pendencias aguardam') +
+                ' decisao na triagem.',
+          }),
+        ]),
+      ]);
+    }
+
+    // ---------------------------------------------------------- render
+    function renderizar() {
+      C.limpar(areaConteudo);
+
+      if (estado.carregando) {
+        areaConteudo.appendChild(C.carregando('Carregando o painel.'));
+        return;
+      }
+
+      if (estado.erro) {
+        var tentar = C.el('button', {
+          classe: 'botao botao-secundario',
+          type: 'button',
+          texto: 'Tentar de novo',
+        });
+        tentar.addEventListener('click', carregar);
+
+        areaConteudo.appendChild(C.el('div', null, [
+          C.aviso('erro', 'Falha ao carregar o painel', estado.erro),
+          C.el('div', { classe: 'margem-topo' }, [tentar]),
+        ]));
+        return;
+      }
+
+      var resumo = estado.resumo;
+      if (!resumo) {
+        areaConteudo.appendChild(C.estadoVazio('Sem dados para o periodo.'));
+        return;
+      }
+
+      areaConteudo.appendChild(faixaEstado(resumo));
+      areaConteudo.appendChild(gradeIndicadores(resumo));
+
+      areaConteudo.appendChild(C.el('div', { classe: 'dash-duas-colunas' }, [
+        cartaoPorTipo(resumo),
+        cartaoPorColaborador(resumo),
+      ]));
+
+      areaConteudo.appendChild(cartaoDiaCorrente(resumo));
+    }
+
+    async function carregar() {
+      estado.carregando = true;
+      estado.erro = null;
+      renderizar();
+
+      try {
+        var dados = await Api.resumoTriagem(estado.mes);
+        estado.resumo = dados || null;
+      } catch (e) {
+        if (e.codigo === 'NAO_AUTENTICADO') {
+          voltarAoLogin('Sessao administrativa expirada. Entre novamente.');
+          return;
+        }
+        estado.erro = e.mensagem || 'Falha ao carregar o painel.';
+      } finally {
+        estado.carregando = false;
+      }
+
+      renderizar();
+    }
+
+    area.appendChild(cabecalhoTela());
+    area.appendChild(C.navAdmin('dashboard'));
+    area.appendChild(barraMes());
+    area.appendChild(areaConteudo);
+
+    container.appendChild(area);
+
+    carregar();
+
+    return {
+      destruir: function () {
+        /* sem timers nesta tela */
+      },
+    };
+  }
+
+  global.Telas = global.Telas || {};
+  global.Telas.dashboard = montar;
+})(window);
+
+---------------- FIM: js\telas\dashboard.js ----------------
+
+================================================================
+ARQUIVO: js\telas\admin.js
+Tamanho: 9.8 KB | Linhas: 309
+================================================================
+// ============================================================================
+// Area administrativa inicial â€” Etapa 9
+//
+// ESTA TELA E UM HUB, NAO UMA TELA DE DADOS.
+//
+// O login administrativo (Etapa 8.5) navega para #/admin quando o papel da
+// conta e 'admin'. Antes desta etapa, a tela nao existia e o login caia no
+// fallback de #/verificacao. Agora ela existe e e o ponto de entrada real.
+//
+// O QUE ELA FAZ
+//
+//   1. Valida a sessao administrativa no carregamento. Se nao houver token
+//      de tipo admin, redireciona ao login com mensagem clara, em vez de
+//      deixar a tela abrir e falhar na primeira gravacao.
+//   2. Mostra o nome do administrador logado.
+//   3. Exibe um contador discreto da validade da sessao (30 minutos).
+//   4. Oferece cartoes de navegacao para as telas da area.
+//   5. Exibe contagem de colaboradores, obtida da API.
+//
+// POR QUE A VALIDACAO DE SESSAO FICA AQUI, E NAO EM CADA TELA
+//
+// Poderia ser no roteador, mas o roteador nao conhece papeis. Poderia estar
+// em cada tela, mas repetiria codigo. Esta tela e a porta de entrada da
+// area: quem chega em colaboradores ou escala passou por aqui ou veio de
+// link direto, e neste ultimo caso a checagem fica a cargo da propria tela
+// (cada uma valida tambem, porque link direto e possivel).
+//
+// ---------------------------------------------------------------------------
+// v3 (11/11/2026, Etapa 11) â€” NAVEGACAO VIA COMPONENTE (divida 35)
+//
+// A barra administrativa estava copiada em cinco arquivos. Aqui ela vira
+// C.navAdmin('admin', { contagens: { colaboradores: N } }).
+//
+// O QUE MUDOU NESTE ARQUIVO: a funcao navegacao() local foi REMOVIDA â€”
+// ~25 linhas e a lista de rotulos. A fonte agora e ITENS_ADMIN em
+// componentes.js. Nenhum comportamento mudou: cinco itens, 'Inicio' ativo.
+//
+// O que NAO mudou: cabecalho, cartoes do hub, contador de sessao, guarda de
+// sessao, e a contagem exibida no selo do item de colaboradores.
+// ============================================================================
+(function (global) {
+  'use strict';
+
+  var Api = global.Api;
+  var C = global.Componentes;
+
+  /**
+   * Le a sessao administrativa.
+   *
+   * A chave e separada da sessao de ponto: 'ponto.sessao.admin'. O
+   * administrador nao bate ponto, entao nunca tem as duas ao mesmo tempo.
+   */
+  function lerSessaoAdmin() {
+    try {
+      var bruto = sessionStorage.getItem('ponto.sessao.admin');
+      return bruto ? JSON.parse(bruto) : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  /**
+   * Verifica se a sessao admin e valida AGORA.
+   *
+   * Nao confia apenas no horario local: se o relogio estiver adiantado, a
+   * sessao pareceria expirada sem estar. Mas nao ha como perguntar ao
+   * servidor sem uma chamada, entao o criterio provisorio e o prazo local.
+   * A primeira requisicao autenticada que falhar com 401 devolve a pessoa
+   * ao login de qualquer forma.
+   */
+  function sessaoValida(sessao) {
+    if (!sessao || !sessao.token || !sessao.expiraEm) return false;
+    var expira = new Date(String(sessao.expiraEm).replace(' ', 'T') + 'Z').getTime();
+    return Number.isFinite(expira) && expira > Date.now();
+  }
+
+  /**
+   * Redireciona ao login, avisando o motivo.
+   */
+  function voltarAoLogin(motivo) {
+    try {
+      sessionStorage.removeItem('ponto.sessao.admin');
+    } catch (e) { /* ignora */ }
+
+    if (motivo) {
+      C.toast(motivo, 'erro');
+    }
+
+    if (global.Roteador && typeof global.Roteador.ir === 'function') {
+      global.Roteador.ir('login');
+    }
+  }
+
+  /**
+   * Cabecalho da area administrativa.
+   */
+  function cabecalho(titulo, descricao) {
+    var esquerda = C.el('div', { classe: 'admin-topo-titulo' }, [
+      C.el('span', { classe: 'admin-topo-rotulo', texto: 'Area administrativa' }),
+      C.el('h1', { texto: titulo }),
+      C.el('p', { classe: 'admin-topo-descricao', texto: descricao }),
+    ]);
+
+    var direita = C.el('div', { classe: 'admin-topo-acoes' });
+
+    return C.el('div', { classe: 'admin-topo' }, [esquerda, direita]);
+  }
+
+  /**
+   * Cartao de navegacao do hub.
+   */
+  function cartaoHub(opcoes) {
+    var filhos = [
+      C.el('span', { classe: 'admin-hub-icone', texto: opcoes.icone, 'aria-hidden': 'true' }),
+      C.el('h2', { classe: 'admin-hub-titulo', texto: opcoes.titulo }),
+      C.el('p', { classe: 'admin-hub-texto', texto: opcoes.texto }),
+    ];
+
+    if (opcoes.rodape) {
+      filhos.push(C.el('span', { classe: 'admin-hub-rodape', texto: opcoes.rodape }));
+    }
+
+    return C.el('a', {
+      href: '#/' + opcoes.rota,
+      classe: 'admin-hub-cartao',
+    }, filhos);
+  }
+
+  /**
+   * Monta a tela.
+   */
+  function montar(container) {
+    var sessao = lerSessaoAdmin();
+
+    // --- guarda de sessao --------------------------------------------------
+    if (!sessaoValida(sessao)) {
+      voltarAoLogin('Sessao administrativa expirada. Entre novamente.');
+      return {
+        destruir: function () { /* nada a limpar */ },
+      };
+    }
+
+    var token = sessao.token;
+    var nomeAdmin = sessao.colaborador && sessao.colaborador.nome
+      ? sessao.colaborador.nome
+      : 'administrador';
+
+    var estado = {
+      carregando: true,
+      colaboradores: 0,
+      erro: null,
+      contadorSessao: null,
+    };
+
+    var area = C.el('div');
+
+    function pintarSessao(segundos) {
+      if (!area.firstChild) return;
+      var alvo = area.querySelector('.admin-sessao-tempo');
+      if (!alvo) return;
+
+      var minutos = Math.floor(segundos / 60);
+      var resto = segundos % 60;
+      var texto = (minutos > 0 ? minutos + 'min ' : '') + resto + 's';
+
+      alvo.textContent = texto;
+      alvo.classList.toggle('alerta', segundos <= 300);
+    }
+
+    function iniciarContadorSessao() {
+      if (estado.contadorSessao) return;
+
+      var expira = new Date(String(sessao.expiraEm).replace(' ', 'T') + 'Z').getTime();
+      var restante = Math.max(0, Math.round((expira - Date.now()) / 1000));
+
+      estado.contadorSessao = setInterval(function () {
+        restante -= 1;
+
+        if (restante <= 0) {
+          clearInterval(estado.contadorSessao);
+          estado.contadorSessao = null;
+          voltarAoLogin('Sessao administrativa expirada. Entre novamente.');
+          return;
+        }
+
+        pintarSessao(restante);
+      }, 1000);
+
+      pintarSessao(restante);
+    }
+
+    function renderizar() {
+      C.limpar(area);
+
+      area.appendChild(cabecalho(
+        'Visao geral',
+        'Area restrita. As telas de painel, triagem, colaborador e escala ficam nos cartoes abaixo.'
+      ));
+
+      area.appendChild(C.navAdmin('admin', {
+        contagens: { colaboradores: estado.colaboradores },
+      }));
+
+      // --- cartoes de navegacao -------------------------------------------
+      var grade = C.el('div', { classe: 'admin-hub-grade' });
+
+      grade.appendChild(cartaoHub({
+        rota: 'dashboard',
+        icone: '\u25e7',
+        titulo: 'Painel de pendencias',
+        texto: 'Quantas pendencias estao em aberto no mes e quem esta afetado.',
+        rodape: 'Leitura. As decisoes ficam na triagem',
+      }));
+
+      grade.appendChild(cartaoHub({
+        rota: 'triagem',
+        icone: '\u2713',
+        titulo: 'Triagem',
+        texto: 'Decidir pendencias, reverter decisao e cadastrar feriado por data.',
+        rodape: 'Decisao, reversao e feriado',
+      }));
+
+      grade.appendChild(cartaoHub({
+        rota: 'colaboradores',
+        icone: '\u2637',
+        titulo: 'Colaboradores',
+        texto: 'Cadastrar, editar e desativar colaboradores. Definir papel de acesso e trocar senha.',
+        rodape: estado.colaboradores > 0
+          ? estado.colaboradores + ' colaborador' + (estado.colaboradores === 1 ? '' : 'es')
+          : null,
+      }));
+
+      grade.appendChild(cartaoHub({
+        rota: 'escala',
+        icone: '\u25a4',
+        titulo: 'Escalas',
+        texto: 'Consultar vigencia por colaborador, criar vigencia nova e excecao pontual por data.',
+        rodape: 'Resolucao por data com precedencia de excecao',
+      }));
+
+      area.appendChild(grade);
+
+      // --- aviso de erro de carregamento -----------------------------------
+      if (estado.erro) {
+        area.appendChild(C.aviso(
+          'alerta',
+          'Nao foi possivel carregar os numeros',
+          estado.erro
+        ));
+      }
+
+      // --- bloco de sessao --------------------------------------------------
+      var sessaoBloco = C.el('div', { classe: 'admin-sessao' });
+      sessaoBloco.appendChild(C.el('span', { texto: nomeAdmin + ' \u00b7 ' }));
+      sessaoBloco.appendChild(C.el('span', { classe: 'admin-sessao-tempo', texto: '--' }));
+
+      var rodape = C.el('div', { classe: 'espaco-entre margem-topo' }, [
+        sessaoBloco,
+        C.el('a', {
+          href: '#/login',
+          classe: 'botao botao-secundario',
+          texto: 'Sair',
+        }),
+      ]);
+
+      area.appendChild(rodape);
+    }
+
+    renderizar();
+
+    // --- carrega os numeros ------------------------------------------------
+    (async function carregar() {
+      try {
+        var dados = await Api.requisitar('/api/colaboradores');
+        var lista = dados && dados.colaboradores ? dados.colaboradores : [];
+
+        estado.colaboradores = lista.length;
+
+        // A API nao devolve papel nas leituras (decisao de produto), entao
+        // nao ha como contar administradores aqui.
+        renderizar();
+        iniciarContadorSessao();
+      } catch (e) {
+        if (e.codigo === 'NAO_AUTENTICADO') {
+          voltarAoLogin('Sessao administrativa expirada. Entre novamente.');
+          return;
+        }
+
+        estado.erro = e.mensagem || 'Falha ao ler os colaboradores.';
+        renderizar();
+        iniciarContadorSessao();
+      }
+    })();
+
+    container.appendChild(area);
+
+    return {
+      destruir: function () {
+        if (estado.contadorSessao) {
+          clearInterval(estado.contadorSessao);
+          estado.contadorSessao = null;
+        }
+      },
+    };
+  }
+
+  global.Telas = global.Telas || {};
+  global.Telas.admin = montar;
+})(window);
+
+---------------- FIM: js\telas\admin.js ----------------
+
+================================================================
+ARQUIVO: js\telas\marcacao.js
+Tamanho: 24.2 KB | Linhas: 755
+================================================================
+// ============================================================================
+// Tela de marcacao de ponto â€” Etapa 8
+//
+// PONTO DE ENTRADA DO COLABORADOR. Depois do login, e a tela onde ele passa
+// 25 segundos: ver o relogio, conferir as batidas do dia e clicar uma vez.
+//
+// ---------------------------------------------------------------------------
+// CONTRATO CONSUMIDO (confirmado em dominio/ponto.js:103)
+//
+//   GET /api/ponto/estado?colaboradorId=N devolve:
+//     { data, marcacoes: [{ id, tipo, rotulo, horario }], total,
+//       proximo, proximoRotulo, cicloCompleto,
+//       ciclo: [{ tipo, rotulo, feito, proximo }] }
+//
+//   POST /api/ponto/marcar  (token no header Authorization)
+//     body { tipo }  ->  201 { marcacao, estado, relogio, decisao }
+//                     ->  409 { erro, mensagem, ...extras }
+//                     ->  401 { erro: 'NAO_AUTENTICADO' } sessao expirada
+//
+// ---------------------------------------------------------------------------
+// CORRECAO v3 (06/11/2026)
+//
+// 1. TEMPO DE CONFIRMACAO. O teste visual mostrou que 6 segundos de espera
+//    era desconfortavel no balcao â€” a pessoa ja viu o registro e quer sair.
+//    Agora: 1,5 s (1500 ms) de confirmacao, depois retorno ao login.
+//    O bloco verde e a lista continuam atualizados durante esse tempo;
+//    a contagem passou a mostrar decimos para nao piscar.
+//
+// 2. CODIGO CICLO_COMPLETO TRADUZIDO. O backend devolve 409 CICLO_COMPLETO
+//    quando as quatro batidas ja foram feitas â€” caso encontrado na
+//    execucao do teste v3. A v2 nao traduzia esse codigo e caia na
+//    mensagem generica. Agora ha traducao e o botao reflete o estado.
+//
+// ---------------------------------------------------------------------------
+// DECISOES QUE PERMANECEM
+//
+// 1. O BACKEND JA ENTREGA O CICLO MONTADO. A tela nao recalcula nada.
+// 2. RELOGIO VEM DO SERVIDOR (horario_ntp). Fonte declarada sempre visivel.
+// 3. DUPLO CLIQUE bloqueado por estado.enviando + desabilitar do botao.
+// 4. CICLO COMPLETO nao remove o botao: desabilita com mensagem.
+// 5. SESSAO EXPIRADA limpa e volta ao login em qualquer 401.
+// 6. FONTE UNICA DE VERDADE: apos a marcacao, a tela usa o 'estado'
+//    devolvido pela propria resposta.
+// 7. CONFIRMACAO E ESTADO, NAO EVENTO. O bloco verde fica na tela ate
+//    o retorno ao login â€” nao e toast efemero.
+// ============================================================================
+
+(function (global) {
+  'use strict';
+
+  var Api = global.Api;
+  var C = global.Componentes;
+
+  // 1500 ms: 1,5 segundo de confirmacao antes de voltar ao login.
+  // Longo o bastante para ler, curto o bastante para nao travar a fila.
+  var MS_CONFIRMACAO = 1500;
+
+  var TRADUCAO_ERRO = {
+    TIPO_INCORRETO: {
+      titulo: 'Ordem fora de sequencia',
+      texto: 'A proxima batida do dia nao e esta. Atualize a tela e tente o passo indicado.',
+    },
+    MARCACAO_DUPLICADA: {
+      titulo: 'Marcacao muito recente',
+      texto: 'Ja existe uma batida registrada ha poucos segundos. Aguarde e tente novamente.',
+    },
+    RELOGIO_DIVERGENTE: {
+      titulo: 'Relogio do computador fora do horario',
+      texto: 'O horario do sistema diverge do horario oficial. A marcacao esta bloqueada ' +
+             'ate o administrador liberar. Avise a administracao.',
+    },
+    CICLO_COMPLETO: {
+      titulo: 'Jornada ja concluida',
+      texto: 'As quatro batidas de hoje ja foram registradas. Nao ha mais o que marcar.',
+    },
+    NAO_AUTENTICADO: {
+      titulo: 'Sessao expirada',
+      texto: 'O tempo de identificacao terminou. Entre novamente.',
+    },
+    SESSAO_EXPIRADA: {
+      titulo: 'Sessao expirada',
+      texto: 'O tempo de identificacao terminou. Entre novamente.',
+    },
+  };
+
+  function traduzirErro(codigo) {
+    return TRADUCAO_ERRO[codigo] || null;
+  }
+
+  function interpretarHorario(horario) {
+    if (!horario || typeof horario !== 'string') return null;
+
+    var m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2}):(\d{2})$/.exec(horario.trim());
+    if (!m) return null;
+
+    return new Date(
+      Number(m[1]), Number(m[2]) - 1, Number(m[3]),
+      Number(m[4]), Number(m[5]), Number(m[6])
+    );
+  }
+
+  function doisDigitos(n) {
+    return String(n).padStart(2, '0');
+  }
+
+  function formatarDataLonga(iso) {
+    if (!iso || typeof iso !== 'string') return '';
+
+    var partes = iso.slice(0, 10).split('-');
+    if (partes.length !== 3) return iso;
+
+    var d = new Date(Number(partes[0]), Number(partes[1]) - 1, Number(partes[2]));
+    var dias = ['domingo', 'segunda-feira', 'terca-feira', 'quarta-feira',
+                'quinta-feira', 'sexta-feira', 'sabado'];
+    var meses = ['janeiro', 'fevereiro', 'marco', 'abril', 'maio', 'junho',
+                 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+
+    return dias[d.getDay()] + ', ' + d.getDate() + ' de ' + meses[d.getMonth()] +
+           ' de ' + d.getFullYear();
+  }
+
+  function montar(container) {
+    var estado = {
+      sessao: null,
+      colaborador: null,
+      dia: null,
+      relogioBase: null,
+      relogioLocal: null,
+      fonteRelogio: null,
+      intervaloRelogio: null,
+      enviando: false,
+      timeoutRetorno: null,
+      confirmacao: null,
+      saindo: false,
+      retornoAtivo: false,
+    };
+
+    var areaSaudacao = C.el('div', { classe: 'marcacao-saudacao' });
+    var areaRelogio = C.el('div', { classe: 'marcacao-relogio' });
+    var areaConfirmacao = C.el('div', { classe: 'marcacao-confirmacao-area' });
+    var areaAviso = C.el('div', { classe: 'marcacao-aviso' });
+    var botaoMarcar = C.el('button', {
+      classe: 'marcacao-botao',
+      type: 'button',
+      disabled: true,
+    });
+    var areaEtapas = C.el('div', { classe: 'marcacao-etapas' });
+    var areaContagem = C.el('span', { classe: 'marcacao-lista-contagem', texto: '--/4' });
+    var areaTotal = C.el('div', { classe: 'marcacao-total' });
+    var areaSessao = C.el('div', { classe: 'marcacao-sessao' });
+
+    // -------------------------------------------------------------- sessao
+
+    function lerSessao() {
+      var LoginSessao = global.LoginSessao;
+      if (!LoginSessao) return null;
+      return LoginSessao.ler();
+    }
+
+    function encerrarSessao(motivo) {
+      if (estado.saindo) return;
+      estado.saindo = true;
+
+      if (estado.timeoutRetorno) {
+        clearTimeout(estado.timeoutRetorno);
+        estado.timeoutRetorno = null;
+      }
+      if (estado.intervaloRelogio) {
+        clearInterval(estado.intervaloRelogio);
+        estado.intervaloRelogio = null;
+      }
+
+      var LoginSessao = global.LoginSessao;
+      if (LoginSessao) LoginSessao.apagar();
+
+      if (motivo) {
+        try { sessionStorage.setItem('ponto.aviso-login', motivo); } catch (e) { /* ignora */ }
+      }
+
+      if (global.Roteador && typeof global.Roteador.ir === 'function') {
+        global.Roteador.ir('login');
+      }
+    }
+
+    // ------------------------------------------------------------- relogio
+
+    function criarContadorSessao(segundosIniciais, opcoes) {
+      var config = opcoes || {};
+      var restante = segundosIniciais;
+      var intervalo = null;
+      var area = C.el('div', { classe: 'contador-sessao' });
+      var texto = C.el('span', { classe: 'contador-texto' });
+      var barra = C.el('div', { classe: 'contador-barra' });
+      var preenchimento = C.el('div', { classe: 'contador-preenchimento' });
+
+      barra.appendChild(preenchimento);
+      area.appendChild(texto);
+      area.appendChild(barra);
+
+      function pintar() {
+        texto.textContent = config.rotulo
+          ? config.rotulo(restante)
+          : 'Sessao: ' + restante + 's';
+
+        var pct = segundosIniciais > 0 ? (restante / segundosIniciais) * 100 : 0;
+        preenchimento.style.width = Math.max(0, Math.min(100, pct)) + '%';
+
+        area.classList.remove('contador-alerta', 'contador-critico');
+        if (restante <= 5) area.classList.add('contador-critico');
+        else if (restante <= 10) area.classList.add('contador-alerta');
+      }
+
+      function iniciar() {
+        pintar();
+        intervalo = setInterval(function () {
+          restante -= 1;
+          if (restante <= 0) {
+            restante = 0;
+            clearInterval(intervalo);
+            intervalo = null;
+            pintar();
+            if (config.aoExpirar) config.aoExpirar();
+            return;
+          }
+          pintar();
+        }, 1000);
+      }
+
+      function parar() {
+        if (intervalo) {
+          clearInterval(intervalo);
+          intervalo = null;
+        }
+      }
+
+      return { elemento: area, iniciar: iniciar, parar: parar };
+    }
+
+    function desenharRelogio() {
+      C.limpar(areaRelogio);
+
+      if (!estado.relogioLocal) {
+        areaRelogio.appendChild(C.el('div', { classe: 'marcacao-hora', texto: '--:--' }));
+        return;
+      }
+
+      var r = estado.relogioLocal;
+      var fonteOk = estado.fonteRelogio === 'ntp' || estado.fonteRelogio === 'cache';
+
+      areaRelogio.appendChild(C.el('div', { classe: 'marcacao-hora' }, [
+        document.createTextNode(doisDigitos(r.getHours()) + ':' + doisDigitos(r.getMinutes())),
+        C.el('span', {
+          classe: 'marcacao-hora-segundos',
+          texto: ':' + doisDigitos(r.getSeconds()),
+        }),
+      ]));
+
+      areaRelogio.appendChild(C.el('div', { classe: 'marcacao-fonte' }, [
+        C.el('span', {
+          classe: 'marcacao-fonte-ponto' + (fonteOk ? '' : ' indisponivel'),
+          'aria-hidden': 'true',
+        }),
+        C.el('span', {
+          texto: fonteOk
+            ? 'Horario oficial'
+            : 'Horario do servidor (sem confirmacao NTP)',
+        }),
+      ]));
+    }
+
+    function iniciarRelogio(base, fonte) {
+      estado.relogioBase = base;
+      estado.relogioLocal = new Date(base.getTime());
+      estado.fonteRelogio = fonte;
+
+      if (estado.intervaloRelogio) clearInterval(estado.intervaloRelogio);
+
+      desenharRelogio();
+      estado.intervaloRelogio = setInterval(function () {
+        if (!estado.relogioLocal) return;
+        estado.relogioLocal = new Date(estado.relogioLocal.getTime() + 1000);
+        desenharRelogio();
+      }, 1000);
+    }
+
+    async function buscarRelogio() {
+      try {
+        var dados = await Api.relogio(false);
+        var rel = dados && dados.relogio;
+
+        if (rel && rel.horario_ntp) {
+          var base = interpretarHorario(rel.horario_ntp);
+          if (base) {
+            iniciarRelogio(base, rel.fonte || 'ntp');
+            return;
+          }
+        }
+        iniciarRelogio(new Date(), 'indisponivel');
+      } catch (e) {
+        iniciarRelogio(new Date(), 'indisponivel');
+      }
+    }
+
+    // ------------------------------------------------------------- botoes
+
+    function desenharBotao() {
+      C.limpar(botaoMarcar);
+
+      var completo = estado.dia && estado.dia.cicloCompleto;
+      var rotulo = C.el('span', { classe: 'marcacao-botao-rotulo' });
+      var acao = C.el('span', { classe: 'marcacao-botao-acao' });
+
+      if (estado.confirmacao) {
+        rotulo.textContent = 'Registrado';
+        acao.textContent = estado.confirmacao.rotulo + ' as ' + estado.confirmacao.horario;
+        botaoMarcar.disabled = true;
+        botaoMarcar.classList.add('marcacao-botao-feito');
+      } else if (completo) {
+        rotulo.textContent = 'Jornada concluida';
+        acao.textContent = 'Ciclo completo';
+        botaoMarcar.disabled = true;
+        botaoMarcar.classList.remove('marcacao-botao-feito');
+      } else if (estado.enviando) {
+        rotulo.textContent = 'Registrando';
+        acao.textContent = 'Aguarde...';
+        botaoMarcar.disabled = true;
+        botaoMarcar.classList.remove('marcacao-botao-feito');
+      } else {
+        rotulo.textContent = 'Proxima batida';
+        acao.textContent = estado.dia && estado.dia.proximoRotulo
+          ? estado.dia.proximoRotulo
+          : 'Carregando...';
+        botaoMarcar.disabled = !estado.dia || !estado.dia.proximo;
+        botaoMarcar.classList.remove('marcacao-botao-feito');
+      }
+
+      botaoMarcar.appendChild(rotulo);
+      botaoMarcar.appendChild(acao);
+    }
+
+    // ------------------------------------------------------------- etapas
+
+    function desenharEtapas() {
+      C.limpar(areaEtapas);
+
+      if (!estado.dia || !Array.isArray(estado.dia.ciclo)) {
+        areaEtapas.appendChild(C.el('div', {
+          classe: 'estado-vazio',
+          texto: 'Carregando as batidas do dia.',
+        }));
+        return;
+      }
+
+      var marcacaoPorTipo = {};
+      (estado.dia.marcacoes || []).forEach(function (m) {
+        marcacaoPorTipo[m.tipo] = m;
+      });
+
+      estado.dia.ciclo.forEach(function (item, indice) {
+        var registrada = marcacaoPorTipo[item.tipo];
+        var classe = 'marcacao-etapa';
+        var recemFeita = estado.confirmacao && estado.confirmacao.tipo === item.tipo;
+
+        if (item.feito) classe += ' feita';
+        else if (item.proximo) classe += ' proxima';
+        else classe += ' pendente';
+
+        if (recemFeita) classe += ' recem-feita';
+
+        var marca = C.el('div', { classe: 'marcacao-etapa-marca' });
+        if (item.feito) {
+          marca.appendChild(C.el('span', { texto: '\u2713', 'aria-hidden': 'true' }));
+        } else {
+          marca.textContent = String(indice + 1);
+        }
+
+        var rotulo = C.el('div', { classe: 'marcacao-etapa-rotulo', texto: item.rotulo });
+
+        var horario;
+        if (registrada && registrada.horario) {
+          horario = C.el('div', {
+            classe: 'marcacao-etapa-horario',
+            texto: registrada.horario,
+          });
+        } else {
+          horario = C.el('div', { classe: 'marcacao-etapa-horario vazio' });
+        }
+
+        areaEtapas.appendChild(C.el('div', { classe: classe }, [marca, rotulo, horario]));
+      });
+
+      areaContagem.textContent = (estado.dia.total || 0) + '/4';
+
+      C.limpar(areaTotal);
+      areaTotal.appendChild(C.el('span', { texto: 'Batidas registradas hoje' }));
+      areaTotal.appendChild(C.el('span', {
+        classe: 'marcacao-total-valor',
+        texto: (estado.dia.total || 0) + ' de 4',
+      }));
+    }
+
+    // ------------------------------------------------------------ mensagens
+
+    function limparAviso() {
+      C.limpar(areaAviso);
+    }
+
+    function desenharConfirmacao() {
+      C.limpar(areaConfirmacao);
+
+      if (!estado.confirmacao) return;
+
+      var conf = estado.confirmacao;
+
+      var icone = C.el('div', { classe: 'marcacao-confirmacao-icone' }, [
+        C.el('span', { texto: '\u2713', 'aria-hidden': 'true' }),
+      ]);
+
+      var corpo = C.el('div', { classe: 'marcacao-confirmacao-corpo' }, [
+        C.el('span', { classe: 'marcacao-confirmacao-titulo', texto: 'Ponto registrado' }),
+        C.el('span', {
+          classe: 'marcacao-confirmacao-detalhe',
+          texto: conf.rotulo + ' as ' + conf.horario,
+        }),
+      ]);
+
+      areaConfirmacao.appendChild(
+        C.el('div', { classe: 'marcacao-confirmacao', role: 'status' }, [icone, corpo])
+      );
+    }
+
+    function mostrarConcluido() {
+      C.limpar(areaAviso);
+
+      var icone = C.el('span', {
+        classe: 'marcacao-concluido-icone',
+        texto: '\u2713',
+        'aria-hidden': 'true',
+      });
+
+      var texto = C.el('p', { classe: 'marcacao-concluido-texto' });
+      texto.appendChild(document.createTextNode(
+        'Jornada completa. As quatro batidas do dia foram registradas.'
+      ));
+      texto.appendChild(document.createElement('br'));
+      texto.appendChild(document.createTextNode(
+        'O fechamento e o calculo do saldo ficam com a administracao.'
+      ));
+
+      areaAviso.appendChild(C.el('div', { classe: 'marcacao-concluido' }, [icone, texto]));
+    }
+
+    function mostrarErro(codigo, mensagemServidor, extras) {
+      C.limpar(areaAviso);
+
+      var traducao = traduzirErro(codigo);
+
+      if (codigo === 'RELOGIO_DIVERGENTE') {
+        var caixa = C.el('div', { classe: 'marcacao-bloqueio' });
+        caixa.appendChild(C.el('span', {
+          classe: 'marcacao-bloqueio-titulo',
+          texto: traducao ? traducao.titulo : 'Marcacao bloqueada',
+        }));
+        caixa.appendChild(C.el('p', {
+          classe: 'marcacao-bloqueio-texto',
+          texto: traducao ? traducao.texto : (mensagemServidor || 'Marcacao bloqueada.'),
+        }));
+
+        if (extras && Number.isFinite(extras.deriva_segundos)) {
+          caixa.appendChild(C.el('p', {
+            classe: 'marcacao-bloqueio-texto',
+            texto: 'Diferenca detectada: ' + Math.abs(extras.deriva_segundos) + ' segundos.',
+          }));
+        }
+
+        caixa.appendChild(C.el('span', {
+          classe: 'marcacao-bloqueio-codigo',
+          texto: codigo,
+        }));
+
+        areaAviso.appendChild(caixa);
+        return;
+      }
+
+      if (codigo === 'MARCACAO_DUPLICADA') {
+        var espera = extras && Number.isFinite(extras.esperar_segundos)
+          ? extras.esperar_segundos
+          : null;
+
+        areaAviso.appendChild(C.aviso(
+          'alerta',
+          traducao ? traducao.titulo : 'Marcacao recente',
+          Number.isFinite(espera) && espera > 0
+            ? 'Aguarde ' + espera + (espera === 1 ? ' segundo' : ' segundos') +
+              ' antes de registrar outra batida.'
+            : (traducao ? traducao.texto : (mensagemServidor || 'Aguarde alguns segundos.'))
+        ));
+        return;
+      }
+
+      if (traducao) {
+        areaAviso.appendChild(C.aviso('erro', traducao.titulo, traducao.texto));
+      } else {
+        areaAviso.appendChild(C.aviso(
+          'erro',
+          'Nao foi possivel registrar',
+          mensagemServidor || 'Erro desconhecido.'
+        ));
+      }
+    }
+
+    // ------------------------------------------------------------- estado
+
+    function aplicarEstadoDia(dia) {
+      estado.dia = dia;
+
+      C.limpar(areaSaudacao);
+      if (estado.colaborador) {
+        areaSaudacao.appendChild(C.el('h1', {
+          classe: 'marcacao-nome',
+          texto: estado.colaborador.nome,
+        }));
+      }
+      if (dia && dia.data) {
+        areaSaudacao.appendChild(C.el('p', {
+          classe: 'marcacao-data',
+          texto: formatarDataLonga(dia.data),
+        }));
+      }
+
+      desenharEtapas();
+      desenharBotao();
+      desenharConfirmacao();
+
+      if (estado.confirmacao) {
+        C.limpar(areaAviso);
+        if (dia && dia.cicloCompleto) mostrarConcluido();
+        return;
+      }
+
+      if (dia && dia.cicloCompleto) {
+        mostrarConcluido();
+      } else {
+        limparAviso();
+      }
+    }
+
+    async function carregarEstadoDia() {
+      try {
+        var dados = await Api.estadoDoDia(estado.colaborador.id);
+        var dia = dados && dados.estado;
+
+        if (!dia) {
+          limparAviso();
+          areaAviso.appendChild(C.aviso(
+            'erro',
+            'Nao foi possivel ler o dia',
+            'O servidor respondeu sem o estado do dia.'
+          ));
+          return;
+        }
+
+        aplicarEstadoDia(dia);
+      } catch (e) {
+        if (e.codigo === 'NAO_AUTENTICADO' || e.codigo === 'SESSAO_EXPIRADA') {
+          encerrarSessao('Sessao expirada. Entre novamente.');
+          return;
+        }
+        limparAviso();
+        areaAviso.appendChild(C.aviso(
+          'erro',
+          'Falha ao carregar o dia',
+          e.mensagem || 'Erro desconhecido.'
+        ));
+      }
+    }
+
+    // ------------------------------------------------------------- marcar
+
+    async function marcar() {
+      if (estado.enviando) return;
+      if (estado.confirmacao) return;
+      if (!estado.dia || !estado.dia.proximo) return;
+      if (!estado.sessao || !estado.sessao.token) {
+        encerrarSessao('Sessao expirada. Entre novamente.');
+        return;
+      }
+
+      var tipo = estado.dia.proximo;
+      var rotuloTipo = estado.dia.proximoRotulo;
+
+      estado.enviando = true;
+      desenharBotao();
+      limparAviso();
+
+      try {
+        var dados = await Api.marcar(estado.sessao.token, tipo);
+
+        estado.sessao = null;
+
+        var horarioMarcado =
+          (dados && dados.marcacao && dados.marcacao.horario) ||
+          (estado.relogioLocal
+            ? doisDigitos(estado.relogioLocal.getHours()) + ':' +
+              doisDigitos(estado.relogioLocal.getMinutes())
+            : '--:--');
+
+        estado.confirmacao = {
+          tipo: tipo,
+          rotulo: (dados && dados.marcacao && dados.marcacao.rotulo) || rotuloTipo || 'Batida',
+          horario: horarioMarcado,
+        };
+
+        if (dados && dados.estado) {
+          aplicarEstadoDia(dados.estado);
+          if (!Array.isArray(dados.estado.ciclo)) {
+            await carregarEstadoDia();
+          }
+        } else {
+          await carregarEstadoDia();
+        }
+
+        // Confirmacao curta: 1,5 s e volta ao login.
+        iniciarRetornoAoLogin();
+
+        // Ressincroniza o relogio antes de sair (nao bloqueia a saida).
+        buscarRelogio().catch(function () { /* silencioso */ });
+      } catch (e) {
+        if (e.codigo === 'NAO_AUTENTICADO' || e.codigo === 'SESSAO_EXPIRADA') {
+          encerrarSessao('Sessao expirada. Entre novamente.');
+          return;
+        }
+
+        mostrarErro(e.codigo, e.mensagem, e.dados || e);
+
+        if (e.codigo === 'TIPO_INCORRETO') {
+          estado.sessao = null;
+          iniciarRetornoAoLogin('A sessao sera encerrada.');
+        } else if (e.codigo === 'CICLO_COMPLETO') {
+          estado.sessao = null;
+          iniciarRetornoAoLogin('Jornada completa.');
+        }
+      } finally {
+        estado.enviando = false;
+        desenharBotao();
+      }
+    }
+
+    /**
+     * Mostra a confirmacao por 1,5 s e volta ao login.
+     *
+     * Diferente da v2, aqui nao ha contagem de segundos na interface: o
+     * tempo e curto demais para numeros, e a barra de progresso some e
+     * volta em menos de dois segundos â€” o que gera ruido visual.
+     * Em vez disso, uma linha discreta informa o que vai acontecer.
+     */
+    function iniciarRetornoAoLogin(prefixo) {
+      if (estado.retornoAtivo) return;
+      estado.retornoAtivo = true;
+
+      C.limpar(areaSessao);
+
+      areaSessao.appendChild(C.el('span', {
+        classe: 'texto-pequeno',
+        texto: prefixo || 'Voltando ao inicio...',
+      }));
+
+      estado.timeoutRetorno = setTimeout(function () {
+        estado.timeoutRetorno = null;
+        encerrarSessao(null);
+      }, MS_CONFIRMACAO);
+    }
+
+    // ------------------------------------------------------------- montagem
+
+    async function carregarTela() {
+      estado.sessao = lerSessao();
+
+      if (!estado.sessao || !estado.sessao.token || !estado.sessao.colaborador) {
+        encerrarSessao('Entre novamente para registrar o ponto.');
+        return;
+      }
+
+      estado.colaborador = estado.sessao.colaborador;
+
+      container.appendChild(C.el('div', { classe: 'marcacao-pagina' }, [
+        C.el('section', { classe: 'marcacao-acao' }, [
+          areaSaudacao,
+          areaConfirmacao,
+          areaRelogio,
+          botaoMarcar,
+          areaAviso,
+          areaSessao,
+        ]),
+        C.el('section', { classe: 'marcacao-lista' }, [
+          C.el('h2', { classe: 'marcacao-lista-titulo' }, [
+            C.el('span', { texto: 'Batidas de hoje' }),
+            areaContagem,
+          ]),
+          areaEtapas,
+          areaTotal,
+        ]),
+      ]));
+
+      botaoMarcar.addEventListener('click', marcar);
+
+      var validade = Number(estado.sessao.validadeSegundos) || 25;
+      var contador = criarContadorSessao(validade, {
+        rotulo: function (s) {
+          if (s <= 0) return 'Sessao encerrada';
+          return 'Sessao: ' + s + 's';
+        },
+        aoExpirar: function () {
+          encerrarSessao('Sessao expirada. Entre novamente.');
+        },
+      });
+
+      areaSessao.appendChild(C.el('span', {
+        classe: 'texto-pequeno',
+        texto: 'Tempo para registrar',
+      }));
+      areaSessao.appendChild(contador.elemento);
+      contador.iniciar();
+      estado.contadorSessao = contador;
+
+      await Promise.all([buscarRelogio(), carregarEstadoDia()]);
+    }
+
+    var promessa = carregarTela();
+
+    return {
+      destruir: function () {
+        if (estado.intervaloRelogio) {
+          clearInterval(estado.intervaloRelogio);
+          estado.intervaloRelogio = null;
+        }
+        if (estado.contadorSessao) {
+          estado.contadorSessao.parar();
+          estado.contadorSessao = null;
+        }
+        if (estado.timeoutRetorno) {
+          clearTimeout(estado.timeoutRetorno);
+          estado.timeoutRetorno = null;
+        }
+        if (promessa && typeof promessa.catch === 'function') {
+          promessa.catch(function () { /* silencioso na saida */ });
+        }
+      },
+    };
+  }
+
+  global.Telas = global.Telas || {};
+  global.Telas.marcacao = montar;
+
+})(window);
+
+---------------- FIM: js\telas\marcacao.js ----------------
+
+================================================================
+ARQUIVO: js\telas\login.js
+Tamanho: 20 KB | Linhas: 669
+================================================================
+// ============================================================================
+// Tela de login â€” Etapa 7, ajustada na Etapa 8 e na Etapa 8.5
+//
+// v7 (06/11/2026, Etapa 8.5 â€” item de login administrativo)
+//
+// A tela passou a distinguir o destino conforme o PAPEL da conta:
+//
+//   papel admin        -> #/admin   (area administrativa, sessao de 30 min)
+//   papel colaborador  -> #/marcacao (balcao, sessao de 25 s)
+//
+// COMO A TELA DECIDE
+//
+// O usuario digita usuario e senha uma unica vez. A tela tenta primeiro o
+// login ADMINISTRATIVO:
+//
+//   - 200: sessao admin criada. Guarda em 'ponto.sessao.admin' e navega
+//          para #/admin.
+//   - 403 SEM_PERMISSAO_ADMIN: a senha esta certa, mas a conta e de
+//          colaborador. Cai no login de balcao com a MESMA senha, sem pedir
+//          para digitar de novo.
+//   - 401 CREDENCIAIS_INVALIDAS: tenta o login de balcao (a conta pode
+//          existir la). Se tambem falhar, mostra a mensagem generica.
+//   - 429 BLOQUEADO: mostra o contador, sem tentar o segundo caminho.
+//
+// POR QUE TENTAR ADMIN PRIMEIRO: o login administrativo valida o papel no
+// servidor. Tentar balcao primeiro criaria sessao de 25 s que expiraria no
+// meio da area administrativa, e o usuario veria "sessao expirada" sem
+// motivo aparente.
+//
+// CUSTO DECLARADO: uma tentativa de login admin com senha errada conta no
+// rate limit administrativo. Tentar 5 vezes com senha errada bloqueia o
+// login admin por 60 s. Nao bloqueia o balcao, porque os contadores sao
+// separados por prefixo.
+//
+// O RESTO NAO MUDOU: marca, contador de bloqueio, contador de sessao,
+// mensagem generica de credencial, modo-login (tela cheia).
+// ============================================================================
+
+(function (global) {
+  'use strict';
+
+  var Api = global.Api;
+  var C = global.Componentes;
+
+  var CHAVE_SESSAO = 'ponto.sessao';
+  var CHAVE_SESSAO_ADMIN = 'ponto.sessao.admin';
+  var CLASSE_MODO = 'modo-login';
+
+  function guardarSessao(dados) {
+    try {
+      sessionStorage.setItem(CHAVE_SESSAO, JSON.stringify(dados));
+    } catch (e) {
+      console.warn('[login] nao foi possivel guardar a sessao:', e);
+    }
+  }
+
+  function lerSessao() {
+    try {
+      var bruto = sessionStorage.getItem(CHAVE_SESSAO);
+      return bruto ? JSON.parse(bruto) : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function apagarSessao() {
+    try {
+      sessionStorage.removeItem(CHAVE_SESSAO);
+    } catch (e) { /* ignora */ }
+  }
+
+  function guardarSessaoAdmin(dados) {
+    try {
+      sessionStorage.setItem(CHAVE_SESSAO_ADMIN, JSON.stringify(dados));
+    } catch (e) {
+      console.warn('[login] nao foi possivel guardar a sessao admin:', e);
+    }
+  }
+
+  function lerSessaoAdmin() {
+    try {
+      var bruto = sessionStorage.getItem(CHAVE_SESSAO_ADMIN);
+      return bruto ? JSON.parse(bruto) : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function apagarSessaoAdmin() {
+    try {
+      sessionStorage.removeItem(CHAVE_SESSAO_ADMIN);
+    } catch (e) { /* ignora */ }
+  }
+
+  /**
+   * Contador decrescente. { elemento, iniciar, parar }
+   */
+  function criarContador(segundosIniciais, opcoes) {
+    var config = opcoes || {};
+    var restante = segundosIniciais;
+    var intervalo = null;
+    var encerrado = false;
+
+    var area = C.el('div', { classe: 'contador-sessao' });
+    var texto = C.el('span', { classe: 'contador-texto' });
+    var barra = C.el('div', { classe: 'contador-barra' });
+    var preenchimento = C.el('div', { classe: 'contador-preenchimento' });
+
+    barra.appendChild(preenchimento);
+    area.appendChild(texto);
+    area.appendChild(barra);
+
+    function formatar() {
+      if (config.rotulo) return config.rotulo(restante);
+      return 'Sessao valida por ' + restante + 's';
+    }
+
+    function pintar() {
+      texto.textContent = formatar();
+      var pct = segundosIniciais > 0 ? (restante / segundosIniciais) * 100 : 0;
+      preenchimento.style.width = Math.max(0, Math.min(100, pct)) + '%';
+
+      area.classList.remove('contador-alerta', 'contador-critico');
+
+      if (restante <= 5) {
+        area.classList.add('contador-critico');
+      } else if (restante <= 10) {
+        area.classList.add('contador-alerta');
+      }
+    }
+
+    function parar() {
+      if (intervalo) {
+        clearInterval(intervalo);
+        intervalo = null;
+      }
+    }
+
+    function iniciar() {
+      parar();
+      encerrado = false;
+      pintar();
+
+      intervalo = setInterval(function () {
+        restante -= 1;
+
+        if (restante <= 0) {
+          restante = 0;
+          parar();
+          pintar();
+
+          if (!encerrado) {
+            encerrado = true;
+            if (config.aoExpirar) config.aoExpirar();
+          }
+          return;
+        }
+
+        pintar();
+      }, 1000);
+    }
+
+    return { elemento: area, iniciar: iniciar, parar: parar };
+  }
+
+  function criarSimboloMarca() {
+    var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('aria-hidden', 'true');
+
+    var caminho = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    caminho.setAttribute('d', 'M12 3.2 20.4 12 12 20.8 3.6 12Z');
+    caminho.setAttribute('stroke', '#ffffff');
+    caminho.setAttribute('stroke-width', '2');
+    caminho.setAttribute('stroke-linejoin', 'round');
+
+    var ponto = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    ponto.setAttribute('cx', '12');
+    ponto.setAttribute('cy', '12');
+    ponto.setAttribute('r', '2.1');
+    ponto.setAttribute('fill', '#ffffff');
+
+    svg.appendChild(caminho);
+    svg.appendChild(ponto);
+
+    return svg;
+  }
+
+  function montar(container) {
+    document.body.classList.add(CLASSE_MODO);
+
+    var estado = {
+      enviando: false,
+      contadorBloqueio: null,
+      contadorSessao: null,
+    };
+
+    var avisoArea = C.el('div', { classe: 'login-aviso-area' });
+
+    var campoUsuario = C.el('input', {
+      type: 'text',
+      id: 'login-usuario',
+      name: 'usuario',
+      autocomplete: 'username',
+      autocapitalize: 'none',
+      autocorrect: 'off',
+      spellcheck: 'false',
+      placeholder: 'seu.usuario',
+      'aria-label': 'Usuario',
+    });
+
+    var campoSenha = C.el('input', {
+      type: 'password',
+      id: 'login-senha',
+      name: 'senha',
+      autocomplete: 'current-password',
+      placeholder: 'Sua senha',
+      'aria-label': 'Senha',
+    });
+
+    var botaoEntrar = C.el('button', {
+      classe: 'botao botao-grande botao-largo',
+      type: 'submit',
+      texto: 'Entrar',
+    });
+
+    var linkVerificacao = C.el('a', {
+      href: '#/verificacao',
+      classe: 'login-link-verificacao',
+      texto: 'Diagnostico do sistema',
+    });
+
+    function bloquearFim() {
+      C.limpar(avisoArea);
+      avisoArea.appendChild(
+        C.aviso('info', 'Acesso liberado', 'Voce ja pode tentar entrar novamente.')
+      );
+      botaoEntrar.disabled = false;
+      estado.contadorBloqueio = null;
+      campoSenha.focus();
+    }
+
+    function mostrarBloqueio(segundosRestantes) {
+      if (estado.contadorBloqueio) {
+        estado.contadorBloqueio.parar();
+        estado.contadorBloqueio = null;
+      }
+
+      C.limpar(avisoArea);
+
+      var caixa = C.el('div', { classe: 'aviso aviso-erro' });
+      caixa.appendChild(C.el('span', { classe: 'aviso-titulo', texto: 'Acesso bloqueado' }));
+      caixa.appendChild(document.createTextNode(
+        'Muitas tentativas seguidas. Aguarde o tempo abaixo para tentar de novo.'
+      ));
+
+      var contador = criarContador(segundosRestantes, {
+        rotulo: function (s) {
+          if (s <= 0) return 'Liberando...';
+          return 'Tente novamente em ' + s + (s === 1 ? ' segundo' : ' segundos');
+        },
+        aoExpirar: bloquearFim,
+      });
+
+      caixa.appendChild(contador.elemento);
+      avisoArea.appendChild(caixa);
+
+      botaoEntrar.disabled = true;
+      campoSenha.value = '';
+      contador.iniciar();
+      estado.contadorBloqueio = contador;
+    }
+
+    /**
+     * Verifica se uma tela existe antes de navegar.
+     */
+    function telaExiste(nome) {
+      return Boolean(global.Telas && typeof global.Telas[nome] === 'function');
+    }
+
+    function navegar(nome) {
+      var Roteador = global.Roteador;
+      if (!Roteador || typeof Roteador.ir !== 'function') return false;
+
+      if (!telaExiste(nome)) {
+        console.warn('[login] tela "' + nome + '" nao carregada; usando fallback.');
+        return false;
+      }
+
+      Roteador.ir(nome);
+      return true;
+    }
+
+    /**
+     * Decide o destino apos a autenticacao.
+     *
+     * tipo === 'admin' -> area administrativa. A tela #/admin pertence a
+     * Etapa 9; ate ela existir, o fallback e a verificacao, com aviso claro
+     * em vez de tela em branco.
+     */
+    function aposLogin(dados, papel) {
+      if (papel === 'admin') {
+        if (navegar('admin')) return true;
+        if (navegar('verificacao')) {
+          C.toast('Login administrativo ok. A area administrativa entra na Etapa 9.', 'sucesso');
+          return true;
+        }
+        mostrarSucesso(dados, papel);
+        return false;
+      }
+
+      if (navegar('marcacao')) return true;
+
+      mostrarSucesso(dados, papel);
+      return false;
+    }
+
+    async function enviar() {
+      if (estado.enviando) return;
+
+      var usuario = campoUsuario.value.trim();
+      var senha = campoSenha.value;
+
+      if (!estado.contadorBloqueio) {
+        C.limpar(avisoArea);
+      }
+
+      if (!usuario) {
+        if (!estado.contadorBloqueio) {
+          avisoArea.appendChild(C.aviso('alerta', 'Falta o usuario', 'Digite seu nome de usuario.'));
+        }
+        campoUsuario.focus();
+        return;
+      }
+
+      if (!senha) {
+        if (!estado.contadorBloqueio) {
+          avisoArea.appendChild(C.aviso('alerta', 'Falta a senha', 'Digite sua senha.'));
+        }
+        campoSenha.focus();
+        return;
+      }
+
+      estado.enviando = true;
+      botaoEntrar.disabled = true;
+      botaoEntrar.textContent = 'Entrando...';
+
+      var bloqueado = false;
+
+      try {
+        // ---------------------------------------------------------------
+        // 1) Tentativa administrativa
+        // ---------------------------------------------------------------
+        try {
+          var admin = await Api.loginAdmin(usuario, senha);
+
+          guardarSessaoAdmin({
+            token: admin.token,
+            tipo: admin.tipo || 'admin',
+            validadeSegundos: admin.validadeSegundos,
+            expiraEm: admin.expiraEm,
+            colaborador: admin.colaborador,
+            criadaEm: Date.now(),
+          });
+
+          aposLogin(
+            { colaborador: admin.colaborador, validadeSegundos: admin.validadeSegundos },
+            'admin'
+          );
+          return;
+        } catch (eAdmin) {
+          if (eAdmin.codigo === 'BLOQUEADO') {
+            bloqueado = true;
+            var esperaAdmin = 60;
+            if (Number.isFinite(eAdmin.esperar_segundos)) {
+              esperaAdmin = eAdmin.esperar_segundos;
+            } else if (eAdmin.dados && Number.isFinite(eAdmin.dados.esperar_segundos)) {
+              esperaAdmin = eAdmin.dados.esperar_segundos;
+            }
+            mostrarBloqueio(esperaAdmin);
+            return;
+          }
+
+          // 403 SEM_PERMISSAO_ADMIN: senha correta, conta de colaborador.
+          // Segue para o balcao com a mesma credencial.
+          // 401 CREDENCIAIS_INVALIDAS: talvez a conta seja de balcao.
+          // Segue tambem. Qualquer outro erro segue para o balcao, que
+          // devolvera a mensagem mais precisa.
+        }
+
+        // ---------------------------------------------------------------
+        // 2) Tentativa de balcao
+        // ---------------------------------------------------------------
+        var dados = await Api.login(usuario, senha);
+
+        guardarSessao({
+          token: dados.token,
+          validadeSegundos: dados.validadeSegundos,
+          expiraEm: dados.expiraEm,
+          colaborador: dados.colaborador,
+          criadaEm: Date.now(),
+        });
+
+        aposLogin(dados, 'colaborador');
+      } catch (e) {
+        if (e.codigo === 'BLOQUEADO') {
+          var espera = 60;
+          if (Number.isFinite(e.esperar_segundos)) {
+            espera = e.esperar_segundos;
+          } else if (e.dados && Number.isFinite(e.dados.esperar_segundos)) {
+            espera = e.dados.esperar_segundos;
+          }
+          mostrarBloqueio(espera);
+        } else if (e.codigo === 'CREDENCIAIS_INVALIDAS' || e.codigo === 'SEM_PERMISSAO_ADMIN') {
+          avisoArea.appendChild(
+            C.aviso('erro', 'Nao foi possivel entrar', 'Usuario ou senha invalidos.')
+          );
+          campoSenha.value = '';
+          campoSenha.focus();
+        } else {
+          avisoArea.appendChild(
+            C.aviso('erro', 'Falha ao entrar', e.mensagem || 'Erro desconhecido.')
+          );
+          campoSenha.value = '';
+          campoSenha.focus();
+        }
+      } finally {
+        estado.enviando = false;
+        if (!estado.contadorBloqueio && !bloqueado) {
+          botaoEntrar.disabled = false;
+        }
+        botaoEntrar.textContent = 'Entrar';
+      }
+    }
+
+    function voltarAoFormulario() {
+      apagarSessao();
+      if (estado.contadorSessao) {
+        estado.contadorSessao.parar();
+        estado.contadorSessao = null;
+      }
+      renderizar();
+    }
+
+    function mostrarSucesso(dados, papel) {
+      if (estado.contadorBloqueio) {
+        estado.contadorBloqueio.parar();
+        estado.contadorBloqueio = null;
+      }
+
+      var sucesso = C.el('div', { classe: 'login-sucesso' });
+
+      var marca = C.el('div', { classe: 'login-sucesso-marca' });
+      marca.appendChild(C.el('span', {
+        classe: 'login-sucesso-icone',
+        texto: '\u2713',
+        'aria-hidden': 'true',
+      }));
+      sucesso.appendChild(marca);
+
+      sucesso.appendChild(C.el('h2', {
+        classe: 'login-sucesso-titulo',
+        texto: 'Ola, ' + (dados.colaborador && dados.colaborador.nome
+          ? dados.colaborador.nome
+          : 'colaborador'),
+      }));
+
+      sucesso.appendChild(C.el('p', {
+        classe: 'login-sucesso-texto',
+        texto: papel === 'admin'
+          ? 'Sessao administrativa iniciada.'
+          : 'Identificacao confirmada.',
+      }));
+
+      var contador = criarContador(dados.validadeSegundos || 25, {
+        rotulo: function (s) {
+          if (s <= 0) return 'Sessao encerrada';
+          return 'Sessao valida por ' + s + (s === 1 ? ' segundo' : ' segundos');
+        },
+        aoExpirar: function () {
+          if (papel === 'admin') {
+            apagarSessaoAdmin();
+          } else {
+            apagarSessao();
+          }
+
+          if (estado.contadorSessao) {
+            estado.contadorSessao.parar();
+            estado.contadorSessao = null;
+          }
+
+          C.toast('Sessao expirada. Entre novamente.', 'erro');
+          renderizar();
+        },
+      });
+
+      sucesso.appendChild(contador.elemento);
+
+      var acoes = C.el('div', { classe: 'login-sucesso-acoes' });
+      var botaoSair = C.el('button', {
+        classe: 'botao botao-secundario',
+        type: 'button',
+        texto: 'Sair agora',
+      });
+      botaoSair.addEventListener('click', voltarAoFormulario);
+      acoes.appendChild(botaoSair);
+      sucesso.appendChild(acoes);
+
+      C.limpar(container);
+      container.appendChild(C.el('div', { classe: 'login-pagina' }, [
+        C.el('div', { classe: 'login-cartao login-cartao-sucesso' }, [sucesso]),
+      ]));
+
+      contador.iniciar();
+      estado.contadorSessao = contador;
+    }
+
+    function renderizar() {
+      C.limpar(container);
+
+      var formulario = C.el('form', {
+        classe: 'login-formulario',
+        novalidate: true,
+      }, [
+        C.el('div', { classe: 'campo' }, [
+          C.el('label', {
+            classe: 'campo-rotulo campo-obrigatorio',
+            for: 'login-usuario',
+            texto: 'Usuario',
+          }),
+          campoUsuario,
+        ]),
+        C.el('div', { classe: 'campo' }, [
+          C.el('label', {
+            classe: 'campo-rotulo campo-obrigatorio',
+            for: 'login-senha',
+            texto: 'Senha',
+          }),
+          campoSenha,
+        ]),
+        botaoEntrar,
+      ]);
+
+      formulario.addEventListener('submit', function (e) {
+        e.preventDefault();
+        enviar();
+      });
+
+      campoSenha.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          enviar();
+        }
+      });
+
+      var simbolo = C.el('div', { classe: 'login-marca-simbolo' });
+      simbolo.appendChild(criarSimboloMarca());
+
+      var marca = C.el('div', { classe: 'login-marca' }, [
+        simbolo,
+        C.el('span', { classe: 'login-marca-nome', texto: 'Controle de Ponto' }),
+        C.el('span', { classe: 'login-marca-descricao', texto: 'Registro de jornada' }),
+      ]);
+
+      var cartao = C.el('div', { classe: 'login-cartao' }, [
+        marca,
+        C.el('h1', { classe: 'login-titulo', texto: 'Identificacao' }),
+        C.el('p', {
+          classe: 'login-subtitulo',
+          texto: 'Informe seu usuario e senha para registrar o ponto.',
+        }),
+        avisoArea,
+        formulario,
+        C.el('div', { classe: 'login-rodape' }, [linkVerificacao]),
+      ]);
+
+      container.appendChild(C.el('div', { classe: 'login-pagina' }, [cartao]));
+      setTimeout(function () { campoUsuario.focus(); }, 50);
+    }
+
+    // -------------------------------------------------------------------
+    // Boot: se ja existe sessao valida, nao mostra o formulario.
+    //
+    // Ordem: primeiro ADMIN (30 min), depois BALCAO (25 s). Se as duas
+    // existirem, o admin ganha, porque a sessao dele dura mais e a area
+    // onde ele trabalha depende dela.
+    // -------------------------------------------------------------------
+
+    var sessaoAdminGuardada = lerSessaoAdmin();
+
+    if (sessaoAdminGuardada && sessaoAdminGuardada.expiraEm && sessaoAdminGuardada.colaborador) {
+      var expiraAdmin = new Date(String(sessaoAdminGuardada.expiraEm).replace(' ', 'T') + 'Z').getTime();
+
+      if (Number.isFinite(expiraAdmin) && expiraAdmin > Date.now()) {
+        if (navegar('admin') || navegar('verificacao')) {
+          return {
+            destruir: function () {
+              if (estado.contadorBloqueio) estado.contadorBloqueio.parar();
+              if (estado.contadorSessao) estado.contadorSessao.parar();
+              document.body.classList.remove(CLASSE_MODO);
+            },
+          };
+        }
+      } else {
+        apagarSessaoAdmin();
+      }
+    }
+
+    var sessaoGuardada = lerSessao();
+
+    if (sessaoGuardada && sessaoGuardada.expiraEm && sessaoGuardada.colaborador) {
+      var expira = new Date(String(sessaoGuardada.expiraEm).replace(' ', 'T') + 'Z').getTime();
+
+      if (Number.isFinite(expira) && expira > Date.now()) {
+        if (navegar('marcacao')) {
+          return {
+            destruir: function () {
+              if (estado.contadorBloqueio) estado.contadorBloqueio.parar();
+              if (estado.contadorSessao) estado.contadorSessao.parar();
+              document.body.classList.remove(CLASSE_MODO);
+            },
+          };
+        }
+
+        container.appendChild(C.el('div', { classe: 'login-pagina' }));
+        mostrarSucesso({
+          colaborador: sessaoGuardada.colaborador,
+          validadeSegundos: Math.max(1, Math.round((expira - Date.now()) / 1000)),
+        }, 'colaborador');
+
+        return {
+          destruir: function () {
+            if (estado.contadorBloqueio) estado.contadorBloqueio.parar();
+            if (estado.contadorSessao) estado.contadorSessao.parar();
+            document.body.classList.remove(CLASSE_MODO);
+          },
+        };
+      }
+
+      apagarSessao();
+    }
+
+    renderizar();
+
+    return {
+      destruir: function () {
+        if (estado.contadorBloqueio) estado.contadorBloqueio.parar();
+        if (estado.contadorSessao) estado.contadorSessao.parar();
+        document.body.classList.remove(CLASSE_MODO);
+      },
+    };
+  }
+
+  global.Telas = global.Telas || {};
+  global.Telas.login = montar;
+
+  global.LoginSessao = {
+    guardar: guardarSessao,
+    ler: lerSessao,
+    apagar: apagarSessao,
+    CHAVE: CHAVE_SESSAO,
+
+    guardarAdmin: guardarSessaoAdmin,
+    lerAdmin: lerSessaoAdmin,
+    apagarAdmin: apagarSessaoAdmin,
+    CHAVE_ADMIN: CHAVE_SESSAO_ADMIN,
+  };
+})(window);
+
+---------------- FIM: js\telas\login.js ----------------
+
+================================================================
+ARQUIVO: js\telas\colaboradores.js
+Tamanho: 29.8 KB | Linhas: 1008
+================================================================
+// ============================================================================
+// Tela de colaboradores â€” Etapa 9
+//
+// Lista, cadastra, edita, troca senha e ativa/desativa colaboradores.
+//
+// ---------------------------------------------------------------------------
+// DECISOES DE IMPLEMENTACAO
+//
+// 1. A LISTAGEM NAO MOSTRA PAPEL. A API de leitura (/api/colaboradores)
+//    deliberadamente nao devolve a coluna papel â€” decisao registrada no
+//    roadmap, porque o administrador nao bate ponto nem aparece nas
+//    listagens de operacao. O papel existe apenas em buscarPorUsuarioParaLogin.
+//
+//    Consequencia pratica: a tela NAO consegue mostrar quem e admin na
+//    lista. O formulario de CADASTRO pode definir papel, porque a rota
+//    POST /api/colaboradores aceita papel. Mas a lista nao reflete o papel
+//    atual de um colaborador existente.
+//
+//    Isso e divida registrada para a Etapa 12: falta uma rota de leitura
+//    que EXPONHA papel ao admin.
+//
+// 2. A TELA VALIDA SESSAO ADMIN NO CARREGAMENTO. Link direto para
+//    #/colaboradores e possivel, entao cada tela administrativa checa a
+//    sessao por conta propria, em vez de confiar no roteador.
+//
+// 3. O BOTAO "Salvar" FICA DESABILITADO durante o envio. Evita duplo
+//    clique criar dois colaboradores, e o backend recusaria o segundo com
+//    409 de qualquer forma, mas a UX fica melhor.
+//
+// 4. O PAPEL E SELECIONAVEL NO CADASTRO, mas nao na edicao. Trocar papel
+//    pela interface fica para a Etapa 12: e operacao sensivel, e
+//    dominio/colaborador.js nao permite alterar papel em atualizar().
+//
+// ---------------------------------------------------------------------------
+// v2 (11/11/2026, Etapa 10) â€” MATRICULA SUGERIDA
+//
+// DIVIDA 31: o campo matricula era digitado do zero a cada cadastro. Com o
+// seed em 007, o administrador tinha de descobrir sozinho qual era o
+// proximo numero livre, e errava â€” o backend recusava com 409
+// MATRICULA_EM_USO, a mensagem aparecia e o trabalho recomecava.
+//
+// POR QUE A SUGESTAO E CALCULADA AQUI, E NAO NO BACKEND.
+//
+// Alternativa descartada: rota GET /api/colaboradores/proxima-matricula.
+// Ela seria correta em teoria e pior na pratica, por dois motivos:
+//
+//   a) A tela JA tem a lista completa em estado.colaboradores no momento em
+//      que o modal abre. Uma rota nova faria uma requisicao para ler um MAX()
+//      de uma tabela cujos dados ja estao no cliente.
+//   b) Uma rota de sugestao cria a ilusao de reserva. Ela nao reserva nada:
+//      entre a consulta e o INSERT o numero pode ser tomado. A barreira real
+//      contra duplicidade e matriculaEmUso() no dominio, que devolve 409.
+//
+// A sugestao e CONVENIENCIA, nao garantia. O campo continua editavel, e o
+// backend continua sendo a autoridade.
+//
+// COMO O NUMERO E ESCOLHIDO:
+//
+//   - so matriculas TOTALMENTE numericas entram no calculo. Formatos como
+//     'A-12' ou 'MAT01' sao ignorados: misturar escalas tornaria a sugestao
+//     imprevisivel.
+//   - o comprimento e preservado a partir da maior matricula. Com '007' na
+//     lista, a sugestao e '008'; com '0007', e '0008'.
+//   - o comprimento ACOMPANHA o numero: de '999' a proxima e '1000', nao
+//     '000'. Travar em tres digitos violaria a unicidade.
+//   - lista vazia ou sem matricula numerica: sugere '001'.
+//
+// O CAMPO E MARCADO COM O ATRIBUTO data-sugerida. A sugestao e apagada assim
+// que o administrador digita qualquer coisa: a partir daquele momento o
+// valor e dele, e o sistema nao sobrescreve mais.
+//
+// ---------------------------------------------------------------------------
+// v3 (11/11/2026, Etapa 11) â€” NAVEGACAO VIA COMPONENTE (divida 35)
+//
+// A barra administrativa virou C.navAdmin('colaboradores', ...). A funcao
+// navegacaoTela() local foi REMOVIDA. A contagem no selo do item e
+// preservada, agora passada como opcao.
+// ============================================================================
+(function (global) {
+  'use strict';
+
+  var Api = global.Api;
+  var C = global.Componentes;
+
+  function lerSessaoAdmin() {
+    try {
+      var bruto = sessionStorage.getItem('ponto.sessao.admin');
+      return bruto ? JSON.parse(bruto) : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function sessaoValida(sessao) {
+    if (!sessao || !sessao.token || !sessao.expiraEm) return false;
+    var expira = new Date(String(sessao.expiraEm).replace(' ', 'T') + 'Z').getTime();
+    return Number.isFinite(expira) && expira > Date.now();
+  }
+
+  function voltarAoLogin(motivo) {
+    try {
+      sessionStorage.removeItem('ponto.sessao.admin');
+    } catch (e) { /* ignora */ }
+    if (motivo) C.toast(motivo, 'erro');
+    if (global.Roteador && typeof global.Roteador.ir === 'function') {
+      global.Roteador.ir('login');
+    }
+  }
+
+  // ------------------------------------------------------------ MATRICULA
+
+  /** Comprimento padrao quando nao ha nenhuma matricula numerica na lista. */
+  var LARGURA_PADRAO = 3;
+
+  /**
+   * Proxima matricula numerica livre, no formato das ja existentes.
+   */
+  function sugerirMatricula(colaboradores) {
+    var lista = Array.isArray(colaboradores) ? colaboradores : [];
+
+    var maior = 0;
+    var largura = LARGURA_PADRAO;
+    var encontrou = false;
+
+    lista.forEach(function (c) {
+      var bruto = c && c.matricula;
+      if (typeof bruto !== 'string') return;
+
+      var limpa = bruto.trim();
+      if (!/^\d+$/.test(limpa)) return;
+
+      var valor = Number(limpa);
+      if (!Number.isFinite(valor)) return;
+
+      if (!encontrou) {
+        encontrou = true;
+        maior = valor;
+        largura = limpa.length;
+        return;
+      }
+
+      if (valor > maior) {
+        maior = valor;
+        largura = limpa.length;
+      } else if (valor === maior && limpa.length > largura) {
+        largura = limpa.length;
+      }
+    });
+
+    if (!encontrou) {
+      return String(1).padStart(LARGURA_PADRAO, '0');
+    }
+
+    var proximo = maior + 1;
+    var texto = String(proximo);
+
+    if (texto.length >= largura) return texto;
+
+    return texto.padStart(largura, '0');
+  }
+
+  // -------------------------------------------------------------- FORMULARIO
+
+  /**
+   * Formulario de cadastro de colaborador.
+   */
+  function formularioCadastro(matriculaSugerida) {
+    var criarCampo = function (opcoes) {
+      var entrada = C.el('input', {
+        type: opcoes.tipo || 'text',
+        id: opcoes.id,
+        name: opcoes.id,
+        placeholder: opcoes.placeholder || '',
+        autocomplete: opcoes.autocomplete || 'off',
+        autocapitalize: 'none',
+        'aria-label': opcoes.rotulo,
+      });
+
+      if (opcoes.valor) entrada.value = opcoes.valor;
+
+      var caixa = C.el('div', {
+        classe: 'campo' + (opcoes.largo ? ' campo-largo' : ''),
+      }, [
+        C.el('label', {
+          classe: 'campo-rotulo' + (opcoes.obrigatorio ? ' campo-obrigatorio' : ''),
+          for: opcoes.id,
+          texto: opcoes.rotulo,
+        }),
+        entrada,
+      ]);
+
+      if (opcoes.dica) {
+        caixa.appendChild(C.el('span', { classe: 'campo-dica', texto: opcoes.dica }));
+      }
+
+      return { caixa: caixa, entrada: entrada };
+    };
+
+    var nome = criarCampo({
+      id: 'col-nome',
+      rotulo: 'Nome completo',
+      placeholder: 'Ex.: Maria Silva Santos',
+      obrigatorio: true,
+      largo: true,
+    });
+
+    var matricula = criarCampo({
+      id: 'col-matricula',
+      rotulo: 'Matricula',
+      placeholder: 'Ex.: 007',
+      obrigatorio: true,
+      dica: 'Ate 20 caracteres. Precisa ser unica.',
+    });
+
+    // --- sugestao de matricula -------------------------------------------
+    if (matriculaSugerida) {
+      matricula.entrada.value = matriculaSugerida;
+      matricula.entrada.setAttribute('data-sugerida', '1');
+
+      matricula.entrada.addEventListener('input', function () {
+        if (matricula.entrada.getAttribute('data-sugerida') === '1') {
+          matricula.entrada.removeAttribute('data-sugerida');
+        }
+      });
+    }
+
+    var usuario = criarCampo({
+      id: 'col-usuario',
+      rotulo: 'Usuario de acesso',
+      placeholder: 'Ex.: maria.santos',
+      obrigatorio: true,
+      autocomplete: 'username',
+      dica: '3 a 40 caracteres. Letras, numeros, ponto, hifen ou sublinhado.',
+    });
+
+    var cargo = criarCampo({
+      id: 'col-cargo',
+      rotulo: 'Cargo',
+      placeholder: 'Ex.: Analista Administrativo',
+    });
+
+    var senha = criarCampo({
+      id: 'col-senha',
+      rotulo: 'Senha inicial',
+      tipo: 'password',
+      placeholder: 'Minimo 8 caracteres',
+      obrigatorio: true,
+      autocomplete: 'new-password',
+      dica: 'O colaborador pode trocar depois.',
+    });
+
+    var confirmacao = criarCampo({
+      id: 'col-confirmacao',
+      rotulo: 'Confirmar senha',
+      tipo: 'password',
+      placeholder: 'Digite de novo',
+      obrigatorio: true,
+      autocomplete: 'new-password',
+    });
+
+    var selectPapel = C.el('select', { id: 'col-papel', name: 'col-papel' }, [
+      C.el('option', { value: 'colaborador', texto: 'Colaborador (bate ponto)' }),
+      C.el('option', { value: 'admin', texto: 'Administrador (nao bate ponto)' }),
+    ]);
+
+    var papel = {
+      caixa: C.el('div', { classe: 'campo' }, [
+        C.el('label', {
+          classe: 'campo-rotulo',
+          for: 'col-papel',
+          texto: 'Papel de acesso',
+        }),
+        selectPapel,
+        C.el('span', {
+          classe: 'campo-dica',
+          texto: 'Administrador entra na area restrita e nao aparece nas listagens de ponto.',
+        }),
+      ]),
+      entrada: selectPapel,
+    };
+
+    var selectAtivo = C.el('select', { id: 'col-ativo', name: 'col-ativo' }, [
+      C.el('option', { value: '1', texto: 'Ativo' }),
+      C.el('option', { value: '0', texto: 'Inativo' }),
+    ]);
+
+    var ativo = {
+      caixa: C.el('div', { classe: 'campo' }, [
+        C.el('label', {
+          classe: 'campo-rotulo',
+          for: 'col-ativo',
+          texto: 'Situacao',
+        }),
+        selectAtivo,
+      ]),
+      entrada: selectAtivo,
+    };
+
+    var erroGeral = C.el('div');
+
+    var grade = C.el('div', { classe: 'formulario-grade' }, [
+      nome.caixa,
+      matricula.caixa,
+      usuario.caixa,
+      cargo.caixa,
+      senha.caixa,
+      confirmacao.caixa,
+      papel.caixa,
+      ativo.caixa,
+    ]);
+
+    var elemento = C.el('div', null, [erroGeral, grade]);
+
+    function coletar() {
+      return {
+        nome: nome.entrada.value.trim(),
+        matricula: matricula.entrada.value.trim(),
+        usuario: usuario.entrada.value.trim(),
+        cargo: cargo.entrada.value.trim() || null,
+        senha: senha.entrada.value,
+        confirmacao: confirmacao.entrada.value,
+        papel: selectPapel.value,
+        ativo: selectAtivo.value === '1',
+      };
+    }
+
+    function validar(dados) {
+      var erros = [];
+
+      function limpar() {
+        [nome, matricula, usuario, senha, confirmacao].forEach(function (c) {
+          c.entrada.removeAttribute('aria-invalid');
+          var existente = c.caixa.querySelector('.campo-erro');
+          if (existente) existente.remove();
+        });
+      }
+
+      function marcar(c, mensagem) {
+        c.entrada.setAttribute('aria-invalid', 'true');
+        c.caixa.appendChild(C.el('span', { classe: 'campo-erro', texto: mensagem }));
+        erros.push(mensagem);
+      }
+
+      limpar();
+
+      if (!dados.nome) marcar(nome, 'Informe o nome completo.');
+      else if (dados.nome.length < 3) marcar(nome, 'Nome curto demais.');
+
+      if (!dados.matricula) marcar(matricula, 'Informe a matricula.');
+      else if (!/^[A-Za-z0-9._-]{1,20}$/.test(dados.matricula)) {
+        marcar(matricula, 'Matricula deve ter de 1 a 20 caracteres alfanumericos.');
+      }
+
+      if (!dados.usuario) marcar(usuario, 'Informe o usuario de acesso.');
+      if (!dados.senha) marcar(senha, 'Informe a senha inicial.');
+      else if (dados.senha !== dados.confirmacao) {
+        marcar(confirmacao, 'A confirmacao nao confere.');
+      }
+
+      return erros.length === 0;
+    }
+
+    function aplicarSugestao(nova) {
+      if (!nova) return;
+
+      var marcado = matricula.entrada.getAttribute('data-sugerida') === '1';
+      if (matricula.entrada.value.trim().length > 0 && !marcado) return;
+
+      matricula.entrada.value = nova;
+      matricula.entrada.setAttribute('data-sugerida', '1');
+    }
+
+    function limparErroGeral() {
+      C.limpar(erroGeral);
+    }
+
+    function mostrarErro(mensagem) {
+      C.limpar(erroGeral);
+      erroGeral.appendChild(C.aviso('erro', 'Nao foi possivel salvar', mensagem));
+    }
+
+    function focarPrimeiro() {
+      nome.entrada.focus();
+    }
+
+    return {
+      elemento: elemento,
+      coletar: coletar,
+      validar: validar,
+      mostrarErro: mostrarErro,
+      limparErroGeral: limparErroGeral,
+      focarPrimeiro: focarPrimeiro,
+      aplicarSugestao: aplicarSugestao,
+    };
+  }
+
+  /**
+   * Formulario de troca de senha.
+   */
+  function formularioSenha(colaborador) {
+    function campo(id, rotulo, dica) {
+      var entrada = C.el('input', {
+        type: 'password',
+        id: id,
+        name: id,
+        autocomplete: 'new-password',
+        'aria-label': rotulo,
+      });
+
+      var caixa = C.el('div', { classe: 'campo' }, [
+        C.el('label', {
+          classe: 'campo-rotulo campo-obrigatorio',
+          for: id,
+          texto: rotulo,
+        }),
+        entrada,
+      ]);
+
+      if (dica) caixa.appendChild(C.el('span', { classe: 'campo-dica', texto: dica }));
+
+      return { caixa: caixa, entrada: entrada };
+    }
+
+    var atual = campo('senha-atual', 'Senha atual');
+    var nova = campo('senha-nova', 'Nova senha', 'Minimo 8 caracteres.');
+    var confirma = campo('senha-confirma', 'Confirmar nova senha');
+
+    var erroGeral = C.el('div');
+
+    var elemento = C.el('div', null, [
+      erroGeral,
+      atual.caixa,
+      nova.caixa,
+      confirma.caixa,
+    ]);
+
+    function coletar() {
+      return {
+        senhaAtual: atual.entrada.value,
+        senhaNova: nova.entrada.value,
+        confirmacao: confirma.entrada.value,
+      };
+    }
+
+    function validar(dados) {
+      [atual, nova, confirma].forEach(function (c) {
+        c.entrada.removeAttribute('aria-invalid');
+        var existente = c.caixa.querySelector('.campo-erro');
+        if (existente) existente.remove();
+      });
+
+      var ok = true;
+
+      function marcar(c, msg) {
+        c.entrada.setAttribute('aria-invalid', 'true');
+        c.caixa.appendChild(C.el('span', { classe: 'campo-erro', texto: msg }));
+        ok = false;
+      }
+
+      if (!dados.senhaAtual) marcar(atual, 'Informe a senha atual.');
+      if (!dados.senhaNova) marcar(nova, 'Informe a nova senha.');
+      if (dados.senhaNova !== dados.confirmacao) {
+        marcar(confirma, 'A confirmacao nao confere.');
+      }
+
+      return ok;
+    }
+
+    function mostrarErro(mensagem) {
+      C.limpar(erroGeral);
+      erroGeral.appendChild(C.aviso('erro', 'Nao foi possivel trocar a senha', mensagem));
+    }
+
+    return {
+      elemento: elemento,
+      coletar: coletar,
+      validar: validar,
+      mostrarErro: mostrarErro,
+    };
+  }
+
+  // ------------------------------------------------------------------- TELA
+
+  function montar(container) {
+    var sessao = lerSessaoAdmin();
+
+    if (!sessaoValida(sessao)) {
+      voltarAoLogin('Sessao administrativa expirada. Entre novamente.');
+      return { destruir: function () { /* nada */ } };
+    }
+
+    var token = sessao.token;
+
+    var estado = {
+      colaboradores: [],
+      filtro: '',
+      somenteAtivos: false,
+      carregando: true,
+      erro: null,
+      enviando: false,
+    };
+
+    var area = C.el('div');
+
+    function cabecalhoTela() {
+      var esquerda = C.el('div', { classe: 'admin-topo-titulo' }, [
+        C.el('span', { classe: 'admin-topo-rotulo', texto: 'Area administrativa' }),
+        C.el('h1', { texto: 'Colaboradores' }),
+        C.el('p', {
+          classe: 'admin-topo-descricao',
+          texto: 'Cadastro, edicao, senha e situacao dos colaboradores.',
+        }),
+      ]);
+
+      var botaoNovo = C.el('button', {
+        classe: 'botao',
+        type: 'button',
+        texto: 'Novo colaborador',
+      });
+      botaoNovo.addEventListener('click', abrirCadastro);
+
+      var voltar = C.el('a', {
+        href: '#/admin',
+        classe: 'botao botao-secundario',
+        texto: 'Voltar',
+      });
+
+      var direita = C.el('div', { classe: 'admin-topo-acoes' }, [voltar, botaoNovo]);
+
+      return C.el('div', { classe: 'admin-topo' }, [esquerda, direita]);
+    }
+
+    function barraBusca() {
+      var entrada = C.el('input', {
+        type: 'search',
+        placeholder: 'Buscar por nome, usuario ou matricula',
+        'aria-label': 'Buscar colaborador',
+        value: estado.filtro,
+      });
+
+      entrada.addEventListener('input', function () {
+        estado.filtro = entrada.value;
+        redesenharLista();
+      });
+
+      var selectSituacao = C.el('select', { 'aria-label': 'Filtrar por situacao' }, [
+        C.el('option', { value: 'todos', texto: 'Todos' }),
+        C.el('option', { value: 'ativos', texto: 'Somente ativos' }),
+      ]);
+
+      selectSituacao.value = estado.somenteAtivos ? 'ativos' : 'todos';
+
+      selectSituacao.addEventListener('change', function () {
+        estado.somenteAtivos = selectSituacao.value === 'ativos';
+        redesenharLista();
+      });
+
+      return C.el('div', { classe: 'admin-barra' }, [
+        C.el('div', { classe: 'admin-busca' }, [entrada]),
+        C.el('div', { classe: 'admin-filtro' }, [
+          C.el('label', { texto: 'Situacao' }),
+          selectSituacao,
+        ]),
+      ]);
+    }
+
+    function filtrados() {
+      var termo = estado.filtro.trim().toLowerCase();
+
+      return estado.colaboradores.filter(function (c) {
+        if (estado.somenteAtivos && !c.ativo) return false;
+        if (!termo) return true;
+
+        var nome = String(c.nome || '').toLowerCase();
+        var usuario = String(c.usuario || '').toLowerCase();
+        var matricula = String(c.matricula || '').toLowerCase();
+
+        return nome.indexOf(termo) !== -1 ||
+               usuario.indexOf(termo) !== -1 ||
+               matricula.indexOf(termo) !== -1;
+      });
+    }
+
+    var areaLista = C.el('div');
+
+    function redesenharLista() {
+      C.limpar(areaLista);
+
+      if (estado.carregando) {
+        areaLista.appendChild(C.carregando('Carregando colaboradores.'));
+        return;
+      }
+
+      if (estado.erro) {
+        areaLista.appendChild(C.aviso('erro', 'Falha ao carregar', estado.erro));
+        return;
+      }
+
+      var lista = filtrados();
+
+      if (lista.length === 0) {
+        areaLista.appendChild(C.estadoVazio(
+          estado.filtro
+            ? 'Nenhum colaborador corresponde a busca.'
+            : 'Nenhum colaborador cadastrado.'
+        ));
+        return;
+      }
+
+      var colunas = [
+        {
+          rotulo: 'Colaborador',
+          valor: function (linha) {
+            return C.el('div', { classe: 'tabela-nome' }, [
+              C.el('span', { classe: 'tabela-nome-forte', texto: linha.nome }),
+              C.el('span', { classe: 'tabela-nome-fraco', texto: linha.usuario }),
+            ]);
+          },
+        },
+        { chave: 'matricula', rotulo: 'Matricula' },
+        {
+          rotulo: 'Cargo',
+          valor: function (linha) {
+            return linha.cargo || '--';
+          },
+        },
+        {
+          rotulo: 'Situacao',
+          valor: function (linha) {
+            return C.selo(linha.ativo ? 'Ativo' : 'Inativo', linha.ativo ? 'verde' : 'cinza');
+          },
+        },
+        {
+          rotulo: 'Acoes',
+          alinhamento: 'direita',
+          valor: function (linha) {
+            var editar = C.el('button', {
+              classe: 'botao botao-texto',
+              type: 'button',
+              texto: 'Editar',
+            });
+            editar.addEventListener('click', function (evento) {
+              evento.stopPropagation();
+              abrirEdicao(linha);
+            });
+
+            var senha = C.el('button', {
+              classe: 'botao botao-texto',
+              type: 'button',
+              texto: 'Senha',
+            });
+            senha.addEventListener('click', function (evento) {
+              evento.stopPropagation();
+              abrirSenha(linha);
+            });
+
+            return C.el('div', {
+              classe: 'admin-topo-acoes',
+            }, [editar, senha]);
+          },
+        },
+      ];
+
+      var tabela = C.tabela(colunas, lista, 'Nenhum colaborador.');
+      tabela.classList.add('tabela-clicavel');
+      areaLista.appendChild(tabela);
+    }
+
+    // ---------------------------------------------------------- MODAIS
+
+    function abrirCadastro() {
+      var form = formularioCadastro(sugerirMatricula(estado.colaboradores));
+
+      var corpo = C.el('div', null, [form.elemento]);
+
+      var fundo = document.getElementById('modal-fundo');
+      var titulo = document.getElementById('modal-titulo');
+      var corpoEl = document.getElementById('modal-corpo');
+      var acoesEl = document.getElementById('modal-acoes');
+      if (!fundo) return;
+
+      titulo.textContent = 'Novo colaborador';
+      C.limpar(corpoEl);
+      corpoEl.appendChild(corpo);
+      C.limpar(acoesEl);
+
+      var cancelar = C.el('button', {
+        classe: 'botao botao-secundario',
+        type: 'button',
+        texto: 'Cancelar',
+      });
+      var salvar = C.el('button', {
+        classe: 'botao',
+        type: 'button',
+        texto: 'Criar colaborador',
+      });
+
+      cancelar.addEventListener('click', function () {
+        C.fecharModal(false);
+      });
+
+      salvar.addEventListener('click', async function () {
+        if (estado.enviando) return;
+
+        var dados = form.coletar();
+        if (!form.validar(dados)) return;
+
+        estado.enviando = true;
+        salvar.disabled = true;
+        salvar.textContent = 'Criando...';
+
+        try {
+          await Api.criarColaborador({
+            nome: dados.nome,
+            matricula: dados.matricula,
+            usuario: dados.usuario,
+            senha: dados.senha,
+            cargo: dados.cargo,
+            papel: dados.papel,
+            ativo: dados.ativo,
+          }, token);
+
+          C.fecharModal(true);
+          C.toast('Colaborador criado.', 'sucesso');
+          await carregar();
+        } catch (e) {
+          form.mostrarErro(e.mensagem || 'Falha ao criar.');
+
+          if (e.codigo === 'MATRICULA_EM_USO') {
+            try {
+              var atualizado = await Api.requisitar('/api/colaboradores');
+              estado.colaboradores = (atualizado && atualizado.colaboradores) || estado.colaboradores;
+              redesenharLista();
+            } catch (_) { /* mantem a lista anterior */ }
+
+            form.aplicarSugestao(sugerirMatricula(estado.colaboradores));
+          }
+        } finally {
+          estado.enviando = false;
+          salvar.disabled = false;
+          salvar.textContent = 'Criar colaborador';
+        }
+      });
+
+      acoesEl.appendChild(cancelar);
+      acoesEl.appendChild(salvar);
+
+      fundo.hidden = false;
+      salvar.focus();
+    }
+
+    function abrirEdicao(colaborador) {
+      function campo(id, rotulo, valor, dica) {
+        var entrada = C.el('input', {
+          type: 'text',
+          id: id,
+          name: id,
+          value: valor || '',
+          'aria-label': rotulo,
+        });
+
+        var caixa = C.el('div', { classe: 'campo' }, [
+          C.el('label', {
+            classe: 'campo-rotulo campo-obrigatorio',
+            for: id,
+            texto: rotulo,
+          }),
+          entrada,
+        ]);
+
+        if (dica) caixa.appendChild(C.el('span', { classe: 'campo-dica', texto: dica }));
+
+        return { caixa: caixa, entrada: entrada };
+      }
+
+      var nome = campo('edit-nome', 'Nome completo', colaborador.nome);
+      var matricula = campo('edit-matricula', 'Matricula', colaborador.matricula);
+      var usuario = campo('edit-usuario', 'Usuario', colaborador.usuario);
+      var cargo = campo('edit-cargo', 'Cargo', colaborador.cargo || '');
+
+      var selectAtivo = C.el('select', { id: 'edit-ativo' }, [
+        C.el('option', { value: '1', texto: 'Ativo' }),
+        C.el('option', { value: '0', texto: 'Inativo' }),
+      ]);
+      selectAtivo.value = colaborador.ativo ? '1' : '0';
+
+      var ativo = {
+        caixa: C.el('div', { classe: 'campo' }, [
+          C.el('label', { classe: 'campo-rotulo', for: 'edit-ativo', texto: 'Situacao' }),
+          selectAtivo,
+        ]),
+        entrada: selectAtivo,
+      };
+
+      var erroGeral = C.el('div');
+
+      var grade = C.el('div', { classe: 'formulario-grade' }, [
+        nome.caixa,
+        matricula.caixa,
+        usuario.caixa,
+        cargo.caixa,
+        ativo.caixa,
+      ]);
+
+      var fundo = document.getElementById('modal-fundo');
+      var titulo = document.getElementById('modal-titulo');
+      var corpoEl = document.getElementById('modal-corpo');
+      var acoesEl = document.getElementById('modal-acoes');
+      if (!fundo) return;
+
+      titulo.textContent = 'Editar colaborador';
+      C.limpar(corpoEl);
+      corpoEl.appendChild(erroGeral);
+      corpoEl.appendChild(grade);
+      C.limpar(acoesEl);
+
+      var cancelar = C.el('button', {
+        classe: 'botao botao-secundario',
+        type: 'button',
+        texto: 'Cancelar',
+      });
+      var salvar = C.el('button', {
+        classe: 'botao',
+        type: 'button',
+        texto: 'Salvar alteracoes',
+      });
+
+      cancelar.addEventListener('click', function () {
+        C.fecharModal(false);
+      });
+
+      salvar.addEventListener('click', async function () {
+        if (estado.enviando) return;
+
+        estado.enviando = true;
+        salvar.disabled = true;
+        salvar.textContent = 'Salvando...';
+
+        try {
+          var resultado = await Api.atualizarColaborador(colaborador.id, {
+            nome: nome.entrada.value.trim(),
+            matricula: matricula.entrada.value.trim(),
+            usuario: usuario.entrada.value.trim(),
+            cargo: cargo.entrada.value.trim() || null,
+            ativo: selectAtivo.value === '1',
+          }, token);
+
+          C.fecharModal(true);
+
+          if (resultado.alteracoes && resultado.alteracoes.length > 0) {
+            C.toast(
+              resultado.alteracoes.length + ' alteracao(oes) registrada(s).',
+              'sucesso'
+            );
+          } else {
+            C.toast('Nada a alterar.', 'sucesso');
+          }
+
+          await carregar();
+        } catch (e) {
+          C.limpar(erroGeral);
+          erroGeral.appendChild(C.aviso(
+            'erro',
+            'Nao foi possivel salvar',
+            e.mensagem || 'Falha ao editar.'
+          ));
+        } finally {
+          estado.enviando = false;
+          salvar.disabled = false;
+          salvar.textContent = 'Salvar alteracoes';
+        }
+      });
+
+      acoesEl.appendChild(cancelar);
+      acoesEl.appendChild(salvar);
+
+      fundo.hidden = false;
+      nome.entrada.focus();
+    }
+
+    function abrirSenha(colaborador) {
+      var form = formularioSenha(colaborador);
+
+      var fundo = document.getElementById('modal-fundo');
+      var titulo = document.getElementById('modal-titulo');
+      var corpoEl = document.getElementById('modal-corpo');
+      var acoesEl = document.getElementById('modal-acoes');
+      if (!fundo) return;
+
+      titulo.textContent = 'Trocar senha de ' + colaborador.nome;
+      C.limpar(corpoEl);
+      corpoEl.appendChild(C.el('p', {
+        classe: 'texto-pequeno margem-baixo',
+        texto: 'A senha atual do colaborador e obrigatoria. A troca fica registrada na auditoria.',
+      }));
+      corpoEl.appendChild(form.elemento);
+      C.limpar(acoesEl);
+
+      var cancelar = C.el('button', {
+        classe: 'botao botao-secundario',
+        type: 'button',
+        texto: 'Cancelar',
+      });
+      var trocar = C.el('button', {
+        classe: 'botao',
+        type: 'button',
+        texto: 'Trocar senha',
+      });
+
+      cancelar.addEventListener('click', function () {
+        C.fecharModal(false);
+      });
+
+      trocar.addEventListener('click', async function () {
+        if (estado.enviando) return;
+
+        var dados = form.coletar();
+        if (!form.validar(dados)) return;
+
+        estado.enviando = true;
+        trocar.disabled = true;
+        trocar.textContent = 'Trocando...';
+
+        try {
+          await Api.alterarSenha(
+            colaborador.id,
+            dados.senhaAtual,
+            dados.senhaNova,
+            dados.confirmacao,
+            token
+          );
+
+          C.fecharModal(true);
+          C.toast('Senha alterada.', 'sucesso');
+        } catch (e) {
+          form.mostrarErro(e.mensagem || 'Falha ao trocar a senha.');
+        } finally {
+          estado.enviando = false;
+          trocar.disabled = false;
+          trocar.textContent = 'Trocar senha';
+        }
+      });
+
+      acoesEl.appendChild(cancelar);
+      acoesEl.appendChild(trocar);
+
+      fundo.hidden = false;
+      trocar.focus();
+    }
+
+    // ---------------------------------------------------------- CARREGAR
+
+    async function carregar() {
+      estado.carregando = true;
+      estado.erro = null;
+      redesenharLista();
+
+      try {
+        var dados = await Api.requisitar('/api/colaboradores');
+        estado.colaboradores = (dados && dados.colaboradores) || [];
+      } catch (e) {
+        if (e.codigo === 'NAO_AUTENTICADO') {
+          voltarAoLogin('Sessao administrativa expirada. Entre novamente.');
+          return;
+        }
+        estado.erro = e.mensagem || 'Falha ao carregar.';
+      } finally {
+        estado.carregando = false;
+      }
+
+      redesenharLista();
+      redesenharNav();
+    }
+
+    var areaNav = C.el('div');
+
+    function redesenharNav() {
+      C.limpar(areaNav);
+      areaNav.appendChild(C.navAdmin('colaboradores', {
+        contagens: { colaboradores: estado.colaboradores.length },
+      }));
+    }
+
+    // ---------------------------------------------------------- MONTAGEM
+
+    area.appendChild(cabecalhoTela());
+    area.appendChild(areaNav);
+    area.appendChild(barraBusca());
+
+    var cartao = C.cartao(null, [areaLista]);
+    area.appendChild(cartao);
+
+    container.appendChild(area);
+
+    redesenharNav();
+    carregar();
+
+    return {
+      destruir: function () {
+        /* sem timers nesta tela */
+      },
+    };
+  }
+
+  global.Telas = global.Telas || {};
+  global.Telas.colaboradores = montar;
+  global.Telas.colaboradores_sugerirMatricula = sugerirMatricula;
+})(window);
+
+---------------- FIM: js\telas\colaboradores.js ----------------
+
+================================================================
+ARQUIVO: js\telas\escala.js
+Tamanho: 23.4 KB | Linhas: 750
+================================================================
+// ============================================================================
+// Tela de escala â€” Etapa 9
+//
+// Consulta e cria vigencia semanal e excecao pontual por data.
+//
+// ---------------------------------------------------------------------------
+// DECISOES DE IMPLEMENTACAO
+//
+// 1. A TELA PRECISA DE UM COLABORADOR SELECIONADO. A escala pertence a um
+//    colaborador. Sem ele, a tela mostra o seletor e nada mais.
+//
+// 2. O SELETOR E UM <select>, NAO UMA LISTA. Com 6 colaboradores funciona;
+//    com 200 nao. Mas a tela e administrativa, o uso e ocasional, e o
+//    administrador sabe quem procura.
+//
+// 3. A RESOLUCAO POR DATA E O RECURSO MAIS UTIL. Saber "qual vigencia vale
+//    em 15/03/2026" resolve o problema real do administrador, que e
+//    conferir se a mudanca de horario entrou no dia certo.
+//
+// 4. O FORMULARIO DE CRIACAO ACEITA VIGENCIA SEMANAL OU EXCECAO PONTUAL,
+//    NUNCA AS DUAS. O schema tem CHECK cruzado exigindo exatamente uma das
+//    duas.
+//
+// 5. A SOBREPOSICAO E BLOQUEADA PELO BACKEND. A tela mostra a mensagem que
+//    ele devolve, com o registro em conflito, em vez de tentar prever.
+//
+// ---------------------------------------------------------------------------
+// CORRECAO v2 (11/11/2026, Etapa 10) â€” SETE DIAS E ROTULO DE EXCECAO
+//
+// DEFEITO 1 â€” O SELECT SO OFERECIA SEGUNDA A SEXTA.
+//   A constante DIAS_UTEIS = [1,2,3,4,5] alimentava o select de dia da
+//   semana. Sabado (6) e domingo (0) existiam no schema, eram aceitos por
+//   dominio/escala.js (que valida dia_semana entre 0 e 6) e eram usados pelo
+//   seed, mas o administrador NAO CONSEGUIA cadastra-los pela interface.
+//   Registrado como divida 30 no roadmap v7.
+//
+//   CORRECAO: ORDEM_DIAS = [1,2,3,4,5,6,0] â€” segunda a domingo.
+//   Nao e [0..6] de proposito: domingo e indice 0 no schema, e exibir
+//   "Domingo" como primeira opcao obriga o administrador a ler a semana
+//   fora de ordem. A ordem de EXIBICAO e separada do INDICE do banco.
+//   NOME_DIA continua indexado 0..6, casando com o schema.
+//
+// DEFEITO 2 â€” TODA EXCECAO PONTUAL APARECIA COMO "(Domingo)".
+//   O blocoVigencia lia `vigencia.dia_semana_excecao`, campo que NAO EXISTE
+//   em nenhuma resposta da API. escala.formatar() devolve dia_semana: null
+//   nas excecoes, por imposicao do CHECK cruzado do schema (ou um, ou outro).
+//   O fallback `|| 0` transformava null em 0, e 0 e domingo.
+//
+//   CORRECAO: o dia da semana da excecao e DERIVADO da propria data, com a
+//   mesma construcao em UTC que dominio/escala.js usa. Nao depende de campo
+//   da API, e nao pode divergir do backend porque usa a mesma regra.
+//
+// ---------------------------------------------------------------------------
+// v3 (11/11/2026, Etapa 11) â€” NAVEGACAO VIA COMPONENTE (divida 35)
+//
+// A barra administrativa virou C.navAdmin('escala'). A funcao
+// navegacaoTela() local foi REMOVIDA (era 15 linhas com 'texto:' em todos
+// os itens, padrao diferente das outras telas).
+// ============================================================================
+(function (global) {
+  'use strict';
+
+  var Api = global.Api;
+  var C = global.Componentes;
+
+  var NOME_DIA = ['Domingo', 'Segunda', 'Terca', 'Quarta', 'Quinta', 'Sexta', 'Sabado'];
+
+  /**
+   * Ordem de EXIBICAO no select: segunda a domingo.
+   *
+   * O INDICE continua sendo o do schema (0 = domingo ... 6 = sabado).
+   */
+  var ORDEM_DIAS = [1, 2, 3, 4, 5, 6, 0];
+
+  /**
+   * Dia da semana de uma data YYYY-MM-DD, com 0 = domingo.
+   *
+   * Mesma construcao em UTC de dominio/escala.js (diaDaSemana): evita
+   * deslocamento de fuso e garante que tela e servidor concordem.
+   */
+  function diaDaSemanaDaData(data) {
+    if (typeof data !== 'string' || data.length < 10) return null;
+
+    var partes = data.slice(0, 10).split('-');
+    var ano = Number(partes[0]);
+    var mes = Number(partes[1]);
+    var dia = Number(partes[2]);
+
+    if (!ano || !mes || !dia) return null;
+
+    return new Date(Date.UTC(ano, mes - 1, dia)).getUTCDay();
+  }
+
+  function lerSessaoAdmin() {
+    try {
+      var bruto = sessionStorage.getItem('ponto.sessao.admin');
+      return bruto ? JSON.parse(bruto) : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function sessaoValida(sessao) {
+    if (!sessao || !sessao.token || !sessao.expiraEm) return false;
+    var expira = new Date(String(sessao.expiraEm).replace(' ', 'T') + 'Z').getTime();
+    return Number.isFinite(expira) && expira > Date.now();
+  }
+
+  function voltarAoLogin(motivo) {
+    try {
+      sessionStorage.removeItem('ponto.sessao.admin');
+    } catch (e) { /* ignora */ }
+    if (motivo) C.toast(motivo, 'erro');
+    if (global.Roteador && typeof global.Roteador.ir === 'function') {
+      global.Roteador.ir('login');
+    }
+  }
+
+  /**
+   * Bloco de uma vigencia.
+   */
+  function blocoVigencia(vigencia, vigenteAgora) {
+    var classe = 'escala-vigencia' + (vigenteAgora ? ' vigente' : '');
+    var caixa = C.el('div', { classe: classe });
+
+    var titulo = C.el('div', { classe: 'escala-vigencia-titulo' });
+
+    if (vigencia.data_especifica) {
+      titulo.appendChild(C.selo('Excecao pontual', 'azul'));
+
+      var dow = diaDaSemanaDaData(vigencia.data_especifica);
+      var rotuloDia = dow === null ? '' : ' (' + NOME_DIA[dow] + ')';
+
+      titulo.appendChild(C.el('span', {
+        texto: C.dataBr(vigencia.data_especifica) + rotuloDia,
+      }));
+    } else {
+      titulo.appendChild(C.selo(vigencia.tipo === 'folga' ? 'Folga' : 'Trabalho',
+        vigencia.tipo === 'folga' ? 'ambar' : 'verde'));
+
+      titulo.appendChild(C.el('span', {
+        texto: NOME_DIA[vigencia.dia_semana] || 'Dia ' + vigencia.dia_semana,
+      }));
+    }
+
+    var periodo = C.el('div', { classe: 'escala-vigencia-periodo' }, [
+      C.el('span', {
+        texto: C.dataBr(vigencia.vigencia_inicio) +
+          ' a ' + (vigencia.vigencia_fim ? C.dataBr(vigencia.vigencia_fim) : 'vigente'),
+      }),
+    ]);
+
+    var cabecalho = C.el('div', { classe: 'escala-vigencia-cabecalho' }, [titulo, periodo]);
+    caixa.appendChild(cabecalho);
+
+    if (vigencia.tipo === 'trabalho') {
+      var horarios = C.el('div', { classe: 'escala-horarios' });
+
+      function horario(rotulo, valor) {
+        return C.el('div', { classe: 'escala-horario' }, [
+          C.el('span', { classe: 'escala-horario-rotulo', texto: rotulo }),
+          C.el('span', {
+            classe: 'escala-horario-valor' + (valor ? '' : ' vazio'),
+            texto: valor || '--:--',
+          }),
+        ]);
+      }
+
+      horarios.appendChild(horario('Entrada', vigencia.hora_entrada));
+      horarios.appendChild(horario('Saida almoco', vigencia.hora_saida_almoco));
+      horarios.appendChild(horario('Retorno', vigencia.hora_retorno_almoco));
+      horarios.appendChild(horario('Saida', vigencia.hora_saida));
+
+      caixa.appendChild(horarios);
+
+      var carga = C.el('div', { classe: 'escala-carga' }, [
+        C.el('span', { texto: 'Carga liquida: ' }),
+        C.el('strong', { texto: C.minutosHhMm(vigencia.carga_liquida_min || 0) }),
+        C.el('span', { texto: '  \u00b7  Intervalo: ' }),
+        C.el('strong', { texto: C.minutosHhMm(vigencia.intervalo_min || 0) }),
+      ]);
+
+      caixa.appendChild(carga);
+    }
+
+    return caixa;
+  }
+
+  /**
+   * Formulario de criacao de vigencia.
+   */
+  function formularioVigencia(colaboradorId) {
+    var erroGeral = C.el('div');
+
+    var selectTipo = C.el('select', { id: 'vig-tipo' }, [
+      C.el('option', { value: 'semanal', texto: 'Vigencia semanal (por dia da semana)' }),
+      C.el('option', { value: 'excecao', texto: 'Excecao pontual (uma data especifica)' }),
+    ]);
+
+    var campoTipo = C.el('div', { classe: 'campo campo-largo' }, [
+      C.el('label', {
+        classe: 'campo-rotulo campo-obrigatorio',
+        for: 'vig-tipo',
+        texto: 'Tipo de vigencia',
+      }),
+      selectTipo,
+      C.el('span', {
+        classe: 'campo-dica',
+        texto: 'Semanal vale toda semana. Excecao pontual vale so na data informada e tem precedencia.',
+      }),
+    ]);
+
+    // ORDEM_DIAS: segunda a domingo. Os SETE dias.
+    var selectDia = C.el('select', { id: 'vig-dia' });
+    ORDEM_DIAS.forEach(function (d) {
+      selectDia.appendChild(C.el('option', { value: String(d), texto: NOME_DIA[d] }));
+    });
+
+    var campoDiaSemana = C.el('div', { classe: 'campo' }, [
+      C.el('label', {
+        classe: 'campo-rotulo campo-obrigatorio',
+        for: 'vig-dia',
+        texto: 'Dia da semana',
+      }),
+      selectDia,
+    ]);
+
+    var entradaData = C.el('input', {
+      type: 'date',
+      id: 'vig-data',
+      'aria-label': 'Data da excecao',
+    });
+
+    var campoData = C.el('div', { classe: 'campo' }, [
+      C.el('label', {
+        classe: 'campo-rotulo campo-obrigatorio',
+        for: 'vig-data',
+        texto: 'Data da excecao',
+      }),
+      entradaData,
+    ]);
+    campoData.classList.add('oculto');
+
+    var selectTipoDia = C.el('select', { id: 'vig-tipodia' }, [
+      C.el('option', { value: 'trabalho', texto: 'Trabalho' }),
+      C.el('option', { value: 'folga', texto: 'Folga' }),
+    ]);
+
+    var campoTipoDia = C.el('div', { classe: 'campo' }, [
+      C.el('label', { classe: 'campo-rotulo', for: 'vig-tipodia', texto: 'Tipo de dia' }),
+      selectTipoDia,
+    ]);
+
+    function campoHora(id, rotulo) {
+      var entrada = C.el('input', { type: 'time', id: id, value: '08:00' });
+      var caixa = C.el('div', { classe: 'campo' }, [
+        C.el('label', { classe: 'campo-rotulo', for: id, texto: rotulo }),
+        entrada,
+      ]);
+      return { caixa: caixa, entrada: entrada };
+    }
+
+    var entradaHora = campoHora('vig-entrada', 'Entrada');
+    var saidaAlmoco = campoHora('vig-saida-almoco', 'Saida almoco');
+    var retornoAlmoco = campoHora('vig-retorno-almoco', 'Retorno almoco');
+    var saidaHora = campoHora('vig-saida', 'Saida');
+
+    saidaAlmoco.entrada.value = '12:00';
+    retornoAlmoco.entrada.value = '13:00';
+    saidaHora.entrada.value = '17:00';
+
+    var grupoHorarios = C.el('div', { classe: 'formulario-grade' }, [
+      entradaHora.caixa,
+      saidaAlmoco.caixa,
+      retornoAlmoco.caixa,
+      saidaHora.caixa,
+    ]);
+
+    var entradaInicio = C.el('input', { type: 'date', id: 'vig-inicio' });
+    var entradaFim = C.el('input', { type: 'date', id: 'vig-fim' });
+
+    var hoje = C.hojeIso();
+    entradaInicio.value = hoje;
+
+    var grupoVigencia = C.el('div', { classe: 'formulario-grade' }, [
+      C.el('div', { classe: 'campo' }, [
+        C.el('label', {
+          classe: 'campo-rotulo campo-obrigatorio',
+          for: 'vig-inicio',
+          texto: 'Inicio da vigencia',
+        }),
+        entradaInicio,
+      ]),
+      C.el('div', { classe: 'campo' }, [
+        C.el('label', { classe: 'campo-rotulo', for: 'vig-fim', texto: 'Fim (vazio = vigente)' }),
+        entradaFim,
+      ]),
+    ]);
+
+    var elemento = C.el('div', null, [
+      erroGeral,
+      campoTipo,
+      C.el('div', { classe: 'formulario-grade' }, [campoDiaSemana, campoData]),
+      campoTipoDia,
+      grupoHorarios,
+      grupoVigencia,
+    ]);
+
+    function atualizarTipo() {
+      var excecao = selectTipo.value === 'excecao';
+      campoDiaSemana.classList.toggle('oculto', excecao);
+      campoData.classList.toggle('oculto', !excecao);
+    }
+
+    selectTipo.addEventListener('change', atualizarTipo);
+
+    selectTipoDia.addEventListener('change', function () {
+      grupoHorarios.classList.toggle('oculto', selectTipoDia.value === 'folga');
+    });
+
+    atualizarTipo();
+
+    function coletar() {
+      var excecao = selectTipo.value === 'excecao';
+      var folga = selectTipoDia.value === 'folga';
+
+      var dados = {
+        tipo: selectTipoDia.value,
+        vigencia_inicio: entradaInicio.value,
+        vigencia_fim: entradaFim.value || null,
+      };
+
+      if (excecao) {
+        dados.data_especifica = entradaData.value;
+      } else {
+        dados.dia_semana = Number(selectDia.value);
+      }
+
+      if (!folga) {
+        dados.hora_entrada = entradaHora.entrada.value;
+        dados.hora_saida_almoco = saidaAlmoco.entrada.value;
+        dados.hora_retorno_almoco = retornoAlmoco.entrada.value;
+        dados.hora_saida = saidaHora.entrada.value;
+      }
+
+      return dados;
+    }
+
+    function validar(dados) {
+      var ok = true;
+      erroGeral.replaceChildren();
+
+      var campos = [entradaInicio, entradaFim, entradaData];
+      campos.forEach(function (campo) {
+        campo.removeAttribute('aria-invalid');
+        var existente = campo.parentNode.querySelector('.campo-erro');
+        if (existente) existente.remove();
+      });
+
+      function marcar(campo, msg) {
+        campo.setAttribute('aria-invalid', 'true');
+        campo.parentNode.appendChild(C.el('span', { classe: 'campo-erro', texto: msg }));
+        ok = false;
+      }
+
+      if (!dados.vigencia_inicio) marcar(entradaInicio, 'Informe o inicio da vigencia.');
+
+      if (dados.data_especifica === '') {
+        marcar(entradaData, 'Informe a data da excecao.');
+      }
+
+      if (dados.tipo === 'trabalho') {
+        if (!dados.hora_entrada) marcar(entradaHora.entrada, 'Informe a entrada.');
+        if (!dados.hora_saida) marcar(saidaHora.entrada, 'Informe a saida.');
+      }
+
+      return ok;
+    }
+
+    function mostrarErro(mensagem, conflito) {
+      C.limpar(erroGeral);
+
+      if (conflito) {
+        var bloco = C.el('div', { classe: 'sobreposicao' }, [
+          C.el('strong', { texto: 'Vigencia em conflito: ' }),
+        ]);
+
+        bloco.appendChild(document.createTextNode(
+          'inicio ' + C.dataBr(conflito.vigencia_inicio) +
+          ', fim ' + (conflito.vigencia_fim ? C.dataBr(conflito.vigencia_fim) : 'vigente') +
+          ', ' + (conflito.data_especifica
+            ? 'excecao de ' + C.dataBr(conflito.data_especifica)
+            : 'dia ' + (NOME_DIA[conflito.dia_semana] || conflito.dia_semana))
+        ));
+
+        erroGeral.appendChild(bloco);
+      }
+
+      erroGeral.appendChild(C.aviso('erro', 'Nao foi possivel criar', mensagem));
+    }
+
+    return {
+      elemento: elemento,
+      coletar: coletar,
+      validar: validar,
+      mostrarErro: mostrarErro,
+      atualizarTipo: atualizarTipo,
+    };
+  }
+
+  // ------------------------------------------------------------------- TELA
+
+  function montar(container) {
+    var sessao = lerSessaoAdmin();
+
+    if (!sessaoValida(sessao)) {
+      voltarAoLogin('Sessao administrativa expirada. Entre novamente.');
+      return { destruir: function () { /* nada */ } };
+    }
+
+    var token = sessao.token;
+
+    var estado = {
+      colaboradores: [],
+      colaboradorId: null,
+      escalas: [],
+      carregandoLista: true,
+      carregandoEscalas: false,
+      dataResolucao: C.hojeIso(),
+      resolucao: null,
+      erro: null,
+      enviando: false,
+    };
+
+    var area = C.el('div');
+
+    function cabecalhoTela() {
+      var esquerda = C.el('div', { classe: 'admin-topo-titulo' }, [
+        C.el('span', { classe: 'admin-topo-rotulo', texto: 'Area administrativa' }),
+        C.el('h1', { texto: 'Escalas' }),
+        C.el('p', {
+          classe: 'admin-topo-descricao',
+          texto: 'Vigencia por colaborador, com excecao pontual por data.',
+        }),
+      ]);
+
+      var voltar = C.el('a', {
+        href: '#/admin',
+        classe: 'botao botao-secundario',
+        texto: 'Voltar',
+      });
+
+      var direita = C.el('div', { classe: 'admin-topo-acoes' }, [voltar]);
+
+      return C.el('div', { classe: 'admin-topo' }, [esquerda, direita]);
+    }
+
+    // --- seletor de colaborador ------------------------------------------
+    var areaSeletor = C.el('div');
+
+    function redesenharSeletor() {
+      C.limpar(areaSeletor);
+
+      if (estado.carregandoLista) {
+        areaSeletor.appendChild(C.carregando('Carregando colaboradores.'));
+        return;
+      }
+
+      var select = C.el('select', { id: 'escala-colaborador', 'aria-label': 'Colaborador' });
+      select.appendChild(C.el('option', { value: '', texto: 'Selecione um colaborador' }));
+
+      estado.colaboradores.forEach(function (c) {
+        var opcao = C.el('option', {
+          value: String(c.id),
+          texto: c.nome + (c.ativo ? '' : ' (inativo)'),
+        });
+        select.appendChild(opcao);
+      });
+
+      if (estado.colaboradorId) {
+        select.value = String(estado.colaboradorId);
+      }
+
+      select.addEventListener('change', function () {
+        var valor = Number(select.value);
+        estado.colaboradorId = Number.isInteger(valor) && valor > 0 ? valor : null;
+        estado.resolucao = null;
+        carregarEscalas();
+      });
+
+      areaSeletor.appendChild(C.el('div', { classe: 'campo' }, [
+        C.el('label', {
+          classe: 'campo-rotulo',
+          for: 'escala-colaborador',
+          texto: 'Colaborador',
+        }),
+        select,
+      ]));
+    }
+
+    // --- area de conteudo ------------------------------------------------
+    var areaConteudo = C.el('div');
+
+    function redesenharConteudo() {
+      C.limpar(areaConteudo);
+
+      if (!estado.colaboradorId) {
+        areaConteudo.appendChild(C.estadoVazio(
+          'Selecione um colaborador para ver e criar escalas.'
+        ));
+        return;
+      }
+
+      if (estado.carregandoEscalas) {
+        areaConteudo.appendChild(C.carregando('Carregando escalas.'));
+        return;
+      }
+
+      if (estado.erro) {
+        areaConteudo.appendChild(C.aviso('erro', 'Falha ao carregar escalas', estado.erro));
+        return;
+      }
+
+      // --- resolucao por data -------------------------------------------
+      var entradaData = C.el('input', {
+        type: 'date',
+        id: 'resolucao-data',
+        value: estado.dataResolucao,
+        'aria-label': 'Data para resolver a escala',
+      });
+
+      entradaData.addEventListener('change', async function () {
+        estado.dataResolucao = entradaData.value;
+        await resolver();
+      });
+
+      var blocoResolucao = C.el('div', { classe: 'campo' }, [
+        C.el('label', {
+          classe: 'campo-rotulo',
+          for: 'resolucao-data',
+          texto: 'Qual escala vale nesta data?',
+        }),
+        entradaData,
+      ]);
+
+      var cartaoResolucao = C.cartao('Resolucao por data', [
+        blocoResolucao,
+        (function () {
+          if (!estado.resolucao) return C.el('div');
+
+          if (!estado.resolucao.encontrada) {
+            return C.aviso(
+              'alerta',
+              'Sem escala nesta data',
+              estado.resolucao.mensagem || 'Nenhuma vigencia cobre esta data.'
+            );
+          }
+
+          return blocoVigencia(estado.resolucao.escala, true);
+        })(),
+      ], true);
+
+      areaConteudo.appendChild(cartaoResolucao);
+
+      // --- vigencia: lista -----------------------------------------------
+      var areaLista = C.el('div');
+
+      if (estado.escalas.length === 0) {
+        areaLista.appendChild(C.estadoVazio('Nenhuma vigencia cadastrada.'));
+      } else {
+        var hoje = C.hojeIso();
+        estado.escalas.forEach(function (vigencia) {
+          var vigente = !vigencia.vigencia_fim || vigencia.vigencia_fim >= hoje;
+          areaLista.appendChild(blocoVigencia(vigencia, vigente));
+        });
+      }
+
+      areaConteudo.appendChild(C.cartao('Vigencias cadastradas', [
+        (function () {
+          var botao = C.el('button', {
+            classe: 'botao',
+            type: 'button',
+            texto: 'Nova vigencia',
+          });
+          botao.addEventListener('click', abrirFormulario);
+          return C.el('div', { classe: 'margem-baixo' }, [botao]);
+        })(),
+        areaLista,
+      ]));
+    }
+
+    // --- formulario de criacao -------------------------------------------
+    function abrirFormulario() {
+      if (!estado.colaboradorId) return;
+
+      var form = formularioVigencia(estado.colaboradorId);
+
+      var fundo = document.getElementById('modal-fundo');
+      var titulo = document.getElementById('modal-titulo');
+      var corpoEl = document.getElementById('modal-corpo');
+      var acoesEl = document.getElementById('modal-acoes');
+      if (!fundo) return;
+
+      titulo.textContent = 'Nova vigencia';
+      C.limpar(corpoEl);
+      corpoEl.appendChild(form.elemento);
+      C.limpar(acoesEl);
+
+      var cancelar = C.el('button', {
+        classe: 'botao botao-secundario',
+        type: 'button',
+        texto: 'Cancelar',
+      });
+      var criar = C.el('button', {
+        classe: 'botao',
+        type: 'button',
+        texto: 'Criar vigencia',
+      });
+
+      cancelar.addEventListener('click', function () {
+        C.fecharModal(false);
+      });
+
+      criar.addEventListener('click', async function () {
+        if (estado.enviando) return;
+
+        var dados = form.coletar();
+        if (!form.validar(dados)) return;
+
+        estado.enviando = true;
+        criar.disabled = true;
+        criar.textContent = 'Criando...';
+
+        try {
+          await Api.criarEscala(estado.colaboradorId, dados, token);
+          C.fecharModal(true);
+          C.toast('Vigencia criada.', 'sucesso');
+          await carregarEscalas();
+        } catch (e) {
+          form.mostrarErro(
+            e.mensagem || 'Falha ao criar vigencia.',
+            e.conflito || (e.dados && e.dados.conflito) || null
+          );
+        } finally {
+          estado.enviando = false;
+          criar.disabled = false;
+          criar.textContent = 'Criar vigencia';
+        }
+      });
+
+      acoesEl.appendChild(cancelar);
+      acoesEl.appendChild(criar);
+
+      fundo.hidden = false;
+      criar.focus();
+    }
+
+    // --- carregamento ----------------------------------------------------
+    async function carregarColaboradores() {
+      estado.carregandoLista = true;
+      redesenharSeletor();
+
+      try {
+        var dados = await Api.requisitar('/api/colaboradores');
+        estado.colaboradores = (dados && dados.colaboradores) || [];
+      } catch (e) {
+        if (e.codigo === 'NAO_AUTENTICADO') {
+          voltarAoLogin('Sessao administrativa expirada. Entre novamente.');
+          return;
+        }
+        estado.erro = e.mensagem || 'Falha ao carregar colaboradores.';
+      } finally {
+        estado.carregandoLista = false;
+      }
+
+      redesenharSeletor();
+      redesenharConteudo();
+    }
+
+    async function carregarEscalas() {
+      if (!estado.colaboradorId) {
+        estado.escalas = [];
+        estado.resolucao = null;
+        redesenharConteudo();
+        return;
+      }
+
+      estado.carregandoEscalas = true;
+      estado.erro = null;
+      redesenharConteudo();
+
+      try {
+        var dados = await Api.listarEscalas(estado.colaboradorId);
+        estado.escalas = (dados && dados.escalas) || [];
+      } catch (e) {
+        if (e.codigo === 'NAO_AUTENTICADO') {
+          voltarAoLogin('Sessao administrativa expirada. Entre novamente.');
+          return;
+        }
+        estado.erro = e.mensagem || 'Falha ao carregar escalas.';
+      } finally {
+        estado.carregandoEscalas = false;
+      }
+
+      await resolver();
+    }
+
+    async function resolver() {
+      if (!estado.colaboradorId) {
+        estado.resolucao = null;
+        redesenharConteudo();
+        return;
+      }
+
+      try {
+        var dados = await Api.escalaVigente(estado.colaboradorId, estado.dataResolucao);
+        estado.resolucao = dados || null;
+      } catch (e) {
+        if (e.codigo === 'NAO_AUTENTICADO') {
+          voltarAoLogin('Sessao administrativa expirada. Entre novamente.');
+          return;
+        }
+        estado.resolucao = null;
+      }
+
+      redesenharConteudo();
+    }
+
+    // --- montagem --------------------------------------------------------
+    var cartaoSeletor = C.cartao('Colaborador', [areaSeletor], true);
+
+    area.appendChild(cabecalhoTela());
+    area.appendChild(C.navAdmin('escala'));
+    area.appendChild(cartaoSeletor);
+    area.appendChild(areaConteudo);
+
+    container.appendChild(area);
+
+    carregarColaboradores();
+
+    return {
+      destruir: function () {
+        /* sem timers */
+      },
+    };
+  }
+
+  global.Telas = global.Telas || {};
+  global.Telas.escala = montar;
+})(window);
+
+---------------- FIM: js\telas\escala.js ----------------
+
+================================================================
+ARQUIVO: js\telas\verificacao.js
+Tamanho: 8.5 KB | Linhas: 246
+================================================================
+// ============================================================================
+// Tela de verificacao de contrato â€” Etapa 6
+//
+// Objetivo: provar que o frontend consegue falar com o backend e que as
+// rotas devolvem o envelope esperado {ok, ...dados}.
+//
+// Ela NAO e uma tela de produto. E uma ferramenta de diagnostico que fica
+// no sistema como atalho de suporte: quando algo parece quebrado, abrir
+// #/verificacao mostra em segundos se a API esta respondendo.
+//
+// O QUE VERIFICA:
+//   1. GET /api/calculo/dia        grupo calculo
+//   2. GET /api/triagem/resumo     grupo triagem
+//   3. GET /api/relatorio/lista    grupo relatorio
+//   4. GET /api/calculo/periodo?mes=2026-13  DEVE devolver 400 (RE_MES estrito)
+//   5. GET /api/calculo/periodo?mes=2026-12  DEVE devolver 200
+//
+// O item 5 e o criterio de aceite da correcao do RE_MES, verificado
+// diretamente pela interface.
+// ============================================================================
+
+(function (global) {
+  'use strict';
+
+  var Api = global.Api;
+  var C = global.Componentes;
+
+  var COLABORADOR_TESTE = 1;
+
+  function criarItem(nome, descricao) {
+    var item = C.el('div', { classe: 'verificacao-item aguardando' }, [
+      C.el('div', { classe: 'verificacao-nome' }, [
+        C.el('span', { texto: nome }),
+        C.selo('aguardando', 'ambar'),
+      ]),
+      C.el('div', { classe: 'verificacao-detalhe', texto: descricao }),
+    ]);
+
+    return item;
+  }
+
+  function marcarItem(item, ok, detalhe) {
+    item.className = 'verificacao-item ' + (ok ? 'ok' : 'falha');
+    var seloEl = item.querySelector('.selo');
+    if (seloEl) {
+      seloEl.className = 'selo ' + (ok ? 'selo-verde' : 'selo-vermelho');
+      seloEl.textContent = ok ? 'ok' : 'falha';
+    }
+    var detalheEl = item.querySelector('.verificacao-detalhe');
+    if (detalheEl && detalhe) {
+      detalheEl.textContent = detalhe;
+    }
+  }
+
+  async function verificarRota(item, chamada) {
+    var inicio = performance.now();
+    try {
+      var dados = await chamada();
+      var ms = Math.round(performance.now() - inicio);
+      marcarItem(item, true, 'HTTP 200 em ' + ms + 'ms, envelope ok:true');
+      return { ok: true, dados: dados };
+    } catch (e) {
+      var ms = Math.round(performance.now() - inicio);
+      marcarItem(item, false, e.codigo + ' (' + ms + 'ms): ' + e.mensagem);
+      return { ok: false, erro: e };
+    }
+  }
+
+  async function verificarRejeicao(item, chamada, codigoEsperado, statusEsperado) {
+    var inicio = performance.now();
+    try {
+      var dados = await chamada();
+      var ms = Math.round(performance.now() - inicio);
+      marcarItem(item, false,
+        'DEVERIA ser rejeitado, mas a rota respondeu 200 (' + ms + 'ms). ' +
+        'A correcao do RE_MES nao foi aplicada.');
+      return { ok: false, dados: dados };
+    } catch (e) {
+      var ms = Math.round(performance.now() - inicio);
+      var acertouCodigo = e.codigo === codigoEsperado;
+      var acertouStatus = !statusEsperado || e.status === statusEsperado;
+
+      marcarItem(item, acertouCodigo && acertouStatus,
+        'Rejeitado com ' + e.codigo + ' / HTTP ' + e.status +
+        ' (' + ms + 'ms) - esperado ' + codigoEsperado + ' / HTTP ' + statusEsperado);
+
+      return { ok: acertouCodigo && acertouStatus, erro: e };
+    }
+  }
+
+  async function montarTela(container) {
+    var cancelado = false;
+    var controlador = new AbortController();
+
+    container.appendChild(C.el('h1', { texto: 'Verificacao de contrato' }));
+    container.appendChild(C.el('p', {
+      classe: 'texto-pequeno',
+      texto: 'Diagnostico da ligacao entre o frontend e a API. ' +
+             'Cada cartao confirma uma rota real do backend.',
+    }));
+
+    // ------------------------------------------------ grupo 1: chamadas reais
+    var gradeChamadas = C.el('div', { classe: 'verificacao-grade' });
+
+    var itemCalculo = criarItem('Calculo', 'GET /api/calculo/dia');
+    var itemTriagem = criarItem('Triagem', 'GET /api/triagem/resumo');
+    var itemRelatorio = criarItem('Relatorio', 'GET /api/relatorio/lista');
+
+    gradeChamadas.appendChild(itemCalculo);
+    gradeChamadas.appendChild(itemTriagem);
+    gradeChamadas.appendChild(itemRelatorio);
+
+    var corpoChamadas = C.el('div', { classe: 'cartao' }, [
+      C.el('h2', { classe: 'cartao-titulo', texto: 'Chamadas reais por grupo' }),
+      gradeChamadas,
+    ]);
+
+    // ------------------------------------------------ grupo 2: RE_MES
+    var gradeReMes = C.el('div', { classe: 'verificacao-grade' });
+
+    var itemMesInvalido = criarItem('RE_MES estrito', 'GET /api/calculo/periodo?mes=2026-13');
+    var itemMesValido = criarItem('Mes valido', 'GET /api/calculo/periodo?mes=2026-12');
+
+    gradeReMes.appendChild(itemMesInvalido);
+    gradeReMes.appendChild(itemMesValido);
+
+    var corpoReMes = C.el('div', { classe: 'cartao cartao-destaque' }, [
+      C.el('h2', { classe: 'cartao-titulo', texto: 'Correcao do RE_MES (Etapa 6)' }),
+      C.el('p', {
+        classe: 'texto-pequeno',
+        texto: 'O mes 13 deve ser rejeitado com HTTP 400. Se responder 200, ' +
+               'a correcao do rotas-calculo.js nao foi aplicada.',
+      }),
+      gradeReMes,
+    ]);
+
+    // ------------------------------------------------ saida bruta
+    var saida = C.el('pre', { classe: 'retorno', texto: '(aguardando)' });
+    var corpoSaida = C.el('div', { classe: 'cartao' }, [
+      C.el('h2', { classe: 'cartao-titulo', texto: 'Retorno bruto da ultima chamada' }),
+      saida,
+    ]);
+
+    // ------------------------------------------------ botao
+    var botaoRodar = C.el('button', {
+      classe: 'botao',
+      texto: 'Rodar verificacao',
+      type: 'button',
+    });
+
+    var botaoLimpar = C.el('button', {
+      classe: 'botao botao-secundario',
+      texto: 'Limpar saida',
+      type: 'button',
+    });
+
+    botaoLimpar.addEventListener('click', function () {
+      saida.textContent = '(aguardando)';
+    });
+
+    var barra = C.el('div', { classe: 'espaco-entre margem-baixo' }, [
+      C.el('span', { classe: 'texto-pequeno', texto: 'Verificacao sob demanda' }),
+      C.el('div', { classe: 'espaco-entre' }, [botaoLimpar, botaoRodar]),
+    ]);
+
+    container.appendChild(barra);
+    container.appendChild(corpoChamadas);
+    container.appendChild(corpoReMes);
+    container.appendChild(corpoSaida);
+
+    // ------------------------------------------------ execucao
+    async function rodar() {
+      botaoRodar.disabled = true;
+      botaoRodar.textContent = 'Verificando...';
+
+      var hoje = C.hojeIso();
+      var mes = C.mesAtual();
+
+      // Grupo calculo
+      var r1 = await verificarRota(itemCalculo, function () {
+        return Api.calculoDia(COLABORADOR_TESTE, hoje);
+      });
+      if (cancelado) return;
+      saida.textContent = 'GET /api/calculo/dia\n\n' + JSON.stringify(r1, null, 2).slice(0, 3000);
+
+      // Grupo triagem
+      var r2 = await verificarRota(itemTriagem, function () {
+        return Api.resumoTriagem(mes);
+      });
+      if (cancelado) return;
+      saida.textContent = 'GET /api/triagem/resumo\n\n' + JSON.stringify(r2, null, 2).slice(0, 3000);
+
+      // Grupo relatorio
+      var r3 = await verificarRota(itemRelatorio, function () {
+        return Api.listaRelatorios(mes);
+      });
+      if (cancelado) return;
+      saida.textContent = 'GET /api/relatorio/lista\n\n' + JSON.stringify(r3, null, 2).slice(0, 3000);
+
+      // RE_MES estrito
+      var r4 = await verificarRejeicao(itemMesInvalido, function () {
+        return Api.calculoPeriodo(COLABORADOR_TESTE, '2026-13');
+      }, 'DADOS_INVALIDOS', 400);
+      if (cancelado) return;
+      saida.textContent =
+        'GET /api/calculo/periodo?mes=2026-13 (deve falhar)\n\n' +
+        JSON.stringify(r4, null, 2).slice(0, 3000);
+
+      // Mes valido
+      var r5 = await verificarRota(itemMesValido, function () {
+        return Api.calculoPeriodo(COLABORADOR_TESTE, '2026-12');
+      });
+      if (cancelado) return;
+
+      var todosOk = r1.ok && r2.ok && r3.ok && r4.ok && r5.ok;
+
+      saida.textContent =
+        'GET /api/calculo/periodo?mes=2026-12 (deve passar)\n\n' +
+        JSON.stringify(r5, null, 2).slice(0, 3000);
+
+      C.toast(
+        todosOk ? 'Todas as verificacoes passaram.' : 'Alguma verificacao falhou.',
+        todosOk ? 'sucesso' : 'erro'
+      );
+
+      botaoRodar.disabled = false;
+      botaoRodar.textContent = 'Rodar verificacao';
+    }
+
+    botaoRodar.addEventListener('click', rodar);
+
+    // Roda uma vez ao abrir
+    rodar();
+
+    return {
+      destruir: function () {
+        cancelado = true;
+        controlador.abort();
+      },
+    };
+  }
+
+  global.Telas = global.Telas || {};
+  global.Telas.verificacao = montarTela;
+
+})(window);
+
+---------------- FIM: js\telas\verificacao.js ----------------
+

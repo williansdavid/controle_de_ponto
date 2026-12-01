@@ -1,0 +1,578 @@
+/* ==========================================================================
+   Tela de marcacao de ponto — v2
+
+   MUDANCA DA v2 (06/11/2026): bloco de confirmacao persistente pos-batida.
+
+   O teste visual mostrou que a tela atualizava sem confirmar nada — so um
+   toast de 3,5 s que desaparecia. O bloco abaixo e ESTADO, nao evento:
+   fica na tela ate o retorno ao login, para que o colaborador possa
+   levantar o olho do teclado e ainda encontrar a confirmacao.
+
+   Tambem acrescenta .recem-feita na lista: destaca por alguns instantes a
+   batida acabada, para o olho encontrar o que mudou.
+   ========================================================================== */
+
+.marcacao-pagina {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--e-5);
+  align-items: start;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: var(--e-6) var(--e-4) var(--e-10);
+}
+
+/* ------------------------------------------------------------ coluna acao */
+
+.marcacao-acao {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--e-5);
+  padding: var(--e-8) var(--e-6);
+  background: linear-gradient(180deg, #ffffff 0%, #fcfdff 100%);
+  border-radius: var(--r-4);
+  box-shadow: var(--s-raised);
+}
+
+.marcacao-acao::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 1px;
+  border-radius: var(--r-4) var(--r-4) 0 0;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.95) 50%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  pointer-events: none;
+}
+
+/* ------------------------------------------------------------- saudacao */
+
+.marcacao-saudacao { text-align: center; }
+
+.marcacao-nome {
+  margin: 0 0 var(--e-1);
+  font-size: var(--t-20);
+  font-weight: 650;
+  letter-spacing: -0.022em;
+  color: var(--texto-forte);
+}
+
+.marcacao-data {
+  margin: 0;
+  font-size: var(--t-13);
+  color: var(--texto-fraco);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ------------------------------------------- CONFIRMACAO PERSISTENTE */
+
+.marcacao-confirmacao-area:empty { display: none; }
+
+.marcacao-confirmacao-area {
+  width: 100%;
+}
+
+.marcacao-confirmacao {
+  display: flex;
+  align-items: center;
+  gap: var(--e-3);
+  width: 100%;
+  padding: var(--e-4);
+  background: linear-gradient(170deg, var(--verde-50) 0%, #ffffff 100%);
+  border-radius: var(--r-3);
+  box-shadow:
+    inset 0 0 0 2px var(--verde-500),
+    0 2px 6px -2px rgba(31, 169, 78, 0.24),
+    0 10px 24px -8px rgba(31, 169, 78, 0.20);
+  animation: confirma-entra 0.32s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes confirma-entra {
+  from { opacity: 0; transform: translateY(-8px) scale(0.97); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.marcacao-confirmacao-icone {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: linear-gradient(145deg, var(--verde-500), var(--verde-800));
+  color: #ffffff;
+  font-size: var(--t-20);
+  font-weight: 700;
+  line-height: 1;
+  box-shadow:
+    var(--s-inset),
+    0 2px 8px -1px rgba(31, 169, 78, 0.40);
+}
+
+.marcacao-confirmacao-corpo {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.marcacao-confirmacao-titulo {
+  font-size: var(--t-16);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: var(--verde-900);
+}
+
+.marcacao-confirmacao-detalhe {
+  font-size: var(--t-13);
+  font-weight: 600;
+  color: var(--verde-800);
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- relogio --------------------------------------------------------- */
+
+.marcacao-relogio {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  padding: var(--e-5) var(--e-4);
+  background: var(--plano-fundo-alto, #f2f5fa);
+  border-radius: var(--r-3);
+  box-shadow:
+    inset 0 1px 3px rgba(10, 14, 19, 0.06),
+    inset 0 0 0 1px rgba(10, 14, 19, 0.04);
+}
+
+.marcacao-hora {
+  font-size: 64px;
+  font-weight: 300;
+  line-height: 1;
+  letter-spacing: -0.035em;
+  color: var(--texto-forte);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum';
+}
+
+.marcacao-hora-segundos {
+  font-size: 32px;
+  font-weight: 300;
+  color: var(--texto-tenue);
+}
+
+.marcacao-fonte {
+  display: flex;
+  align-items: center;
+  gap: var(--e-2);
+  margin-top: var(--e-3);
+  font-size: var(--t-11);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--texto-tenue);
+}
+
+.marcacao-fonte-ponto {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--verde-500);
+  box-shadow: 0 0 0 3px rgba(31, 169, 78, 0.16);
+}
+
+.marcacao-fonte-ponto.indisponivel {
+  background: var(--ambar-600);
+  box-shadow: 0 0 0 3px rgba(194, 109, 8, 0.16);
+}
+
+/* --- botao ----------------------------------------------------------- */
+
+.marcacao-botao {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--e-2);
+  width: 100%;
+  min-height: 108px;
+  padding: var(--e-5) var(--e-6);
+  font-family: inherit;
+  color: #fff;
+  background: linear-gradient(170deg, var(--verde-500) 0%, var(--verde-800) 100%);
+  border: none;
+  border-radius: var(--r-4);
+  cursor: pointer;
+  box-shadow:
+    var(--s-inset),
+    0 2px 4px rgba(10, 14, 19, 0.12),
+    0 8px 20px -4px rgba(18, 77, 40, 0.36),
+    0 20px 44px -12px rgba(18, 77, 40, 0.30),
+    0 0 0 1px rgba(11, 52, 25, 0.55);
+  transition:
+    transform var(--t-rapida),
+    box-shadow var(--t-rapida),
+    background var(--t-rapida);
+}
+
+.marcacao-botao:hover:not(:disabled) {
+  background: linear-gradient(170deg, var(--verde-400) 0%, var(--verde-700) 100%);
+  transform: translateY(-2px);
+  box-shadow:
+    var(--s-inset),
+    0 4px 8px rgba(10, 14, 19, 0.14),
+    0 12px 28px -6px rgba(31, 169, 78, 0.44),
+    0 28px 56px -16px rgba(18, 77, 40, 0.34),
+    0 0 0 1px rgba(11, 52, 25, 0.55);
+}
+
+.marcacao-botao:active:not(:disabled) {
+  transform: translateY(1px) scale(0.996);
+  box-shadow:
+    var(--s-inset),
+    0 1px 2px rgba(10, 14, 19, 0.16),
+    0 0 0 1px rgba(11, 52, 25, 0.55);
+}
+
+.marcacao-botao:disabled {
+  cursor: not-allowed;
+  background: linear-gradient(170deg, #9aa4b1 0%, #7a8593 100%);
+  box-shadow:
+    0 0 0 1px rgba(10, 14, 19, 0.12),
+    0 2px 6px -2px rgba(10, 14, 19, 0.14);
+  opacity: 1;
+}
+
+/* Botao no estado "ja registrado": verde apagado, nao cinza de desabilitado.
+   Comunica "feito" em vez de "indisponivel".                                  */
+.marcacao-botao.marcacao-botao-feito {
+  background: linear-gradient(170deg, var(--verde-700) 0%, var(--verde-900) 100%);
+  box-shadow:
+    var(--s-inset),
+    0 0 0 2px var(--verde-500),
+    0 4px 14px -4px rgba(18, 77, 40, 0.30);
+  opacity: 1;
+}
+
+.marcacao-botao-rotulo {
+  font-size: var(--t-12);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.10em;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.marcacao-botao:disabled .marcacao-botao-rotulo {
+  color: rgba(255, 255, 255, 0.66);
+}
+
+.marcacao-botao-acao {
+  font-size: var(--t-24);
+  font-weight: 650;
+  letter-spacing: -0.022em;
+  line-height: 1.15;
+  text-align: center;
+}
+
+.marcacao-botao:disabled .marcacao-botao-acao {
+  font-size: var(--t-16);
+  font-weight: 600;
+}
+
+.marcacao-botao-feito .marcacao-botao-acao {
+  font-size: var(--t-20);
+  color: #ffffff;
+}
+
+/* --- avisos ---------------------------------------------------------- */
+
+.marcacao-aviso { width: 100%; }
+
+.marcacao-aviso:empty { display: none; }
+
+.marcacao-concluido {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--e-3);
+  width: 100%;
+  padding: var(--e-4);
+  background: var(--verde-50);
+  border-radius: var(--r-2);
+  box-shadow:
+    inset 0 0 0 1px var(--verde-100),
+    0 1px 2px rgba(10, 14, 19, 0.04);
+}
+
+.marcacao-concluido-icone {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--verde-600);
+  color: #fff;
+  font-size: var(--t-14);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.marcacao-concluido-texto {
+  margin: 0;
+  font-size: var(--t-13);
+  line-height: 1.55;
+  color: var(--verde-900);
+}
+
+.marcacao-concluido-texto strong { font-variant-numeric: tabular-nums; }
+
+.marcacao-bloqueio {
+  width: 100%;
+  padding: var(--e-4);
+  background: var(--vermelho-50);
+  border-radius: var(--r-2);
+  border-left: 3px solid var(--vermelho-600);
+  box-shadow:
+    0 1px 2px rgba(10, 14, 19, 0.04),
+    0 0 0 1px rgba(10, 14, 19, 0.04);
+}
+
+.marcacao-bloqueio-titulo {
+  display: block;
+  margin-bottom: var(--e-2);
+  font-size: var(--t-14);
+  font-weight: 650;
+  color: var(--vermelho-700);
+}
+
+.marcacao-bloqueio-texto {
+  margin: 0 0 var(--e-2);
+  font-size: var(--t-13);
+  line-height: 1.55;
+  color: var(--vermelho-700);
+}
+
+.marcacao-bloqueio-codigo {
+  display: inline-block;
+  padding: 2px 7px;
+  font-family: var(--fonte-mono);
+  font-size: var(--t-11);
+  letter-spacing: 0.02em;
+  color: var(--vermelho-700);
+  background: rgba(204, 38, 38, 0.08);
+  border-radius: var(--r-1);
+}
+
+/* ------------------------------------------------------------ coluna lista */
+
+.marcacao-lista {
+  padding: var(--e-5);
+  background: var(--plano-superficie);
+  border-radius: var(--r-4);
+  box-shadow: var(--s-raised);
+}
+
+.marcacao-lista-titulo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--e-2);
+  margin: 0 0 var(--e-4);
+  padding-bottom: var(--e-3);
+  border-bottom: 1px solid var(--linha-fraca);
+  font-size: var(--t-12);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.075em;
+  color: var(--texto-fraco);
+}
+
+.marcacao-lista-contagem {
+  font-size: var(--t-11);
+  font-weight: 700;
+  color: var(--texto-tenue);
+  font-variant-numeric: tabular-nums;
+}
+
+.marcacao-etapas {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-2);
+}
+
+.marcacao-etapa {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--e-3);
+  padding: var(--e-3);
+  border-radius: var(--r-2);
+  background: var(--plano-sutil);
+  box-shadow:
+    inset 0 0 0 1px rgba(10, 14, 19, 0.045),
+    0 1px 2px rgba(10, 14, 19, 0.03);
+  transition:
+    background var(--t-rapida),
+    box-shadow var(--t-rapida);
+}
+
+.marcacao-etapa.feita {
+  background: var(--verde-50);
+  box-shadow:
+    inset 0 0 0 1px var(--verde-100),
+    0 1px 2px rgba(10, 14, 19, 0.03);
+}
+
+/* Batida recem-registrada: destaque temporario para o olho encontrar.       */
+.marcacao-etapa.recem-feita {
+  background: #ffffff;
+  box-shadow:
+    inset 0 0 0 2px var(--verde-500),
+    0 2px 10px -2px rgba(31, 169, 78, 0.28);
+}
+
+.marcacao-etapa.proxima {
+  background: #ffffff;
+  box-shadow:
+    inset 0 0 0 2px var(--verde-500),
+    0 2px 8px -2px rgba(31, 169, 78, 0.20);
+}
+
+.marcacao-etapa.pendente { opacity: 0.62; }
+
+.marcacao-etapa-marca {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  font-size: var(--t-13);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--texto-tenue);
+  background: #ffffff;
+  box-shadow: inset 0 0 0 1px var(--linha-media);
+}
+
+.marcacao-etapa.feita .marcacao-etapa-marca {
+  color: #ffffff;
+  background: var(--verde-600);
+  box-shadow: 0 0 0 0 transparent;
+}
+
+.marcacao-etapa.proxima .marcacao-etapa-marca {
+  color: var(--verde-800);
+  background: var(--verde-100);
+  box-shadow: 0 0 0 0 transparent;
+  animation: pulso-etapa 2.4s ease-in-out infinite;
+}
+
+@keyframes pulso-etapa {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(31, 169, 78, 0.32); }
+  50%      { box-shadow: 0 0 0 5px rgba(31, 169, 78, 0); }
+}
+
+.marcacao-etapa-rotulo {
+  font-size: var(--t-14);
+  font-weight: 600;
+  letter-spacing: -0.008em;
+  color: var(--texto-forte);
+}
+
+.marcacao-etapa.pendente .marcacao-etapa-rotulo { color: var(--texto-fraco); }
+
+.marcacao-etapa-horario {
+  font-size: var(--t-14);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum';
+  color: var(--texto-forte);
+}
+
+.marcacao-etapa-horario.vazio {
+  font-weight: 500;
+  color: var(--texto-tenue);
+}
+
+.marcacao-etapa-horario.vazio::before { content: '--:--'; }
+
+.marcacao-total {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--e-2);
+  margin-top: var(--e-4);
+  padding-top: var(--e-3);
+  border-top: 1px solid var(--linha-fraca);
+  font-size: var(--t-12);
+  color: var(--texto-fraco);
+}
+
+.marcacao-total-valor {
+  font-size: var(--t-13);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--texto-forte);
+}
+
+/* --- sessao ---------------------------------------------------------- */
+
+.marcacao-sessao {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--e-3);
+  width: 100%;
+  margin-top: var(--e-4);
+  padding: var(--e-3);
+  background: var(--plano-sutil);
+  border-radius: var(--r-2);
+  box-shadow: inset 0 0 0 1px rgba(10, 14, 19, 0.05);
+}
+
+.marcacao-sessao .contador-sessao {
+  flex: 1;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.marcacao-sessao .contador-texto {
+  font-size: var(--t-11);
+  margin-bottom: var(--e-1);
+}
+
+.marcacao-sessao .contador-barra { height: 3px; }
+
+/* ------------------------------------------------------------- responsivo */
+
+@media (max-width: 880px) {
+  .marcacao-pagina {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--e-4);
+    padding: var(--e-5) var(--e-4) var(--e-8);
+  }
+
+  .marcacao-acao { padding: var(--e-6) var(--e-4); }
+
+  .marcacao-hora { font-size: 52px; }
+  .marcacao-hora-segundos { font-size: 26px; }
+
+  .marcacao-botao { min-height: 92px; }
+  .marcacao-botao-acao { font-size: var(--t-20); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marcacao-etapa.proxima .marcacao-etapa-marca { animation: none; }
+  .marcacao-confirmacao { animation: none; }
+}

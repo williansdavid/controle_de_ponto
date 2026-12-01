@@ -1,0 +1,535 @@
+/* ============================================================================
+   Relatorios — folha v2, v1 (Etapa 17)
+   ESCOPO: tela #/relatorios.
+
+   REGRA DE OURO: esta folha NAO redefine variavel de base.css nem de
+   design-v2.css. Ela so CONSOME os tokens --cor-*, --txt-*, --esp-*,
+   --raio-* e --sombra-*.
+
+   ESCALA: consolidada da v4 do design-v2.css — corpo 14px, H1 22px,
+   metrica 24px. Mesma escala do fechamento. A triagem mantem a escala do
+   mockup aprovado por decisao registrada; nenhuma tela nova herda aquela
+   excecao.
+
+   SETAS E SELETOR DE MES: mesmas regras do fechamento, com especificidade de
+   dois niveis para vencer `button, .botao` do base.css sem !important, e
+   tamanho do svg fixado em 18x18 com flex-shrink 0. Sem isso o icone e
+   esticado pelo flex do botao e a seta parece desproporcional — defeito ja
+   diagnosticado e corrigido no fechamento v2.
+   ========================================================================= */
+
+.relatorios-pagina {
+  max-width: var(--largura-conteudo);
+  padding: var(--esp-8) var(--esp-8) var(--esp-12);
+}
+
+/* ------------------------------------------------------------- CABECALHO */
+
+.relatorios-cabecalho {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--esp-4);
+  flex-wrap: wrap;
+  margin-bottom: var(--esp-5);
+  padding-bottom: var(--esp-4);
+  border-bottom: 1px solid var(--cor-borda);
+}
+
+.relatorios-cabecalho-texto {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-1);
+  min-width: 0;
+}
+
+.relatorios-sobrelinha {
+  font-size: var(--txt-micro);
+  font-weight: var(--peso-titulo);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--cor-primaria);
+}
+
+.relatorios-titulo {
+  font-size: var(--txt-titulo);
+  font-weight: var(--peso-titulo);
+  letter-spacing: -0.024em;
+  line-height: var(--lh-titulo);
+  margin: 0;
+  color: var(--cor-texto);
+}
+
+.relatorios-descricao {
+  font-size: var(--txt-meta);
+  color: var(--cor-texto-suave-aa);
+  margin: 0;
+  max-width: 62ch;
+}
+
+.relatorios-cabecalho-acoes {
+  display: flex;
+  gap: var(--esp-2);
+  flex-wrap: wrap;
+}
+
+/* --------------------------------------------------------------- FILTROS */
+
+.relatorios-filtros {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+  margin-bottom: var(--esp-4);
+  flex-wrap: wrap;
+}
+
+.relatorios-pagina .relatorios-seta {
+  -webkit-appearance: none;
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: var(--alt-controle);
+  height: var(--alt-controle);
+  min-width: var(--alt-controle);
+  min-height: var(--alt-controle);
+  padding: 0;
+  margin: 0;
+  line-height: 0;
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-sm);
+  background: var(--cor-superficie);
+  color: var(--cor-texto-suave-aa);
+  box-shadow: none;
+  cursor: pointer;
+  transition: background var(--trans-rapida), color var(--trans-rapida),
+    border-color var(--trans-rapida);
+}
+
+.relatorios-pagina .relatorios-seta:hover:not(:disabled) {
+  background: var(--cor-cinza-suave);
+  color: var(--cor-texto);
+  border-color: var(--cor-borda-forte);
+}
+
+.relatorios-pagina .relatorios-seta:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.relatorios-pagina .relatorios-seta:focus-visible {
+  outline: 3px solid rgba(21, 115, 71, 0.2);
+  outline-offset: 1px;
+}
+
+.relatorios-pagina .relatorios-seta svg {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+  display: block;
+}
+
+.relatorios-pagina .relatorios-seta:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.relatorios-mes {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-2);
+  flex: 0 0 auto;
+  height: var(--alt-controle);
+  padding: 0 var(--esp-4);
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-sm);
+  background: var(--cor-superficie);
+  color: var(--cor-texto);
+  font-size: var(--txt-corpo);
+  font-weight: var(--peso-forte);
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+}
+
+.relatorios-mes > svg {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+  color: var(--cor-texto-suave-aa);
+}
+
+.relatorios-mes:hover {
+  background: var(--cor-cinza-suave);
+}
+
+/* O input nativo fica sobreposto e transparente. Se esta folha nao carregar,
+   ele volta a aparecer com o icone de calendario do navegador — essa e a
+   assinatura visual de folha ausente. */
+.relatorios-mes input[type="month"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  font-size: 0;
+  cursor: pointer;
+}
+
+.relatorios-mes:focus-within {
+  outline: 3px solid rgba(21, 115, 71, 0.2);
+  outline-offset: 1px;
+}
+
+.relatorios-filtro-escopo {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-2);
+  height: var(--alt-controle);
+  padding: 0 var(--esp-3);
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-sm);
+  background: var(--cor-superficie);
+  color: var(--cor-texto-suave-aa);
+}
+
+.relatorios-filtro-escopo svg {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+}
+
+.relatorios-filtro-escopo select {
+  height: 100%;
+  min-width: 180px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: var(--txt-corpo);
+  font-weight: var(--peso-forte);
+  color: var(--cor-texto);
+  cursor: pointer;
+}
+
+.relatorios-filtro-escopo select:focus {
+  outline: none;
+}
+
+.relatorios-filtro-escopo:focus-within {
+  outline: 3px solid rgba(21, 115, 71, 0.2);
+  outline-offset: 1px;
+}
+
+.relatorios-carregando {
+  font-size: var(--txt-micro);
+  font-weight: var(--peso-medio);
+  color: var(--cor-texto-suave);
+}
+
+/* --------------------------------------------------- FAIXA DE ESTADO */
+
+.relatorios-faixa {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--esp-3);
+  padding: var(--esp-4);
+  border-radius: var(--raio-md);
+  border: 1px solid var(--cor-borda);
+  margin-bottom: var(--esp-5);
+}
+
+.relatorios-faixa--ok {
+  background: var(--cor-primaria-suave);
+  border-color: var(--cor-primaria);
+}
+
+.relatorios-faixa--alerta {
+  background: var(--cor-ambar-suave);
+  border-color: var(--cor-ambar);
+}
+
+.relatorios-faixa-icone {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--raio-pill);
+  background: var(--cor-superficie);
+  color: var(--cor-texto-suave-aa);
+}
+
+.relatorios-faixa--ok .relatorios-faixa-icone {
+  color: var(--cor-primaria);
+}
+
+.relatorios-faixa--alerta .relatorios-faixa-icone {
+  color: var(--cor-ambar-texto);
+}
+
+.relatorios-faixa-texto {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.relatorios-faixa-texto strong {
+  font-size: var(--txt-destaque);
+  font-weight: var(--peso-forte);
+  color: var(--cor-texto);
+}
+
+.relatorios-faixa-texto span {
+  font-size: var(--txt-meta);
+  color: var(--cor-texto-suave-aa);
+  line-height: var(--lh-corpo);
+}
+
+/* --------------------------------------------------------------- CARTAO */
+
+.relatorios-cartao {
+  padding: var(--esp-5) var(--esp-6);
+  background: var(--cor-superficie);
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-md);
+  box-shadow: var(--sombra-card);
+}
+
+.relatorios-cartao-titulo {
+  font-size: var(--txt-secao);
+  font-weight: var(--peso-titulo);
+  letter-spacing: -0.02em;
+  color: var(--cor-texto);
+  margin: 0 0 var(--esp-2);
+}
+
+.relatorios-cartao-texto {
+  font-size: var(--txt-meta);
+  color: var(--cor-texto-suave-aa);
+  margin: 0 0 var(--esp-4);
+}
+
+/* ------------------------------------------------------- TABELA EMISSOES */
+
+.relatorios-tabela-area {
+  overflow-x: auto;
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-sm);
+}
+
+.relatorios-tabela {
+  width: 100%;
+  min-width: 900px;
+  border-collapse: collapse;
+  font-size: var(--txt-meta);
+}
+
+.relatorios-tabela thead th {
+  position: sticky;
+  top: 0;
+  padding: 8px var(--esp-3);
+  background: var(--cor-cinza-suave);
+  font-size: var(--txt-micro);
+  font-weight: var(--peso-titulo);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--cor-texto-suave-aa);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.relatorios-tabela tbody td {
+  padding: 9px var(--esp-3);
+  border-top: 1px solid var(--cor-borda);
+  color: var(--cor-texto);
+  vertical-align: middle;
+}
+
+.relatorios-tabela tbody tr:hover td {
+  background: var(--cor-cinza-suave);
+}
+
+.relatorios-tabela .numero {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.relatorios-versao {
+  font-family: var(--fonte-mono);
+  font-size: var(--txt-meta);
+  font-weight: var(--peso-titulo);
+  color: var(--cor-texto);
+}
+
+.relatorios-id {
+  font-family: var(--fonte-mono);
+  font-size: var(--txt-micro);
+  color: var(--cor-texto-suave);
+}
+
+.relatorios-substitui {
+  display: block;
+  font-size: var(--txt-micro);
+  color: var(--cor-texto-suave);
+  margin-top: 1px;
+}
+
+.relatorios-emitida-quando {
+  display: block;
+  font-size: var(--txt-meta);
+  font-variant-numeric: tabular-nums;
+  color: var(--cor-texto);
+  white-space: nowrap;
+}
+
+.relatorios-emitida-por {
+  display: block;
+  font-size: var(--txt-micro);
+  color: var(--cor-texto-suave);
+}
+
+.relatorios-hash {
+  font-family: var(--fonte-mono);
+  font-size: var(--txt-micro);
+  color: var(--cor-texto-suave-aa);
+  background: var(--cor-cinza-suave);
+  border-radius: var(--raio-sm);
+  padding: 2px 6px;
+  white-space: nowrap;
+}
+
+/* ------------------------------------- ATALHO PARA A EMISSAO EXISTENTE */
+
+.relatorios-atalho-emissao {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-3);
+  flex-wrap: wrap;
+  margin-top: var(--esp-3);
+  padding-top: var(--esp-3);
+  border-top: 1px dashed var(--cor-borda-forte);
+  font-size: var(--txt-meta);
+  color: var(--cor-texto-suave-aa);
+}
+
+/* ----------------------------------------- SELECAO DE COLABORADORES */
+
+.relatorios-selecao {
+  max-height: 260px;
+  overflow-y: auto;
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-sm);
+  background: var(--cor-superficie);
+}
+
+.relatorios-selecao-item {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+  padding: 7px var(--esp-3);
+  border-bottom: 1px solid var(--cor-borda);
+  font-size: var(--txt-corpo);
+  color: var(--cor-texto);
+  cursor: pointer;
+}
+
+.relatorios-selecao-item:last-child {
+  border-bottom: 0;
+}
+
+.relatorios-selecao-item:hover {
+  background: var(--cor-cinza-suave);
+}
+
+.relatorios-selecao-item input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+  accent-color: var(--cor-primaria);
+  cursor: pointer;
+}
+
+.relatorios-selecao-item--inativo {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.relatorios-selecao-matricula {
+  margin-left: auto;
+  font-family: var(--fonte-mono);
+  font-size: var(--txt-micro);
+  color: var(--cor-texto-suave);
+}
+
+.relatorios-selecao-aviso {
+  font-size: var(--txt-micro);
+  font-weight: var(--peso-forte);
+  color: var(--cor-vermelho);
+}
+
+/* ------------------------------------------------------------ RESPONSIVO */
+
+@media (max-width: 1100px) {
+  .relatorios-filtros {
+    align-items: flex-start;
+  }
+}
+
+@media (max-width: 768px) {
+  .relatorios-pagina {
+    padding: var(--esp-5) var(--esp-4);
+  }
+
+  .relatorios-titulo {
+    font-size: var(--txt-secao);
+  }
+
+  .relatorios-cabecalho-acoes {
+    width: 100%;
+  }
+
+  .relatorios-cabecalho-acoes .botao {
+    flex: 1;
+    justify-content: center;
+  }
+
+  .relatorios-cartao {
+    padding: var(--esp-4);
+  }
+
+  .relatorios-filtro-escopo {
+    width: 100%;
+  }
+
+  .relatorios-filtro-escopo select {
+    width: 100%;
+  }
+
+  /* A tabela rola na horizontal em vez de comprimir oito colunas. */
+  .relatorios-tabela {
+    min-width: 860px;
+  }
+}
+/* ------------------------------------------------- v4: ACOES DA LINHA */
+
+/*
+ * Duas acoes por linha: Ciencia e Baixar.
+ *
+ * justify-content flex-end porque a coluna e a ultima da tabela e o cabecalho
+ * dela e vazio. Sem isso os botoes ficariam a esquerda da celula, desalinhados
+ * do cabecalho alinhado a direita.
+ */
+.relatorios-acoes {
+  display: flex;
+  gap: var(--esp-1);
+  justify-content: flex-end;
+  align-items: center;
+  white-space: nowrap;
+}

@@ -1,0 +1,696 @@
+/* ==========================================================================
+   Triagem, folha v2, v5
+   --------------------------------------------------------------------------
+   MUDANCA DA v5 (17/11/2026), CARDS DE RESUMO EM LINHA
+
+   O PROBLEMA: os tres cards apareciam empilhados, um por linha, cada um
+   ocupando a largura inteira do conteudo.
+   A CAUSA NAO ESTAVA AQUI. Em triagem.js, o container dos cards nasce como
+   C.el('div') sem atributo de classe, entao a regra .triagem-resumo deste
+   arquivo nunca casava com elemento algum. O grid de tres colunas existia e
+   era codigo morto. Cada card, sendo display grid em bloco, ocupava 100% da
+   largura e quebrava a linha.
+
+   A CORRECAO, em duas frentes:
+     1. A regra .triagem-resumo continua, para quando o container receber a
+        classe (correcao limpa, no JS).
+     2. Foi acrescentada uma regra com :has(), que localiza o container pelo
+        filho e nao pela classe. Assim a linha de tres funciona HOJE, sem
+        tocar em JavaScript. Se a classe for adicionada depois, as duas
+        regras produzem o mesmo resultado e nao conflitam.
+
+   :has() e suportado por Chrome, Edge e Safari atuais. Navegador antigo cai
+   no comportamento anterior (cards empilhados), nunca em layout quebrado.
+
+   ESCALA PRESERVADA: esta folha mantem a escala da v3, que e a do mockup
+   aprovado. Icone de resumo 56px, metrica 38px, padding 24px, avatar 44px,
+   linha de pendencia com 20/24. Nada foi reduzido.
+
+   Consome apenas tokens. Nenhuma cor literal, exceto #ffffff para texto
+   sobre fundo colorido, que e consequencia de contraste e nao decisao
+   de paleta.
+   ========================================================================== */
+
+/* ==========================================================================
+   PAGINA
+   ========================================================================== */
+.triagem-pagina {
+  width: 100%;
+  max-width: var(--largura-conteudo);
+  margin: 0 auto;
+  padding: var(--esp-8) var(--esp-12);
+}
+
+/* ==========================================================================
+   CABECALHO DA TELA
+   ========================================================================== */
+.triagem-cabecalho {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--esp-6);
+  flex-wrap: wrap;
+  margin-bottom: var(--esp-6);
+}
+.triagem-cabecalho-texto {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-1);
+}
+.triagem-sobrelinha {
+  font-size: var(--txt-micro);
+  font-weight: var(--peso-forte);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--cor-primaria);
+}
+.triagem-titulo {
+  margin: 0;
+  font-size: var(--txt-titulo);
+  font-weight: var(--peso-titulo);
+  letter-spacing: -0.024em;
+  line-height: var(--lh-titulo);
+  color: var(--cor-texto);
+}
+.triagem-descricao {
+  margin: 0;
+  font-size: var(--txt-corpo-forte);
+  line-height: var(--lh-corpo);
+  color: var(--cor-texto-suave-aa);
+}
+.triagem-cabecalho-acoes {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+  flex-wrap: wrap;
+}
+
+/* ==========================================================================
+   BARRA DE FILTROS
+   ========================================================================== */
+.triagem-filtros {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-4);
+  flex-wrap: wrap;
+  margin-bottom: var(--esp-5);
+}
+.triagem-filtros-esquerda {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+  flex-wrap: wrap;
+}
+
+/* --- botao quadrado de navegacao de mes -------------------------------- */
+.triagem-seta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--alt-controle);
+  height: var(--alt-controle);
+  padding: 0;
+  color: var(--cor-texto-suave);
+  background: var(--cor-superficie);
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-sm);
+}
+.triagem-seta:hover:not(:disabled) {
+  color: var(--cor-texto);
+  background: var(--cor-cinza-suave);
+  border-color: var(--cor-borda-forte);
+}
+.triagem-seta svg { width: 18px; height: 18px; }
+
+/* --- seletor de mes estilizado ----------------------------------------- */
+.triagem-mes {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-2);
+  height: var(--alt-controle);
+  padding: 0 var(--esp-4);
+  font-size: var(--txt-corpo);
+  font-weight: var(--peso-forte);
+  color: var(--cor-texto);
+  background: var(--cor-superficie);
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-sm);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.triagem-mes:hover { border-color: var(--cor-borda-forte); }
+.triagem-mes svg { width: 18px; height: 18px; color: var(--cor-texto-suave); }
+
+/* O input nativo fica sobreposto e transparente: abre o seletor do sistema
+   sem perder o desenho. Ocupa a caixa inteira para o clique funcionar. */
+.triagem-mes input[type="month"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: none;
+  opacity: 0;
+  cursor: pointer;
+}
+.triagem-mes input[type="month"]:focus-visible {
+  opacity: 0;
+  outline: 3px solid rgba(21, 115, 71, 0.2);
+  outline-offset: 2px;
+  border-radius: var(--raio-sm);
+}
+
+/* --- seletor de colaborador -------------------------------------------- */
+.triagem-colaborador {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+.triagem-colaborador > svg {
+  position: absolute;
+  left: var(--esp-3);
+  width: 18px;
+  height: 18px;
+  color: var(--cor-texto-suave);
+  pointer-events: none;
+}
+.triagem-colaborador select {
+  min-width: 240px;
+  padding-left: 40px;
+  padding-right: 38px;
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: none;
+  cursor: pointer;
+}
+.triagem-colaborador::after {
+  content: "";
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  margin-top: -6px;
+  border-right: 2px solid var(--cor-texto-suave);
+  border-bottom: 2px solid var(--cor-texto-suave);
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+
+/* --- chips de tipo ------------------------------------------------------ */
+.triagem-chips {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+  flex-wrap: wrap;
+}
+.triagem-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-2);
+  height: 38px;
+  padding: 0 var(--esp-3);
+  font-family: inherit;
+  font-size: var(--txt-meta);
+  font-weight: var(--peso-forte);
+  color: var(--cor-texto-suave-aa);
+  background: var(--cor-superficie);
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-pill);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background var(--trans-rapida), border-color var(--trans-rapida),
+              color var(--trans-rapida);
+}
+.triagem-chip:hover { background: var(--cor-cinza-suave); color: var(--cor-texto); }
+.triagem-chip-ponto {
+  width: 8px;
+  height: 8px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: var(--cor-texto-suave);
+}
+.triagem-chip.ativo {
+  color: var(--cor-primaria);
+  background: var(--cor-primaria-suave);
+  border-color: var(--cor-primaria);
+}
+.triagem-chip-contagem {
+  padding: 1px 8px;
+  font-size: var(--txt-micro);
+  font-weight: var(--peso-titulo);
+  font-variant-numeric: tabular-nums;
+  color: var(--cor-texto-suave-aa);
+  background: var(--cor-cinza-suave);
+  border-radius: var(--raio-pill);
+}
+.triagem-chip.ativo .triagem-chip-contagem {
+  color: var(--cor-primaria);
+  background: var(--cor-superficie);
+}
+
+/* Cor do ponto por tipo de pendencia. */
+.triagem-chip-ponto.todas                     { background: var(--cor-texto-suave); }
+.triagem-chip-ponto.divergencia_no_dia        { background: var(--cor-azul); }
+.triagem-chip-ponto.relogio_divergente        { background: var(--cor-azul); }
+.triagem-chip-ponto.colaborador_sem_marcacao  { background: var(--cor-vermelho); }
+.triagem-chip-ponto.dia_sem_presenca          { background: var(--cor-ambar); }
+.triagem-chip-ponto.cinza                     { background: var(--cor-texto-suave); }
+
+/* ==========================================================================
+   CARDS DE RESUMO
+
+   Duas regras equivalentes para o container, e nao e duplicacao.
+   A primeira vale quando o JS passa a classe.
+   A segunda vale agora, localizando o container pelo filho.
+   Ambas declaram o mesmo grid, entao conviver nao gera conflito.
+   ========================================================================== */
+
+/* Caminho limpo: container com a classe. */
+.triagem-resumo {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--esp-4);
+  margin-bottom: var(--esp-5);
+}
+
+/* Caminho atual: o container nasce sem classe em triagem.js.
+   :has() seleciona o pai que contenha um card de resumo como filho direto.
+   Sem suporte a :has(), esta regra e ignorada e a tela volta ao
+   comportamento anterior, sem quebra. */
+.triagem-pagina > div:has(> .triagem-resumo-card),
+.triagem-pagina > div:has(> .esqueleto.triagem-esqueleto-card) {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--esp-4);
+  margin-bottom: var(--esp-5);
+}
+
+.triagem-resumo-card {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--esp-4);
+  padding: var(--esp-6);
+  background: var(--cor-superficie);
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-md);
+  box-shadow: var(--sombra-card);
+  transition: box-shadow var(--trans-rapida), transform var(--trans-rapida);
+}
+.triagem-resumo-card:hover {
+  box-shadow: var(--sombra-card-hover);
+  transform: translateY(-1px);
+}
+.triagem-resumo-card.tudo-em-dia { border-color: var(--cor-primaria); }
+
+.triagem-resumo-icone {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--cor-cinza-suave);
+  color: var(--cor-texto-suave);
+}
+.triagem-resumo-icone svg { width: 24px; height: 24px; }
+.triagem-resumo-icone.verde  { color: var(--cor-primaria); background: var(--cor-primaria-suave); }
+.triagem-resumo-icone.cinza  { color: var(--cor-texto-suave); background: var(--cor-cinza-suave); }
+
+.triagem-resumo-corpo { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.triagem-resumo-rotulo {
+  font-size: var(--txt-corpo);
+  font-weight: var(--peso-medio);
+  line-height: 1.35;
+  color: var(--cor-texto-suave-aa);
+}
+.triagem-resumo-valor {
+  font-size: var(--txt-metrica);
+  font-weight: var(--peso-titulo);
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  color: var(--cor-texto);
+}
+/* "Tudo em dia" e texto, nao numero: corpo de metrica enorme ficaria grotesco. */
+.triagem-resumo-valor.texto {
+  font-size: var(--txt-secao);
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+.triagem-resumo-legenda {
+  font-size: var(--txt-meta);
+  line-height: var(--lh-meta);
+  color: var(--cor-texto-suave-aa);
+}
+
+/* ==========================================================================
+   CARD DE PENDENCIA
+   ========================================================================== */
+.triagem-linha {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--esp-4);
+  padding: var(--esp-5) var(--esp-6);
+  margin-bottom: var(--esp-3);
+  background: var(--cor-superficie);
+  border: 1px solid var(--cor-borda);
+  border-left-width: 4px;
+  border-radius: var(--raio-md);
+  box-shadow: var(--sombra-card);
+  transition: box-shadow var(--trans-rapida), transform var(--trans-rapida);
+}
+.triagem-linha:hover {
+  box-shadow: var(--sombra-card-hover);
+  transform: translateY(-1px);
+}
+
+/* Borda esquerda por tipo. */
+.triagem-linha--dia_sem_presenca          { border-left-color: var(--cor-ambar); }
+.triagem-linha--divergencia_no_dia        { border-left-color: var(--cor-azul); }
+.triagem-linha--relogio_divergente        { border-left-color: var(--cor-azul); }
+.triagem-linha--colaborador_sem_marcacao  { border-left-color: var(--cor-vermelho); }
+
+/* --- avatar ------------------------------------------------------------- */
+.triagem-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  font-size: var(--txt-meta);
+  font-weight: var(--peso-forte);
+  letter-spacing: 0.01em;
+  color: var(--cor-texto-suave-aa);
+  background: var(--cor-cinza-suave);
+  border-radius: 50%;
+}
+
+/* --- bloco central ------------------------------------------------------ */
+.triagem-corpo { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.triagem-linha-titulo {
+  display: flex;
+  align-items: baseline;
+  gap: var(--esp-2);
+  flex-wrap: wrap;
+}
+.triagem-linha-nome {
+  font-size: var(--txt-destaque);
+  font-weight: var(--peso-forte);
+  letter-spacing: -0.008em;
+  line-height: 1.3;
+  color: var(--cor-texto);
+}
+.triagem-linha-data {
+  font-size: var(--txt-meta);
+  font-variant-numeric: tabular-nums;
+  color: var(--cor-texto-suave-aa);
+}
+.triagem-linha-ajuda {
+  margin: 0;
+  font-size: var(--txt-corpo);
+  line-height: var(--lh-corpo);
+  color: var(--cor-texto-suave-aa);
+}
+
+/* Pendencia do dia: icone de informacao + nota em italico. */
+.triagem-linha-nota {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+  margin: 0;
+  font-size: var(--txt-meta);
+  font-style: italic;
+  line-height: var(--lh-meta);
+  color: var(--cor-texto-suave-aa);
+}
+.triagem-linha-nota svg {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+  color: var(--cor-texto-suave);
+}
+
+/* --- coluna de selos ---------------------------------------------------- */
+.triagem-linha-selos {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+/* --- coluna de acoes ---------------------------------------------------- */
+.triagem-acoes {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+  padding-left: var(--esp-8);
+  border-left: 1px solid var(--cor-borda);
+}
+
+/* ==========================================================================
+   TIMELINE DO CICLO
+   ========================================================================== */
+.triagem-ciclo {
+  display: flex;
+  align-items: flex-start;
+  gap: 0;
+  padding-top: var(--esp-2);
+}
+.triagem-ciclo-etapa {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  min-width: 84px;
+}
+.triagem-ciclo-marca {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--cor-primaria);
+  color: #ffffff;
+}
+.triagem-ciclo-marca svg { width: 13px; height: 13px; }
+.triagem-ciclo-etapa.faltante .triagem-ciclo-marca {
+  background: transparent;
+  border: 2px dashed var(--cor-vermelho);
+  color: transparent;
+}
+.triagem-ciclo-rotulo {
+  font-size: var(--txt-micro);
+  font-weight: var(--peso-medio);
+  line-height: 1.35;
+  text-align: center;
+  color: var(--cor-texto);
+}
+.triagem-ciclo-etapa.faltante .triagem-ciclo-rotulo { color: var(--cor-texto-suave-aa); }
+.triagem-ciclo-hora {
+  font-size: var(--txt-micro);
+  font-weight: var(--peso-forte);
+  font-variant-numeric: tabular-nums;
+  color: var(--cor-texto);
+}
+.triagem-ciclo-etapa.faltante .triagem-ciclo-hora { color: var(--cor-texto-suave); }
+
+/* --- conectores --------------------------------------------------------- */
+.triagem-ciclo-conector {
+  flex: 1 1 auto;
+  min-width: 56px;
+  height: 0;
+  margin-top: 11px;
+  border-top: 2px solid var(--cor-primaria);
+}
+.triagem-ciclo-conector.para-faltante {
+  border-top-style: dashed;
+  border-top-color: var(--cor-vermelho);
+}
+.triagem-ciclo-conector.de-registrado-para-faltante {
+  border-top-style: dashed;
+  border-top-color: var(--cor-primaria);
+}
+
+/* ==========================================================================
+   SECOES: DECIDIDOS E AJUSTES
+   ========================================================================== */
+.triagem-secao {
+  margin-top: var(--esp-8);
+  padding-top: var(--esp-6);
+  border-top: 1px solid var(--cor-borda);
+}
+.triagem-secao-cabecalho {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--esp-4);
+  flex-wrap: wrap;
+  margin-bottom: var(--esp-4);
+}
+.triagem-secao-texto { display: flex; flex-direction: column; gap: 2px; }
+.triagem-secao-titulo {
+  margin: 0;
+  font-size: var(--txt-secao);
+  font-weight: var(--peso-titulo);
+  letter-spacing: -0.02em;
+  line-height: var(--lh-titulo);
+  color: var(--cor-texto);
+}
+.triagem-secao-descricao {
+  margin: 0;
+  font-size: var(--txt-meta);
+  line-height: var(--lh-meta);
+  color: var(--cor-texto-suave-aa);
+}
+.triagem-secao-periodo {
+  font-size: var(--txt-meta);
+  font-variant-numeric: tabular-nums;
+  color: var(--cor-texto-suave-aa);
+  white-space: nowrap;
+}
+
+/* Decididos e ajustes: grid de DUAS colunas, sem selo lateral nem coluna de
+   acoes separada. Os selos entram dentro do titulo. Sem esta regra, a regra
+   base de quatro colunas deixaria duas celulas vazias a direita. */
+.triagem-linha--decidida,
+.triagem-linha--ajuste {
+  grid-template-columns: 56px minmax(0, 1fr);
+}
+.triagem-linha--decidida .triagem-linha-selos { justify-content: flex-end; }
+.triagem-linha--ajuste   .triagem-linha-selos { justify-content: flex-end; }
+
+/* Decididos: borda verde. */
+.triagem-linha--decidida { border-left-color: var(--cor-primaria); }
+
+/* Ajustes: borda azul; cancelados atenuados. */
+.triagem-linha--ajuste { border-left-color: var(--cor-azul); }
+.triagem-linha--cancelada {
+  border-left-color: var(--cor-borda-forte);
+  opacity: 0.62;
+}
+.triagem-linha--cancelada:hover { opacity: 0.78; }
+
+/* ==========================================================================
+   ESQUELETO DA TELA
+   ========================================================================== */
+.triagem-esqueleto {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--esp-4);
+  margin-bottom: var(--esp-5);
+}
+.triagem-esqueleto-card { height: 128px; }
+.triagem-esqueleto-linha {
+  height: 112px;
+  margin-bottom: var(--esp-3);
+}
+
+/* ==========================================================================
+   RESPONSIVO
+   ========================================================================== */
+@media (max-width: 1100px) {
+  .triagem-filtros { align-items: flex-start; }
+  .triagem-filtros-esquerda { flex: 1 1 100%; }
+  .triagem-chips { flex: 1 1 100%; }
+  .triagem-linha {
+    grid-template-columns: 56px minmax(0, 1fr);
+    row-gap: var(--esp-3);
+  }
+  .triagem-linha--decidida,
+  .triagem-linha--ajuste { grid-template-columns: 56px minmax(0, 1fr); }
+  .triagem-linha-selos {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+    padding-left: 72px;
+  }
+  .triagem-acoes {
+    grid-column: 1 / -1;
+    padding-left: 72px;
+    border-left: none;
+  }
+}
+
+@media (max-width: 768px) {
+  .triagem-pagina { padding: var(--esp-5) var(--esp-4); }
+  .triagem-titulo { font-size: 24px; }
+  .triagem-cabecalho-acoes { width: 100%; }
+  .triagem-cabecalho-acoes .botao { flex: 1; }
+
+  /* Uma coluna. Vale para o container com classe e para o container
+     localizado por :has(). A segunda precisa repetir aqui por questao de
+     especificidade, senao venceria a regra de tres colunas. */
+  .triagem-resumo,
+  .triagem-esqueleto,
+  .triagem-pagina > div:has(> .triagem-resumo-card),
+  .triagem-pagina > div:has(> .esqueleto.triagem-esqueleto-card) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .triagem-resumo-valor { font-size: var(--txt-secao); }
+
+  .triagem-colaborador,
+  .triagem-colaborador select { width: 100%; }
+
+  .triagem-linha,
+  .triagem-linha--decidida,
+  .triagem-linha--ajuste {
+    grid-template-columns: minmax(0, 1fr);
+    padding: var(--esp-4);
+  }
+  .triagem-avatar { display: none; }
+  .triagem-linha-selos { padding-left: 0; }
+  .triagem-acoes {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--esp-2);
+    padding-left: 0;
+    padding-top: var(--esp-3);
+    border-left: none;
+    border-top: 1px solid var(--cor-borda);
+  }
+  .triagem-acoes .botao { width: 100%; }
+
+  /* Timeline vertical. */
+  .triagem-ciclo {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+  }
+  .triagem-ciclo-etapa {
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: var(--esp-3);
+    min-width: 0;
+    padding: var(--esp-1) 0;
+  }
+  .triagem-ciclo-hora { margin-left: auto; }
+  .triagem-ciclo-conector {
+    flex: 0 0 auto;
+    width: 0;
+    min-width: 0;
+    height: 20px;
+    margin: 0 0 0 10px;
+    border-top: none;
+    border-left: 2px solid var(--cor-primaria);
+  }
+  .triagem-ciclo-conector.para-faltante,
+  .triagem-ciclo-conector.de-registrado-para-faltante {
+    border-top: none;
+    border-left-style: dashed;
+  }
+  .triagem-ciclo-conector.para-faltante { border-left-color: var(--cor-vermelho); }
+  .triagem-ciclo-conector.de-registrado-para-faltante { border-left-color: var(--cor-primaria); }
+
+  /* Barra superior: so o avatar. */
+  .topo-usuario-texto,
+  .topo-usuario-chevron { display: none; }
+  .topo-sessao-texto { display: none; }
+}

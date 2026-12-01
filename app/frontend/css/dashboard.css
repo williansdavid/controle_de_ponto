@@ -1,0 +1,253 @@
+/* ==========================================================================
+   Painel administrativo — Etapa 10
+   MUDANCA (11/11/2026): folha nova para a tela de dashboard (#/dashboard).
+   REGRA DE OURO: este arquivo NAO redefine variaveis de base.css. Ele so
+   CONSOME. A paleta, a escala tipografica e o sistema de elevacao vem de
+   base.css; a casca administrativa (cabecalho, navegacao, cartao, tabela)
+   vem de admin.css. Aqui entram apenas os blocos que so o painel usa.
+   O que este arquivo adiciona:
+   - Faixa de estado (tudo certo / pendencias abertas)
+   - Grade de indicadores numericos
+   - Quebra por tipo de pendencia, com barra proporcional
+   - Faixa do dia corrente, visualmente separada do backlog
+   ========================================================================== */
+
+/* ========================================================================
+   FAIXA DE ESTADO
+   ======================================================================== */
+.painel-faixa {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--e-3);
+  padding: var(--e-4);
+  margin-bottom: var(--e-5);
+  border-radius: var(--r-2);
+  box-shadow: inset 0 0 0 1px var(--linha-fraca);
+}
+
+.painel-faixa.ok {
+  background: var(--verde-50);
+  box-shadow: inset 0 0 0 1px var(--verde-100);
+}
+
+.painel-faixa.pendente {
+  background: var(--ambar-50);
+  box-shadow: inset 0 0 0 1px var(--ambar-200);
+}
+
+.painel-faixa-simbolo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 26px;
+  height: 26px;
+  font-size: var(--t-14);
+  font-weight: 800;
+  border-radius: var(--r-pleno);
+}
+
+.painel-faixa.ok .painel-faixa-simbolo {
+  color: var(--verde-800);
+  background: var(--verde-100);
+}
+
+.painel-faixa.pendente .painel-faixa-simbolo {
+  color: var(--ambar-700);
+  background: var(--ambar-100);
+}
+
+.painel-faixa-texto {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.painel-faixa-texto strong {
+  font-size: var(--t-14);
+  font-weight: 650;
+  letter-spacing: -0.012em;
+  color: var(--texto-forte);
+}
+
+.painel-faixa-texto span {
+  font-size: var(--t-13);
+  color: var(--texto-fraco);
+}
+
+/* ========================================================================
+   GRADE DE INDICADORES
+   ======================================================================== */
+.painel-grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: var(--e-3);
+  margin-bottom: var(--e-5);
+}
+
+.painel-indicador {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-1);
+  padding: var(--e-4);
+  background: var(--plano-superficie);
+  border-radius: var(--r-2);
+  box-shadow:
+    0 1px 2px rgba(10, 14, 19, 0.05),
+    0 0 0 1px rgba(10, 14, 19, 0.04);
+}
+
+/* Indicador principal: o backlog. Ganha peso visual e fica sempre primeiro. */
+.painel-indicador.destaque {
+  box-shadow:
+    0 2px 4px rgba(10, 14, 19, 0.06),
+    0 8px 20px -6px rgba(10, 14, 19, 0.10),
+    0 0 0 1px var(--verde-100);
+}
+
+.painel-indicador.alerta {
+  box-shadow:
+    0 2px 4px rgba(10, 14, 19, 0.06),
+    0 8px 20px -6px rgba(10, 14, 19, 0.10),
+    0 0 0 1px var(--ambar-200);
+}
+
+.painel-indicador-valor {
+  font-family: var(--fonte-mono);
+  font-size: var(--t-32);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  color: var(--texto-forte);
+}
+
+.painel-indicador.destaque .painel-indicador-valor {
+  font-size: var(--t-40);
+}
+
+.painel-indicador.alerta .painel-indicador-valor {
+  color: var(--ambar-700);
+}
+
+.painel-indicador-rotulo {
+  font-size: var(--t-11);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--texto-fraco);
+}
+
+.painel-indicador-nota {
+  margin-top: auto;
+  padding-top: var(--e-2);
+  font-size: var(--t-11);
+  color: var(--texto-tenue);
+}
+
+/* ========================================================================
+   QUEBRA POR TIPO
+   ======================================================================== */
+.painel-tipos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-3);
+}
+
+.painel-tipo {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.painel-tipo-linha {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--e-3);
+}
+
+.painel-tipo-rotulo {
+  font-size: var(--t-13);
+  font-weight: 600;
+  color: var(--texto-medio);
+}
+
+.painel-tipo-valor {
+  font-family: var(--fonte-mono);
+  font-size: var(--t-14);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--texto-forte);
+}
+
+.painel-tipo-ajuda {
+  font-size: var(--t-11);
+  line-height: 1.45;
+  color: var(--texto-tenue);
+}
+
+/* ========================================================================
+   DIA CORRENTE — faixa separada do backlog
+   ======================================================================== */
+.painel-dia {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-2);
+  padding: var(--e-3) var(--e-4);
+  background: var(--plano-sutil);
+  border-radius: var(--r-2);
+  box-shadow: inset 0 0 0 1px var(--linha-fraca);
+}
+
+.painel-dia-linha {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--e-3);
+  flex-wrap: wrap;
+}
+
+.painel-dia-data {
+  font-family: var(--fonte-mono);
+  font-size: var(--t-14);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  color: var(--texto-forte);
+}
+
+.painel-dia-nomes {
+  margin: 0;
+  font-size: var(--t-12);
+  line-height: 1.5;
+  color: var(--texto-medio);
+}
+
+.painel-dia-nota {
+  margin: 0;
+  font-size: var(--t-11);
+  font-style: italic;
+  color: var(--texto-tenue);
+}
+
+/* ========================================================================
+   RESPONSIVO
+   ======================================================================== */
+@media (max-width: 720px) {
+  .painel-grade {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .painel-indicador {
+    padding: var(--e-3);
+  }
+
+  .painel-indicador-valor,
+  .painel-indicador.destaque .painel-indicador-valor {
+    font-size: var(--t-24);
+  }
+
+  .painel-faixa {
+    padding: var(--e-3);
+  }
+}

@@ -1,0 +1,491 @@
+/* ============================================================================
+   Fechamento de periodo — folha v2, v2 (Etapa 17)
+   ESCOPO: tela #/fechamento.
+
+   REGRA DE OURO: esta folha NAO redefine variavel de base.css nem de
+   design-v2.css. Ela so CONSOME os tokens --cor-*, --txt-*, --esp-*,
+   --raio-* e --sombra-*, como manda o cabecalho de design-v2.css.
+
+   ESCALA: nasce na escala consolidada da v4 do design-v2.css (corpo 14px,
+   H1 22px, metrica 24px). A triagem mantem a escala do mockup aprovado por
+   decisao registrada; esta tela nao herda aquela excecao.
+
+   ---------------------------------------------------------------------------
+   v2 (18/11/2026) — SETAS E SELETOR DE MES
+
+   O DIAGNOSTICO: as setas apareciam com o verde solido de `button, .botao`
+   do base.css e o campo de mes mostrava o input nativo com o icone de
+   calendario a direita. Isso significa que ESTA FOLHA NAO ESTAVA SENDO
+   CARREGADA — o markup era o da tela, o estilo era o do navegador mais o do
+   base.css.
+
+   SE O SINTOMA VOLTAR, VERIFIQUE NESTA ORDEM:
+     1. o arquivo esta em /css/ e nao em /js/telas/? O caminho da tag <link>
+        e /css/fechamento-v2.css;
+     2. a tag <link> existe no index.html DEPOIS de design-v2.css;
+     3. o servidor foi reiniciado (Regra 8 — cache de processo);
+     4. Invoke-WebRequest http://127.0.0.1:3000/css/fechamento-v2.css devolve
+        200.
+
+   DEFESA ACRESCENTADA NA v2, para o caso de a folha carregar depois de
+   outras que estilizem button:
+     - seletor com especificidade de dois niveis (.fechamento-pagina .fechamento-seta)
+       vence `button` e `.botao` sem precisar de !important;
+     - appearance: none e line-height: 0 neutralizam o padding e a altura de
+       linha herdados;
+     - tamanho do svg fixado em 18x18 com flex-shrink 0: sem isso o icone
+       podia ser esticado pelo flex do botao, e era uma das causas plausiveis
+       de "seta desproporcional".
+
+   O ICONE NAO E MAIS O `svg` DO base.css: as setas usam C.icone, que devolve
+   um svg 24x24 de traco. A regra `.fechamento-seta svg` garante que ele
+   respeite a caixa de 38px.
+   ========================================================================= */
+
+.fechamento-pagina {
+  max-width: var(--largura-conteudo);
+  padding: var(--esp-8) var(--esp-8) var(--esp-12);
+}
+
+/* ------------------------------------------------------------- CABECALHO */
+
+.fechamento-cabecalho {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--esp-4);
+  flex-wrap: wrap;
+  margin-bottom: var(--esp-5);
+  padding-bottom: var(--esp-4);
+  border-bottom: 1px solid var(--cor-borda);
+}
+
+.fechamento-cabecalho-texto {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-1);
+  min-width: 0;
+}
+
+.fechamento-sobrelinha {
+  font-size: var(--txt-micro);
+  font-weight: var(--peso-titulo);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--cor-primaria);
+}
+
+.fechamento-titulo {
+  font-size: var(--txt-titulo);
+  font-weight: var(--peso-titulo);
+  letter-spacing: -0.024em;
+  line-height: var(--lh-titulo);
+  margin: 0;
+  color: var(--cor-texto);
+}
+
+.fechamento-descricao {
+  font-size: var(--txt-meta);
+  color: var(--cor-texto-suave-aa);
+  margin: 0;
+  max-width: 62ch;
+}
+
+.fechamento-cabecalho-acoes {
+  display: flex;
+  gap: var(--esp-2);
+  flex-wrap: wrap;
+}
+
+/* --------------------------------------------------------------- FILTRO */
+
+.fechamento-filtros {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+  margin-bottom: var(--esp-5);
+  flex-wrap: wrap;
+}
+
+/* As duas setas. Especificidade de dois niveis de proposito: vence
+   `button, .botao` do base.css sem !important. */
+.fechamento-pagina .fechamento-seta {
+  -webkit-appearance: none;
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: var(--alt-controle);
+  height: var(--alt-controle);
+  min-width: var(--alt-controle);
+  min-height: var(--alt-controle);
+  padding: 0;
+  margin: 0;
+  line-height: 0;
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-sm);
+  background: var(--cor-superficie);
+  color: var(--cor-texto-suave-aa);
+  box-shadow: none;
+  cursor: pointer;
+  transition: background var(--trans-rapida), color var(--trans-rapida), border-color var(--trans-rapida);
+}
+
+.fechamento-pagina .fechamento-seta:hover:not(:disabled) {
+  background: var(--cor-cinza-suave);
+  color: var(--cor-texto);
+  border-color: var(--cor-borda-forte);
+}
+
+.fechamento-pagina .fechamento-seta:active:not(:disabled) {
+  background: var(--cor-cinza-suave);
+  transform: translateY(1px);
+}
+
+.fechamento-pagina .fechamento-seta:focus-visible {
+  outline: 3px solid rgba(21, 115, 71, 0.2);
+  outline-offset: 1px;
+}
+
+/* O icone tem tamanho proprio. Sem esta regra o svg pode ser esticado pelo
+   flex do botao e a seta parece desproporcional. */
+.fechamento-pagina .fechamento-seta svg {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+  display: block;
+}
+
+.fechamento-pagina .fechamento-seta:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* --------------------------------------------- SELETOR DE MES ESTILIZADO */
+
+.fechamento-mes {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-2);
+  flex: 0 0 auto;
+  height: var(--alt-controle);
+  padding: 0 var(--esp-4);
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-sm);
+  background: var(--cor-superficie);
+  color: var(--cor-texto);
+  font-size: var(--txt-corpo);
+  font-weight: var(--peso-forte);
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+}
+
+.fechamento-mes > svg {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+  color: var(--cor-texto-suave-aa);
+}
+
+.fechamento-mes:hover {
+  background: var(--cor-cinza-suave);
+}
+
+/* O input nativo fica sobreposto e transparente: abre o seletor do sistema
+   sem perder o desenho. Ocupa a caixa inteira para o clique funcionar.
+   Se este arquivo nao carregar, o input volta a aparecer com o icone de
+   calendario do navegador — e essa e a assinatura visual de folha ausente. */
+.fechamento-mes input[type="month"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  font-size: 0;
+  cursor: pointer;
+}
+
+.fechamento-mes:focus-within {
+  outline: 3px solid rgba(21, 115, 71, 0.2);
+  outline-offset: 1px;
+}
+
+.fechamento-carregando {
+  font-size: var(--txt-micro);
+  font-weight: var(--peso-medio);
+  color: var(--cor-texto-suave);
+}
+
+/* -------------------------------------------------------- CARDS DE ESTADO */
+
+.fechamento-resumo {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--esp-4);
+  margin-bottom: var(--esp-5);
+}
+
+.fechamento-card {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  gap: var(--esp-3);
+  align-items: start;
+  padding: var(--esp-4) var(--esp-5);
+  background: var(--cor-superficie);
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-md);
+  box-shadow: var(--sombra-card);
+}
+
+.fechamento-card-icone {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--raio-sm);
+  background: var(--cor-cinza-suave);
+  color: var(--cor-texto-suave-aa);
+  flex: 0 0 auto;
+}
+
+.fechamento-card-icone svg {
+  width: 22px;
+  height: 22px;
+  flex: 0 0 auto;
+}
+
+.fechamento-card-icone.verde {
+  background: var(--cor-primaria-suave);
+  color: var(--cor-primaria);
+}
+
+.fechamento-card-icone.vermelho {
+  background: var(--cor-vermelho-suave);
+  color: var(--cor-vermelho);
+}
+
+.fechamento-card-icone.ambar {
+  background: var(--cor-ambar-suave);
+  color: var(--cor-ambar-texto);
+}
+
+.fechamento-card-icone.azul {
+  background: var(--cor-azul-suave);
+  color: var(--cor-azul);
+}
+
+.fechamento-card-corpo {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.fechamento-card-rotulo {
+  font-size: var(--txt-meta);
+  font-weight: var(--peso-medio);
+  color: var(--cor-texto-suave-aa);
+}
+
+.fechamento-card-valor {
+  font-family: var(--fonte-mono);
+  font-size: var(--txt-metrica);
+  font-weight: var(--peso-titulo);
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  color: var(--cor-texto);
+  line-height: 1.15;
+}
+
+/* Texto no lugar de numero: corpo de metrica ficaria grotesco em "Periodo
+   aberto". Mesmo criterio que triagem-resumo-valor.texto usa. */
+.fechamento-card-valor--texto {
+  font-family: var(--fonte);
+  font-size: var(--txt-secao);
+  letter-spacing: -0.01em;
+}
+
+.fechamento-card-legenda {
+  font-size: var(--txt-micro);
+  color: var(--cor-texto-suave);
+  line-height: var(--lh-micro);
+}
+
+/* --------------------------------------------------------------- CARTAO */
+
+.fechamento-cartao {
+  padding: var(--esp-5) var(--esp-6);
+  background: var(--cor-superficie);
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-md);
+  box-shadow: var(--sombra-card);
+  margin-bottom: var(--esp-5);
+}
+
+.fechamento-cartao-titulo {
+  font-size: var(--txt-secao);
+  font-weight: var(--peso-titulo);
+  letter-spacing: -0.02em;
+  color: var(--cor-texto);
+  margin: 0 0 var(--esp-3);
+}
+
+.fechamento-cartao-texto {
+  font-size: var(--txt-meta);
+  color: var(--cor-texto-suave-aa);
+  line-height: var(--lh-corpo);
+  margin: 0 0 var(--esp-3);
+}
+
+.fechamento-cartao-acoes {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+  flex-wrap: wrap;
+  margin-top: var(--esp-4);
+  padding-top: var(--esp-4);
+  border-top: 1px solid var(--cor-borda);
+}
+
+.fechamento-hash {
+  font-family: var(--fonte-mono);
+  font-size: var(--txt-micro);
+  color: var(--cor-texto-suave);
+  word-break: break-all;
+  background: var(--cor-cinza-suave);
+  border-radius: var(--raio-sm);
+  padding: 6px var(--esp-3);
+  margin: 0 0 var(--esp-4);
+}
+
+/* ------------------------------------------------------- TABELA SNAPSHOT */
+
+.fechamento-tabela-area {
+  overflow-x: auto;
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-sm);
+  margin-bottom: var(--esp-4);
+}
+
+.fechamento-tabela {
+  width: 100%;
+  min-width: 760px;
+  border-collapse: collapse;
+  font-size: var(--txt-meta);
+}
+
+.fechamento-tabela thead th {
+  position: sticky;
+  top: 0;
+  padding: 8px var(--esp-3);
+  background: var(--cor-cinza-suave);
+  font-size: var(--txt-micro);
+  font-weight: var(--peso-titulo);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--cor-texto-suave-aa);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.fechamento-tabela tbody td {
+  padding: 7px var(--esp-3);
+  border-top: 1px solid var(--cor-borda);
+  color: var(--cor-texto);
+  white-space: nowrap;
+}
+
+.fechamento-tabela tbody tr:hover td {
+  background: var(--cor-cinza-suave);
+}
+
+.fechamento-tabela .numero {
+  text-align: right;
+  font-family: var(--fonte-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.fechamento-saldo--negativo {
+  color: var(--cor-vermelho);
+  font-weight: var(--peso-forte);
+}
+
+.fechamento-saldo--positivo {
+  color: var(--cor-primaria);
+  font-weight: var(--peso-forte);
+}
+
+/* ---------------------------------------- LISTA DE PENDENCIA DO 409 */
+
+.fechamento-lista-pendencias {
+  margin: var(--esp-3) 0;
+  padding-left: var(--esp-5);
+  font-size: var(--txt-meta);
+  color: var(--cor-texto-suave-aa);
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.fechamento-lista-pendencias li {
+  margin-bottom: 3px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ------------------------------------------------------------ RESPONSIVO */
+
+@media (max-width: 1100px) {
+  .fechamento-resumo {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 768px) {
+  .fechamento-pagina {
+    padding: var(--esp-5) var(--esp-4);
+  }
+
+  .fechamento-titulo {
+    font-size: var(--txt-secao);
+  }
+
+  .fechamento-cabecalho-acoes {
+    width: 100%;
+  }
+
+  .fechamento-cabecalho-acoes .botao {
+    flex: 1;
+  }
+
+  .fechamento-resumo {
+    grid-template-columns: 1fr;
+  }
+
+  .fechamento-card-valor {
+    font-size: var(--txt-secao);
+  }
+
+  .fechamento-cartao {
+    padding: var(--esp-4);
+  }
+
+  .fechamento-cartao-acoes {
+    flex-direction: column-reverse;
+  }
+
+  .fechamento-cartao-acoes .botao {
+    width: 100%;
+    justify-content: center;
+  }
+
+  /* A tabela rola na horizontal em vez de comprimir dez colunas. */
+  .fechamento-tabela {
+    min-width: 720px;
+  }
+}

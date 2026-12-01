@@ -1,0 +1,459 @@
+/* ============================================================================
+   Ciencia do espelho — folha v2, v1 (Etapa 17)
+   ESCOPO: tela #/ciencia.
+
+   REGRA DE OURO: esta folha NAO redefine variavel de base.css nem de
+   design-v2.css. Ela so CONSOME os tokens --cor-*, --txt-*, --esp-*,
+   --raio-* e --sombra-*.
+
+   ESCALA: consolidada da v4 do design-v2.css — corpo 14px, H1 22px,
+   metrica 24px. Mesma escala do fechamento e dos relatorios.
+   ========================================================================= */
+
+.ciencia-pagina {
+  max-width: var(--largura-conteudo);
+  padding: var(--esp-8) var(--esp-8) var(--esp-12);
+}
+
+/* ------------------------------------------------------------- CABECALHO */
+
+.ciencia-cabecalho {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--esp-4);
+  flex-wrap: wrap;
+  margin-bottom: var(--esp-5);
+  padding-bottom: var(--esp-4);
+  border-bottom: 1px solid var(--cor-borda);
+}
+
+.ciencia-cabecalho-texto {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-1);
+  min-width: 0;
+}
+
+.ciencia-sobrelinha {
+  font-size: var(--txt-micro);
+  font-weight: var(--peso-titulo);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--cor-primaria);
+}
+
+.ciencia-titulo {
+  font-size: var(--txt-titulo);
+  font-weight: var(--peso-titulo);
+  letter-spacing: -0.024em;
+  line-height: var(--lh-titulo);
+  margin: 0;
+  color: var(--cor-texto);
+}
+
+.ciencia-descricao {
+  font-size: var(--txt-meta);
+  color: var(--cor-texto-suave-aa);
+  margin: 0;
+  max-width: 62ch;
+  font-variant-numeric: tabular-nums;
+}
+
+.ciencia-cabecalho-acoes {
+  display: flex;
+  gap: var(--esp-2);
+  flex-wrap: wrap;
+}
+
+/* --------------------------------------------------------- FAIXA DE ESTADO */
+
+.ciencia-faixa {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--esp-3);
+  padding: var(--esp-4);
+  border-radius: var(--raio-md);
+  border: 1px solid var(--cor-borda);
+  margin-bottom: var(--esp-4);
+}
+
+.ciencia-faixa--ok {
+  background: var(--cor-primaria-suave);
+  border-color: var(--cor-primaria);
+}
+
+.ciencia-faixa--alerta {
+  background: var(--cor-ambar-suave);
+  border-color: var(--cor-ambar);
+}
+
+.ciencia-faixa-icone {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--raio-pill);
+  background: var(--cor-superficie);
+  color: var(--cor-texto-suave-aa);
+}
+
+.ciencia-faixa--ok .ciencia-faixa-icone {
+  color: var(--cor-primaria);
+}
+
+.ciencia-faixa--alerta .ciencia-faixa-icone {
+  color: var(--cor-ambar-texto);
+}
+
+.ciencia-faixa-texto {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ciencia-faixa-texto strong {
+  font-size: var(--txt-destaque);
+  font-weight: var(--peso-forte);
+  color: var(--cor-texto);
+}
+
+.ciencia-faixa-texto span {
+  font-size: var(--txt-meta);
+  color: var(--cor-texto-suave-aa);
+  line-height: var(--lh-corpo);
+}
+
+/* -------------------------------------------------------- CARDS DE RESUMO */
+
+.ciencia-resumo {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--esp-4);
+  margin-bottom: var(--esp-5);
+}
+
+.ciencia-card {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  gap: var(--esp-3);
+  align-items: start;
+  padding: var(--esp-4) var(--esp-5);
+  background: var(--cor-superficie);
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-md);
+  box-shadow: var(--sombra-card);
+}
+
+.ciencia-card-icone {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--raio-sm);
+  background: var(--cor-cinza-suave);
+  color: var(--cor-texto-suave-aa);
+}
+
+.ciencia-card-icone svg {
+  width: 22px;
+  height: 22px;
+  flex: 0 0 auto;
+}
+
+.ciencia-card-icone.verde {
+  background: var(--cor-primaria-suave);
+  color: var(--cor-primaria);
+}
+
+.ciencia-card-icone.vermelho {
+  background: var(--cor-vermelho-suave);
+  color: var(--cor-vermelho);
+}
+
+.ciencia-card-icone.ambar {
+  background: var(--cor-ambar-suave);
+  color: var(--cor-ambar-texto);
+}
+
+.ciencia-card-icone.azul {
+  background: var(--cor-azul-suave);
+  color: var(--cor-azul);
+}
+
+.ciencia-card-corpo {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ciencia-card-rotulo {
+  font-size: var(--txt-meta);
+  font-weight: var(--peso-medio);
+  color: var(--cor-texto-suave-aa);
+}
+
+.ciencia-card-valor {
+  font-family: var(--fonte-mono);
+  font-size: var(--txt-metrica);
+  font-weight: var(--peso-titulo);
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  color: var(--cor-texto);
+  line-height: 1.15;
+}
+
+.ciencia-card-legenda {
+  font-size: var(--txt-micro);
+  color: var(--cor-texto-suave);
+  line-height: var(--lh-micro);
+}
+
+/* --------------------------------------------------------------- FILTROS */
+
+.ciencia-filtros {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+  flex-wrap: wrap;
+  margin-bottom: var(--esp-4);
+}
+
+.ciencia-filtro-situacao {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-2);
+  height: var(--alt-controle);
+  padding: 0 var(--esp-3);
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-sm);
+  background: var(--cor-superficie);
+  color: var(--cor-texto-suave-aa);
+}
+
+.ciencia-filtro-situacao svg {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+}
+
+.ciencia-filtro-situacao select {
+  height: 100%;
+  min-width: 200px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: var(--txt-corpo);
+  font-weight: var(--peso-forte);
+  color: var(--cor-texto);
+  cursor: pointer;
+}
+
+.ciencia-filtro-situacao select:focus {
+  outline: none;
+}
+
+.ciencia-filtro-situacao:focus-within {
+  outline: 3px solid rgba(21, 115, 71, 0.2);
+  outline-offset: 1px;
+}
+
+.ciencia-filtros .botao {
+  margin-left: auto;
+}
+
+/* --------------------------------------------------------------- CARTAO */
+
+.ciencia-cartao {
+  padding: var(--esp-5) var(--esp-6);
+  background: var(--cor-superficie);
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-md);
+  box-shadow: var(--sombra-card);
+}
+
+.ciencia-cartao-titulo {
+  font-size: var(--txt-secao);
+  font-weight: var(--peso-titulo);
+  letter-spacing: -0.02em;
+  color: var(--cor-texto);
+  margin: 0 0 var(--esp-2);
+}
+
+.ciencia-cartao-texto {
+  font-size: var(--txt-meta);
+  color: var(--cor-texto-suave-aa);
+  margin: 0 0 var(--esp-4);
+  max-width: 68ch;
+}
+
+/* ------------------------------------------------------- TABELA DE VIAS */
+
+.ciencia-tabela-area {
+  overflow-x: auto;
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-sm);
+}
+
+.ciencia-tabela {
+  width: 100%;
+  min-width: 900px;
+  border-collapse: collapse;
+  font-size: var(--txt-meta);
+}
+
+.ciencia-tabela thead th {
+  position: sticky;
+  top: 0;
+  padding: 8px var(--esp-3);
+  background: var(--cor-cinza-suave);
+  font-size: var(--txt-micro);
+  font-weight: var(--peso-titulo);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--cor-texto-suave-aa);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.ciencia-tabela tbody td {
+  padding: 8px var(--esp-3);
+  border-top: 1px solid var(--cor-borda);
+  color: var(--cor-texto);
+  vertical-align: middle;
+}
+
+.ciencia-tabela tbody tr:hover td {
+  background: var(--cor-cinza-suave);
+}
+
+.ciencia-tabela .numero {
+  text-align: right;
+}
+
+/* --------------------------------------------------- CELULA COLABORADOR */
+
+.ciencia-ident {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+  min-width: 0;
+}
+
+.ciencia-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--raio-pill);
+  background: var(--cor-primaria-suave);
+  color: var(--cor-primaria);
+  font-size: var(--txt-micro);
+  font-weight: var(--peso-titulo);
+  letter-spacing: 0.02em;
+}
+
+.ciencia-nome {
+  font-size: var(--txt-corpo);
+  font-weight: var(--peso-forte);
+  color: var(--cor-texto);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ciencia-matricula {
+  font-family: var(--fonte-mono);
+  font-size: var(--txt-micro);
+  color: var(--cor-texto-suave-aa);
+  white-space: nowrap;
+}
+
+.ciencia-quando {
+  font-size: var(--txt-meta);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--cor-texto);
+}
+
+.ciencia-por {
+  font-size: var(--txt-meta);
+  color: var(--cor-texto-suave-aa);
+  white-space: nowrap;
+}
+
+.ciencia-observacao {
+  max-width: 240px;
+  font-size: var(--txt-meta);
+  color: var(--cor-texto-suave-aa);
+}
+
+.ciencia-vazio {
+  color: var(--cor-texto-suave);
+}
+
+/* ------------------------------------------------------------ RESPONSIVO */
+
+@media (max-width: 1100px) {
+  .ciencia-resumo {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 768px) {
+  .ciencia-pagina {
+    padding: var(--esp-5) var(--esp-4);
+  }
+
+  .ciencia-titulo {
+    font-size: var(--txt-secao);
+  }
+
+  .ciencia-cabecalho-acoes {
+    width: 100%;
+  }
+
+  .ciencia-cabecalho-acoes .botao {
+    flex: 1;
+    justify-content: center;
+  }
+
+  .ciencia-resumo {
+    grid-template-columns: 1fr;
+  }
+
+  .ciencia-card-valor {
+    font-size: var(--txt-secao);
+  }
+
+  .ciencia-cartao {
+    padding: var(--esp-4);
+  }
+
+  .ciencia-filtro-situacao {
+    width: 100%;
+  }
+
+  .ciencia-filtro-situacao select {
+    width: 100%;
+  }
+
+  .ciencia-filtros .botao {
+    margin-left: 0;
+    width: 100%;
+    justify-content: center;
+  }
+
+  /* A tabela rola na horizontal em vez de comprimir sete colunas. */
+  .ciencia-tabela {
+    min-width: 860px;
+  }
+}

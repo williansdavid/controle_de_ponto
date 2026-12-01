@@ -1,0 +1,72 @@
+/* ==========================================================================
+   Marca, folha v2, v1
+   --------------------------------------------------------------------------
+   ESCOPO: o tile do logo na barra superior (.topo-logo), presente em todas as
+   telas.
+
+   POR QUE UM ARQUIVO PROPRIO
+     O logo e ativo de marca, nao componente de tela. Ele muda por decisao de
+     identidade visual, nao por mudanca de layout, e essa decisao pode chegar
+     antes ou depois das telas. Isolar aqui evita reescrever design-v2.css
+     inteiro cada vez que a marca trocar.
+
+   O QUE ESTA FOLHA MUDA
+
+   1. FUNDO. design-v2.css pinta .topo-logo de verde e desenha um ponteiro de
+      relogio com ::before e ::after. Com a imagem por cima, o ponteiro
+      apareceria atras do PNG e o verde vazaria nas bordas. Ambos sao
+      desligados aqui.
+
+   2. TAMANHO. 36px, e nao 28px. O logo tem duas linhas de texto e um arco
+      fino; abaixo de 36px o wordmark deixa de ser legivel.
+
+   3. FUNDO DO TILE. O PNG tem fundo preto opaco, sem transparencia, e o arco
+      tem degrade que nao sobrevive a recorte. Em vez de tentar remover o
+      fundo, o tile assume o preto como parte da marca: borda arredondada de
+      8px e um anel de 1px para separar do topo branco. E o tratamento que
+      marcas douradas sobre preto costumam receber em interface clara.
+
+   4. FALLBACK. Se a imagem nao carregar, o tile continua com fundo escuro em
+      vez de virar um retangulo branco vazio. O texto alternativo do <img>
+      aparece caso o arquivo falte.
+
+   COR. O dourado #D4AF37 fica restrito ao interior do logo. Nenhum outro
+   elemento da interface usa dourado. A cor de sistema continua sendo
+   --cor-primaria (verde). Marca carrega a cor dela, a UI carrega a dela.
+   ========================================================================== */
+
+.topo-logo {
+  position: static;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  overflow: hidden;
+  border-radius: var(--raio-sm);
+  background: #0a0a0a;
+  box-shadow:
+    0 0 0 1px rgba(15, 23, 42, 0.10),
+    0 1px 2px rgba(15, 23, 42, 0.08);
+}
+
+/* Desliga o ponteiro de relogio desenhado em CSS por design-v2.css. */
+.topo-logo::before,
+.topo-logo::after {
+  content: none;
+}
+
+.topo-logo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  /* O arquivo e 1:1 e o tile e 1:1, entao cover nao recorta nada.
+     Se voce trocar por um logo de outra proporcao, use contain. */
+}
+
+/* Em tela estreita o topbar reduz, e o tile acompanha. */
+@media (max-width: 768px) {
+  .topo-logo {
+    width: 32px;
+    height: 32px;
+  }
+}

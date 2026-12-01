@@ -1,0 +1,92 @@
+# ============================================================================
+# .gitignore — Controle de Ponto
+#
+# O QUE NUNCA ENTRA NO REPOSITORIO
+#
+#   1. dados/  — o banco SQLite. Contem nome, matricula, usuario, senha_hash
+#      e o historico de ponto de pessoas reais. Publicar isso e vazamento de
+#      dado pessoal, nao erro de configuracao.
+#
+#   2. .segredo-teste — a chave da rota POST /api/ponto/_teste/relogio, que
+#      injeta deriva de relogio no servidor. Quem tem essa chave desliga o
+#      bloqueio de marcacao com relogio divergente.
+#
+#   3. PDFs emitidos em dados/relatorios/ — gerados em execucao e verificados
+#      por hash. Versionar um deles cria um segundo local de verdade para um
+#      arquivo que o sistema valida contra o banco.
+#
+#   4. Logs de execucao — subir-git.log, rodada-*.log.
+#
+# O QUE ENTRA
+#
+#   app/, backend/, banco/ (schema e seed), scripts, os .bat do instalador,
+#   os .docx do roadmap e dos manuais, o proprio .gitignore e o README.
+#
+# ATENCAO: .gitignore NAO remove o que ja foi versionado. Se dados/ estiver
+# em algum commit, o comando avulso e:
+#
+#   git rm -r --cached dados
+#   git commit -m "Remove banco do versionamento"
+#
+# Os arquivos continuam no disco. So saem do indice do Git.
+# ============================================================================
+
+# ---- Banco de dados e dados de execucao ------------------------------------
+dados/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+
+# ---- Segredos ---------------------------------------------------------------
+.segredo-teste
+.env
+.env.*
+*.key
+*.pem
+*.pfx
+*.p12
+
+# ---- Espelhos em PDF gerados -----------------------------------------------
+dados/relatorios/
+app/dados/
+relatorios/
+
+# ---- Runtime e dependencias -------------------------------------------------
+node_modules/
+runtime/
+dist/
+build/
+
+# ---- Logs -------------------------------------------------------------------
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# ---- Backup, temporarios e travas de arquivo -------------------------------
+*.bak
+*.tmp
+*.temp
+~$*
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ---- Editores ---------------------------------------------------------------
+.vscode/
+.idea/
+*.sublime-workspace
+*.sublime-project
+project.xcworkspace/
+xcuserdata/
+
+# ---- Instalador: arquivos gerados na maquina de destino --------------------
+INSTALAR.log
+STATUS.log
+DESINSTALAR.log

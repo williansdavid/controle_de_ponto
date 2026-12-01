@@ -1,0 +1,678 @@
+/* ==========================================================================
+   Sistema visual v2 — tokens e camada de componentes — v4
+   --------------------------------------------------------------------------
+   MUDANCA DA v4 (17/11/2026) — CONSOLIDACAO DE ESCALA
+
+   PROBLEMA: base.css desenha na escala de software de trabalho (14px corpo,
+   24px H1, 60px topo) e esta folha desenhava na escala de landing page
+   (15px corpo, 32px H1, 38px metrica, 64px topo, 44px controle). Como esta
+   folha carrega DEPOIS, ela vencia, e o sistema inteiro aparecia inflado:
+   card de 20 linhas de altura, avatar de 44, numero maior que o titulo.
+
+   CORRECAO: uma escala unica, de densidade, com piso em 12px.
+     - H1 32 -> 22. Razao H1/corpo sai de 2,13x para 1,57x.
+     - Metrica 38 -> 24. Deixa de competir com o H1.
+     - Secao 22 -> 17, destaque 17 -> 15.
+     - Piso 13 -> 12: nada abaixo de 12px, e 12px so em contagem de chip.
+     - Controle 44 -> 38. 44px e alvo de toque mobile, nao densidade desktop.
+     - Topo 64 -> 56.
+     - Raios 8/12/16 -> 6/10/14. Raio menor le como ferramenta, nao como site.
+
+   COMO ESTE ARQUIVO SE RELACIONA COM O base.css
+     Tokens daqui: --cor-*, --raio-*, --esp-*, --txt-*, --alt-*.
+     base.css:     --plano-*, --verde-*, --e-*, --t-*.
+     Os dois coexistem de proposito: as telas que ainda nao migraram
+     continuam funcionando, e a migracao acontece tela a tela.
+     A escala --esp-* NAO mudou: 4/8/12/16/20/24/32/40/48 continua correta.
+     O que estava errado era o USO (padding de 24px em card de lista).
+
+   ORDEM DE CARGA (obrigatoria)
+     base.css -> admin.css -> dashboard.css -> design-v2.css -> triagem-v2.css
+
+   ROLLBACK
+     Remover as duas tags <link> novas do index.html devolve o visual anterior.
+   ========================================================================== */
+
+:root {
+  /* --- cor ---------------------------------------------------------------- */
+  --cor-fundo: #f6f8fa;
+  --cor-superficie: #ffffff;
+  --cor-borda: #e6e9ee;
+  --cor-borda-forte: #d3d9e2;
+  --cor-texto: #0f172a;
+  --cor-texto-suave: #64748b;
+  --cor-texto-suave-aa: #5b6b7f;   /* texto secundario com contraste AA */
+  --cor-primaria: #157347;
+  --cor-primaria-escura: #0f5c38;
+  --cor-primaria-suave: #e8f5ee;
+  --cor-azul: #2563eb;
+  --cor-azul-suave: #eef3ff;
+  --cor-ambar: #f59e0b;
+  --cor-ambar-suave: #fff6e5;
+  --cor-ambar-texto: #b45309;      /* ambar legivel como texto */
+  --cor-vermelho: #dc2626;
+  --cor-vermelho-suave: #fdecec;
+  --cor-cinza-suave: #f1f3f6;
+  --cor-sombra: 15, 23, 42;
+
+  /* --- raio --------------------------------------------------------------- */
+  --raio-sm: 6px;
+  --raio-md: 10px;
+  --raio-lg: 14px;
+  --raio-pill: 999px;
+
+  /* --- sombra ------------------------------------------------------------- */
+  --sombra-card: 0 1px 2px rgba(var(--cor-sombra), 0.04),
+                 0 1px 3px rgba(var(--cor-sombra), 0.06);
+  --sombra-card-hover: 0 2px 4px rgba(var(--cor-sombra), 0.06),
+                       0 8px 20px -6px rgba(var(--cor-sombra), 0.10);
+  --sombra-overlay: 0 4px 8px rgba(var(--cor-sombra), 0.08),
+                    0 20px 44px -12px rgba(var(--cor-sombra), 0.20);
+
+  /* --- espaco ------------------------------------------------------------- */
+  --esp-1: 4px;
+  --esp-2: 8px;
+  --esp-3: 12px;
+  --esp-4: 16px;
+  --esp-5: 20px;
+  --esp-6: 24px;
+  --esp-8: 32px;
+  --esp-10: 40px;
+  --esp-12: 48px;
+
+  /* ------------------------------------------------------------------------
+     ESCALA TIPOGRAFICA — v4
+     Sete niveis. Piso em 12px. Cada nivel sobe ao menos 1px E muda de peso
+     ou de cor. Tamanho sozinho nao cria hierarquia quando o degrau e 1px.
+     Nao acrescente nivel novo sem remover outro.
+     ------------------------------------------------------------------------ */
+  --txt-micro: 12px;        /* contagem de chip, overline, rotulo de etapa */
+  --txt-meta: 13px;         /* data, hora, legenda, chip, descricao de secao */
+  --txt-corpo: 14px;        /* ajuda, rotulo, botao, campo, nav */
+  --txt-corpo-forte: 15px;  /* descricao da pagina */
+  --txt-destaque: 15px;     /* nome do colaborador, titulo do estado vazio */
+  --txt-secao: 17px;        /* titulo de secao */
+  --txt-titulo: 22px;       /* H1 da pagina */
+  --txt-metrica: 24px;      /* numero dos cards de resumo */
+
+  /* Alturas de linha. Corpo respira mais que micro, o titulo fecha curto. */
+  --lh-micro: 1.4;
+  --lh-meta: 1.5;
+  --lh-corpo: 1.55;
+  --lh-titulo: 1.18;
+
+  /* Peso. 600 e o teto pratico: 700 em 12px engorda e borra. */
+  --peso-normal: 400;
+  --peso-medio: 500;
+  --peso-forte: 600;
+  --peso-titulo: 700;
+
+  /* --- dimensoes ---------------------------------------------------------- */
+  --alt-topo: 56px;
+  --alt-controle: 38px;
+  --largura-conteudo: 1440px;
+
+  /* --- tipografia --------------------------------------------------------- */
+  --fonte: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --fonte-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+
+  /* --- transicao ---------------------------------------------------------- */
+  --trans-rapida: 150ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* ==========================================================================
+   BASE DA PAGINA
+   ========================================================================== */
+body {
+  background: var(--cor-fundo);
+  background-image: none;
+  font-family: var(--fonte);
+  font-size: var(--txt-corpo);
+  line-height: var(--lh-corpo);
+  color: var(--cor-texto);
+}
+
+/* ==========================================================================
+   BARRA SUPERIOR GLOBAL
+   A casca e o CSS. O conteudo de #topo-direita (sessao, avatar, sair) e
+   montado pelo JS fora desta folha.
+   ========================================================================== */
+.topo {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: var(--alt-topo);
+  padding: 0 var(--esp-5);
+  background: var(--cor-superficie);
+  color: var(--cor-texto);
+  border-bottom: 1px solid var(--cor-borda);
+  box-shadow: none;
+}
+.topo::after { content: none; }
+
+.topo-marca {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+}
+.topo-logo {
+  position: static;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--raio-sm);
+  background: var(--cor-primaria);
+  color: #ffffff;
+  box-shadow: none;
+}
+.topo-logo::before,
+.topo-logo::after { content: none; }
+.topo-logo svg { width: 16px; height: 16px; }
+.topo-nome {
+  font-weight: var(--peso-forte);
+  font-size: var(--txt-corpo-forte);
+  letter-spacing: -0.008em;
+  color: var(--cor-primaria);
+}
+.topo-direita {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-3);
+  font-size: var(--txt-meta);
+  color: var(--cor-texto-suave);
+}
+
+/* Divisor vertical entre a pilula de sessao e o bloco de usuario. */
+.topo-divisor {
+  width: 1px;
+  height: 20px;
+  background: var(--cor-borda);
+}
+
+/* --- pilula de sessao ---------------------------------------------------- */
+.topo-sessao {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  font-size: var(--txt-meta);
+  font-weight: var(--peso-forte);
+  font-variant-numeric: tabular-nums;
+  color: var(--cor-texto-suave-aa);
+  background: var(--cor-cinza-suave);
+  border-radius: var(--raio-pill);
+}
+.topo-sessao-ponto {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--cor-primaria);
+  box-shadow: 0 0 0 2px var(--cor-primaria-suave);
+}
+.topo-sessao.alerta { color: var(--cor-ambar-texto); background: var(--cor-ambar-suave); }
+.topo-sessao.alerta .topo-sessao-ponto {
+  background: var(--cor-ambar);
+  box-shadow: 0 0 0 2px var(--cor-ambar-suave);
+}
+
+/* --- bloco de usuario ---------------------------------------------------- */
+.topo-usuario {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-2);
+  color: var(--cor-texto);
+}
+.topo-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  flex: 0 0 auto;
+  font-size: var(--txt-micro);
+  font-weight: var(--peso-forte);
+  letter-spacing: 0.02em;
+  color: var(--cor-primaria);
+  background: var(--cor-primaria-suave);
+  border-radius: 50%;
+}
+.topo-usuario-texto {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  line-height: 1.25;
+}
+.topo-usuario-nome {
+  font-size: var(--txt-meta);
+  font-weight: var(--peso-forte);
+  color: var(--cor-texto);
+}
+.topo-usuario-cargo {
+  font-size: var(--txt-micro);
+  color: var(--cor-texto-suave-aa);
+}
+.topo-usuario-chevron { color: var(--cor-texto-suave); }
+.topo-usuario-chevron svg { width: 14px; height: 14px; }
+
+/* ==========================================================================
+   NAVEGACAO ADMINISTRATIVA
+   .admin-nav e .admin-nav-item sao renderizados por Componentes.navAdmin()
+   e aparecem nas CINCO telas administrativas.
+   ========================================================================== */
+.admin-nav {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-bottom: var(--esp-4);
+  padding: 4px;
+  background: var(--cor-superficie);
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-md);
+  box-shadow: none;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.admin-nav-item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-2);
+  padding: 7px 12px;
+  font-size: var(--txt-corpo);
+  font-weight: var(--peso-medio);
+  color: var(--cor-texto-suave-aa);
+  text-decoration: none;
+  white-space: nowrap;
+  border-radius: var(--raio-sm);
+  transition: background var(--trans-rapida), color var(--trans-rapida);
+}
+.admin-nav-item:hover {
+  background: var(--cor-cinza-suave);
+  color: var(--cor-texto);
+  box-shadow: none;
+}
+.admin-nav-item.ativo {
+  font-weight: var(--peso-forte);
+  color: var(--cor-texto);
+  background: var(--cor-superficie);
+  box-shadow: var(--sombra-card);
+}
+.admin-nav-item .contagem {
+  padding: 1px 6px;
+  font-size: var(--txt-micro);
+  font-weight: var(--peso-titulo);
+  font-variant-numeric: tabular-nums;
+  color: var(--cor-primaria);
+  background: var(--cor-primaria-suave);
+  border-radius: var(--raio-pill);
+}
+.admin-nav-item.ativo .contagem {
+  color: #ffffff;
+  background: var(--cor-primaria);
+}
+/* Contagem neutra: usada para Colaboradores, que nao e alerta. */
+.admin-nav-item .contagem.neutra {
+  color: var(--cor-texto-suave-aa);
+  background: var(--cor-cinza-suave);
+}
+
+/* ==========================================================================
+   BOTOES
+   ========================================================================== */
+.botao,
+button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: var(--alt-controle);
+  padding: 0 14px;
+  font-family: inherit;
+  font-size: var(--txt-corpo);
+  font-weight: var(--peso-forte);
+  line-height: 1;
+  letter-spacing: 0;
+  color: #ffffff;
+  background: var(--cor-primaria);
+  border: 1px solid var(--cor-primaria);
+  border-radius: var(--raio-sm);
+  cursor: pointer;
+  white-space: nowrap;
+  text-decoration: none;
+  box-shadow: none;
+  transition: background var(--trans-rapida), border-color var(--trans-rapida),
+              box-shadow var(--trans-rapida), transform var(--trans-rapida);
+}
+.botao svg,
+button svg { width: 16px; height: 16px; flex: 0 0 auto; }
+
+.botao:hover:not(:disabled),
+button:hover:not(:disabled) {
+  background: var(--cor-primaria-escura);
+  border-color: var(--cor-primaria-escura);
+  box-shadow: none;
+}
+.botao:active:not(:disabled),
+button:active:not(:disabled) { transform: translateY(1px); }
+.botao:focus-visible,
+button:focus-visible {
+  outline: 3px solid rgba(21, 115, 71, 0.2);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+.botao:disabled,
+button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.botao-secundario {
+  color: var(--cor-texto);
+  background: var(--cor-superficie);
+  border-color: var(--cor-borda-forte);
+  box-shadow: none;
+}
+.botao-secundario:hover:not(:disabled) {
+  background: var(--cor-cinza-suave);
+  color: var(--cor-texto);
+  border-color: var(--cor-borda-forte);
+}
+
+.botao-perigo {
+  color: #ffffff;
+  background: var(--cor-vermelho);
+  border-color: var(--cor-vermelho);
+}
+.botao-perigo:hover:not(:disabled) {
+  background: #b91c1c;
+  border-color: #b91c1c;
+}
+
+.botao-perigo-texto {
+  color: var(--cor-vermelho);
+  background: var(--cor-superficie);
+  border-color: var(--cor-borda-forte);
+}
+.botao-perigo-texto:hover:not(:disabled) {
+  background: var(--cor-vermelho-suave);
+  color: var(--cor-vermelho);
+  border-color: var(--cor-vermelho);
+}
+
+/* Botao pequeno usado dentro de linha de card.
+   Altura 30px: 38px aqui deixaria o botao maior que a linha de texto ao lado. */
+.botao-pequeno {
+  height: 30px;
+  padding: 0 10px;
+  font-size: var(--txt-meta);
+}
+.botao-pequeno svg { width: 14px; height: 14px; }
+
+/* ==========================================================================
+   CAMPOS
+   ========================================================================== */
+.campo { margin-bottom: var(--esp-3); }
+.campo-rotulo {
+  display: block;
+  margin-bottom: 6px;
+  font-size: var(--txt-meta);
+  font-weight: var(--peso-forte);
+  color: var(--cor-texto);
+}
+.campo-obrigatorio::after {
+  content: " *";
+  color: var(--cor-vermelho);
+}
+input[type="text"],
+input[type="password"],
+input[type="number"],
+input[type="date"],
+input[type="month"],
+input[type="time"],
+input[type="search"],
+select,
+textarea {
+  width: 100%;
+  height: var(--alt-controle);
+  padding: 0 var(--esp-3);
+  font-family: inherit;
+  font-size: var(--txt-corpo);
+  line-height: var(--lh-corpo);
+  color: var(--cor-texto);
+  background: var(--cor-superficie);
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-sm);
+  box-shadow: none;
+  transition: border-color var(--trans-rapida), box-shadow var(--trans-rapida);
+}
+textarea { height: auto; padding: 8px var(--esp-3); }
+
+input:hover:not(:disabled),
+select:hover:not(:disabled),
+textarea:hover:not(:disabled) { border-color: var(--cor-borda-forte); }
+
+input:focus,
+select:focus,
+textarea:focus {
+  outline: 3px solid rgba(21, 115, 71, 0.2);
+  outline-offset: 0;
+  border-color: var(--cor-primaria);
+  box-shadow: none;
+}
+input[aria-invalid="true"],
+select[aria-invalid="true"],
+textarea[aria-invalid="true"] {
+  border-color: var(--cor-vermelho);
+  outline-color: rgba(220, 38, 38, 0.18);
+}
+input:disabled,
+select:disabled,
+textarea:disabled {
+  color: var(--cor-texto-suave);
+  background: var(--cor-cinza-suave);
+  cursor: not-allowed;
+}
+.campo-erro {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-1);
+  margin-top: 6px;
+  font-size: var(--txt-micro);
+  color: var(--cor-vermelho);
+}
+.campo-dica {
+  display: block;
+  margin-top: 6px;
+  font-size: var(--txt-micro);
+  line-height: var(--lh-micro);
+  color: var(--cor-texto-suave-aa);
+}
+
+/* ==========================================================================
+   MODAL
+   ========================================================================== */
+.modal-fundo {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--esp-4);
+  background: rgba(var(--cor-sombra), 0.45);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+.modal-fundo[hidden] { display: none; }
+
+.modal {
+  width: 100%;
+  max-width: 460px;
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+  padding: 20px;
+  background: var(--cor-superficie);
+  border-radius: var(--raio-lg);
+  box-shadow: var(--sombra-overlay);
+}
+.modal-titulo {
+  margin: 0 0 var(--esp-3);
+  font-size: var(--txt-secao);
+  font-weight: var(--peso-titulo);
+  letter-spacing: -0.018em;
+  line-height: var(--lh-titulo);
+  color: var(--cor-texto);
+}
+.modal-corpo {
+  margin-bottom: var(--esp-4);
+  font-size: var(--txt-corpo);
+  line-height: var(--lh-corpo);
+  color: var(--cor-texto-suave-aa);
+}
+.modal-acoes {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--esp-2);
+}
+
+/* ==========================================================================
+   TOAST
+   ========================================================================== */
+.toast-area {
+  position: fixed;
+  right: var(--esp-5);
+  bottom: var(--esp-5);
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-2);
+  pointer-events: none;
+}
+.toast {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--esp-2);
+  min-width: 260px;
+  max-width: 380px;
+  padding: 9px var(--esp-3);
+  font-size: var(--txt-meta);
+  font-weight: var(--peso-medio);
+  line-height: var(--lh-meta);
+  color: var(--cor-texto);
+  background: var(--cor-superficie);
+  border: 1px solid var(--cor-borda);
+  border-left: 3px solid var(--cor-texto-suave);
+  border-radius: var(--raio-sm);
+  box-shadow: var(--sombra-overlay);
+  pointer-events: auto;
+}
+.toast svg { width: 15px; height: 15px; flex: 0 0 auto; margin-top: 1px; }
+.toast-sucesso { border-left-color: var(--cor-primaria); }
+.toast-sucesso svg { color: var(--cor-primaria); }
+.toast-erro { border-left-color: var(--cor-vermelho); }
+.toast-erro svg { color: var(--cor-vermelho); }
+
+/* ==========================================================================
+   ESTADO VAZIO
+   ========================================================================== */
+.estado-vazio {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--esp-2);
+  padding: var(--esp-8) var(--esp-5);
+  text-align: center;
+  background: var(--cor-superficie);
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-md);
+  box-shadow: var(--sombra-card);
+  color: var(--cor-texto-suave-aa);
+}
+.estado-vazio-icone {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-bottom: 2px;
+  color: var(--cor-texto-suave);
+  background: var(--cor-cinza-suave);
+  border-radius: 50%;
+}
+.estado-vazio-icone svg { width: 20px; height: 20px; }
+.estado-vazio-titulo {
+  margin: 0;
+  font-size: var(--txt-destaque);
+  font-weight: var(--peso-forte);
+  line-height: 1.35;
+  color: var(--cor-texto);
+}
+.estado-vazio-subtitulo {
+  margin: 0;
+  max-width: 380px;
+  font-size: var(--txt-corpo);
+  line-height: var(--lh-corpo);
+  color: var(--cor-texto-suave-aa);
+}
+
+/* ==========================================================================
+   ESQUELETO DE CARREGAMENTO
+   ========================================================================== */
+.esqueleto {
+  background: linear-gradient(
+    90deg,
+    var(--cor-cinza-suave) 0%,
+    #e9edf3 50%,
+    var(--cor-cinza-suave) 100%
+  );
+  background-size: 200% 100%;
+  border-radius: var(--raio-md);
+  animation: esqueleto-brilho 1.2s ease-in-out infinite;
+}
+@keyframes esqueleto-brilho {
+  from { background-position: 200% 0; }
+  to   { background-position: -200% 0; }
+}
+
+/* ==========================================================================
+   SELOS — ponto colorido + texto, caixa normal
+   ========================================================================== */
+.selo-ponto {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  font-size: var(--txt-micro);
+  font-weight: var(--peso-forte);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+  text-transform: none;
+  line-height: 1.3;
+  color: var(--cor-texto-suave-aa);
+  background: var(--cor-cinza-suave);
+  border-radius: var(--raio-pill);
+  white-space: nowrap;
+  box-shadow: none;
+}
+.selo-ponto::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: currentColor;
+}
+.selo-ponto.verde    { color: var(--cor-primaria); background: var(--cor-primaria-suave); }
+.selo-ponto.azul     { color: var(--cor-azul);     background: var(--cor-azul-suave); }
+.selo-ponto.vermelho { color: var(--cor-vermelho); background: var(--cor-vermelho-suave); }
+.selo-ponto.ambar    { color: var(--cor-ambar-texto); background: var(--cor-ambar-suave); }
+.selo-ponto.cinza    { color: var(--cor-texto-suave-aa); background: var(--cor-cinza-suave); }
+
+@media (prefers-reduced-motion: reduce) {
+  .esqueleto { animation: none; }
+}

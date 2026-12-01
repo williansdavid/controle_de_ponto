@@ -1,0 +1,237 @@
+/* ==========================================================================
+   Tela de triagem — Etapa 10
+   MUDANCA (11/11/2026): folha nova para a tela de triagem (#/triagem).
+   REGRA DE OURO: este arquivo NAO redefine variaveis de base.css. Ele so
+   CONSOME. A casca administrativa (cabecalho, navegacao, cartao, tabela,
+   aviso) vem de admin.css. Aqui entram apenas os blocos que so esta tela
+   usa: contador, linha de pendencia e bloco de decisao.
+   ========================================================================== */
+
+/* ========================================================================
+   CONTADOR DO PERIODO
+   ======================================================================== */
+.triagem-contador {
+  display: flex;
+  align-items: center;
+  gap: var(--e-3);
+  padding: var(--e-3) var(--e-4);
+  margin-bottom: var(--e-4);
+  border-radius: var(--r-2);
+  box-shadow: inset 0 0 0 1px var(--linha-fraca);
+}
+
+.triagem-contador.ok {
+  background: var(--verde-50);
+  box-shadow: inset 0 0 0 1px var(--verde-100);
+}
+
+.triagem-contador.pendente {
+  background: var(--ambar-50);
+  box-shadow: inset 0 0 0 1px var(--ambar-200);
+}
+
+.triagem-contador-valor {
+  font-family: var(--fonte-mono);
+  font-size: var(--t-24);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+  color: var(--texto-forte);
+}
+
+.triagem-contador-texto {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.triagem-contador-texto strong {
+  font-size: var(--t-14);
+  font-weight: 650;
+  color: var(--texto-forte);
+}
+
+.triagem-contador-texto span {
+  font-size: var(--t-12);
+  color: var(--texto-fraco);
+}
+
+/* ========================================================================
+   LINHA DE PENDENCIA
+   ======================================================================== */
+.triagem-linha {
+  padding: var(--e-4);
+  margin-bottom: var(--e-3);
+  background: var(--plano-superficie);
+  border-radius: var(--r-2);
+  box-shadow:
+    0 1px 2px rgba(10, 14, 19, 0.05),
+    0 0 0 1px rgba(10, 14, 19, 0.04);
+}
+
+.triagem-linha-cabecalho {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--e-3);
+  flex-wrap: wrap;
+  margin-bottom: var(--e-2);
+}
+
+.triagem-linha-titulo {
+  display: flex;
+  align-items: baseline;
+  gap: var(--e-2);
+  flex-wrap: wrap;
+}
+
+.triagem-linha-nome {
+  font-size: var(--t-14);
+  font-weight: 650;
+  letter-spacing: -0.012em;
+  color: var(--texto-forte);
+}
+
+.triagem-linha-data {
+  font-family: var(--fonte-mono);
+  font-size: var(--t-12);
+  font-variant-numeric: tabular-nums;
+  color: var(--texto-fraco);
+}
+
+.triagem-linha-selos {
+  display: flex;
+  align-items: center;
+  gap: var(--e-1);
+  flex-wrap: wrap;
+}
+
+.triagem-linha-corpo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-2);
+}
+
+.triagem-linha-ajuda {
+  margin: 0;
+  font-size: var(--t-13);
+  line-height: 1.5;
+  color: var(--texto-medio);
+}
+
+.triagem-linha-detalhe {
+  margin: 0;
+  font-family: var(--fonte-mono);
+  font-size: var(--t-11);
+  font-variant-numeric: tabular-nums;
+  color: var(--texto-fraco);
+}
+
+.triagem-linha-nota {
+  margin: 0;
+  padding-top: var(--e-2);
+  font-size: var(--t-11);
+  font-style: italic;
+  color: var(--texto-tenue);
+  border-top: 1px dashed var(--linha-fraca);
+}
+
+.triagem-acoes {
+  display: flex;
+  align-items: center;
+  gap: var(--e-2);
+  flex-wrap: wrap;
+  padding-top: var(--e-2);
+  border-top: 1px dashed var(--linha-fraca);
+}
+
+/* ========================================================================
+   BLOCO DE DECISAO JA REGISTRADA
+   ======================================================================== */
+.triagem-decisao {
+  display: flex;
+  align-items: center;
+  gap: var(--e-2);
+  flex-wrap: wrap;
+  padding-top: var(--e-2);
+  font-size: var(--t-12);
+  color: var(--texto-fraco);
+  border-top: 1px dashed var(--linha-fraca);
+}
+
+.triagem-decisao-motivo {
+  font-family: var(--fonte-mono);
+  font-size: var(--t-11);
+  color: var(--texto-tenue);
+}
+
+/* ========================================================================
+   BOTOES PEQUENOS (dentro da linha)
+   ======================================================================== */
+.botao-pequeno {
+  padding: 5px 10px;
+  font-size: var(--t-12);
+}
+
+/* ========================================================================
+   RESPONSIVO
+   ======================================================================== */
+@media (max-width: 720px) {
+  .triagem-contador {
+    padding: var(--e-3);
+  }
+
+  .triagem-contador-valor {
+    font-size: var(--t-20);
+  }
+
+  .triagem-linha {
+    padding: var(--e-3);
+  }
+
+  .triagem-linha-cabecalho {
+    flex-direction: column;
+    gap: var(--e-2);
+  }
+
+  .triagem-acoes {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .triagem-acoes .botao {
+    width: 100%;
+  }
+}
+/* ========================================================================
+   BLOCO DE DECIDIDOS (v2)
+   ======================================================================== */
+.triagem-secao {
+  margin-top: var(--e-5);
+  padding-top: var(--e-5);
+  border-top: 1px solid var(--linha-fraca);
+}
+
+.triagem-secao-titulo {
+  margin: 0 0 var(--e-1) 0;
+  font-size: var(--t-16);
+  font-weight: 650;
+  letter-spacing: -0.014em;
+  color: var(--texto-forte);
+}
+
+.triagem-secao-descricao {
+  margin: 0 0 var(--e-4) 0;
+  font-size: var(--t-13);
+  color: var(--texto-fraco);
+}
+
+/* Linha ja decidida: destaque discreto, para separar do trabalho pendente. */
+.triagem-linha.decidida {
+  background: var(--plano-sutil);
+  box-shadow: inset 0 0 0 1px var(--linha-fraca);
+}
+
+.triagem-linha.decidida .triagem-linha-nome {
+  color: var(--texto-medio);
+}

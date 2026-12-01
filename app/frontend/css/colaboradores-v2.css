@@ -1,0 +1,293 @@
+/* ==========================================================================
+   Colaboradores, folha v2, v1
+   --------------------------------------------------------------------------
+   ESCOPO: tela #/colaboradores.
+
+   POR QUE UM ARQUIVO PROPRIO, E NAO MAIS UM BLOCO EM admin-v2.css
+     A tabela de colaboradores tem tres elementos que nenhuma outra tela usa:
+     avatar com iniciais coloridas, celula de usuario em mono e coluna de acoes
+     com botoes de icone. Empilhar tudo em admin-v2.css faria uma folha de mais
+     de mil linhas para servir cinco telas, e a proxima alteracao na tabela
+     obrigaria a rolar o arquivo inteiro para achar o bloco.
+
+   PALETA DE AVATAR — EXTENSAO LOCAL DOCUMENTADA
+     O mockup usa seis fundos distintos por colaborador. design-v2.css tem
+     quatro semanticos (verde, azul, ambar, vermelho). As duas cores que faltam
+     (roxo e ciano) sao declaradas aqui como tokens locais, com prefixo
+     --cor-avatar-*, para nao vazar decisao de paleta global a partir de uma
+     folha de tela. Quando a camada v2 for consolidada, elas migram para
+     design-v2.css e este bloco :root sai.
+
+   Consome tokens de design-v2.css + os seis pares locais abaixo.
+   ========================================================================== */
+
+:root {
+  /* Par fundo/texto para avatar por colaborador. Contraste AA nos dois. */
+  --cor-avatar-1-fundo: #e8f5ee;  --cor-avatar-1-texto: #0f5c38;  /* verde   */
+  --cor-avatar-2-fundo: #eef3ff;  --cor-avatar-2-texto: #1e40af;  /* azul    */
+  --cor-avatar-3-fundo: #fff6e5;  --cor-avatar-3-texto: #b45309;  /* ambar   */
+  --cor-avatar-4-fundo: #fdecec;  --cor-avatar-4-texto: #b91c1c;  /* rosa    */
+  --cor-avatar-5-fundo: #e6f7f9;  --cor-avatar-5-texto: #0e7490;  /* ciano   */
+  --cor-avatar-6-fundo: #f3eeff;  --cor-avatar-6-texto: #6d28d9;  /* roxo    */
+}
+
+/* ==========================================================================
+   BARRA DE FERRAMENTAS: BUSCA, FILTRO, EXPORTAR
+   ========================================================================== */
+.colab-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-3);
+  flex-wrap: wrap;
+  margin-bottom: var(--esp-3);
+}
+
+.colab-toolbar-esq {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+  flex: 1 1 420px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.colab-busca {
+  position: relative;
+  flex: 1 1 280px;
+  min-width: 200px;
+  display: flex;
+  align-items: center;
+}
+
+.colab-busca > svg {
+  position: absolute;
+  left: 11px;
+  width: 16px;
+  height: 16px;
+  color: var(--cor-texto-suave);
+  pointer-events: none;
+}
+
+.colab-busca input {
+  width: 100%;
+  padding-left: 34px;
+  padding-right: 34px;
+}
+
+/* Atalho "/" desenhado a direita. Nao e um botao: e a dica do atalho que a
+   tela registra no keydown. aria-hidden para nao virar ruido de leitor. */
+.colab-atalho {
+  position: absolute;
+  right: 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  font-family: var(--fonte-mono);
+  font-size: var(--txt-micro);
+  font-weight: var(--peso-forte);
+  color: var(--cor-texto-suave);
+  background: var(--cor-cinza-suave);
+  border: 1px solid var(--cor-borda);
+  border-radius: 4px;
+  pointer-events: none;
+}
+
+.colab-filtro {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+  flex: 0 0 auto;
+}
+
+.colab-filtro label {
+  font-size: var(--txt-meta);
+  font-weight: var(--peso-forte);
+  color: var(--cor-texto-suave-aa);
+  white-space: nowrap;
+}
+
+.colab-filtro select {
+  width: auto;
+  min-width: 150px;
+}
+
+/* ==========================================================================
+   TABELA DE COLABORADORES
+   ========================================================================== */
+.tabela-colaboradores {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--txt-meta);
+}
+
+.tabela-colaboradores thead th {
+  padding: var(--esp-2) var(--esp-3);
+  text-align: left;
+  font-size: var(--txt-micro);
+  font-weight: var(--peso-forte);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--cor-texto-suave-aa);
+  background: var(--cor-cinza-suave);
+  border-bottom: 1px solid var(--cor-borda);
+  white-space: nowrap;
+}
+
+.tabela-colaboradores tbody td {
+  padding: var(--esp-3);
+  border-bottom: 1px solid var(--cor-borda);
+  vertical-align: middle;
+  color: var(--cor-texto);
+}
+
+.tabela-colaboradores tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.tabela-colaboradores tbody tr:hover td {
+  background: var(--cor-cinza-suave);
+}
+
+/* --- celula de identificacao ------------------------------------------- */
+.colab-ident {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-3);
+  min-width: 0;
+}
+
+.colab-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  font-size: var(--txt-micro);
+  font-weight: var(--peso-forte);
+  letter-spacing: 0.02em;
+  border-radius: 50%;
+}
+
+.colab-avatar--1 { color: var(--cor-avatar-1-texto); background: var(--cor-avatar-1-fundo); }
+.colab-avatar--2 { color: var(--cor-avatar-2-texto); background: var(--cor-avatar-2-fundo); }
+.colab-avatar--3 { color: var(--cor-avatar-3-texto); background: var(--cor-avatar-3-fundo); }
+.colab-avatar--4 { color: var(--cor-avatar-4-texto); background: var(--cor-avatar-4-fundo); }
+.colab-avatar--5 { color: var(--cor-avatar-5-texto); background: var(--cor-avatar-5-fundo); }
+.colab-avatar--6 { color: var(--cor-avatar-6-texto); background: var(--cor-avatar-6-fundo); }
+
+.colab-nomes {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.colab-nome {
+  font-size: var(--txt-corpo);
+  font-weight: var(--peso-forte);
+  line-height: 1.3;
+  color: var(--cor-texto);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.colab-usuario {
+  font-family: var(--fonte-mono);
+  font-size: var(--txt-micro);
+  color: var(--cor-texto-suave);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* --- matricula --------------------------------------------------------- */
+.colab-matricula {
+  font-family: var(--fonte-mono);
+  font-size: var(--txt-meta);
+  font-variant-numeric: tabular-nums;
+  color: var(--cor-texto);
+  white-space: nowrap;
+}
+
+/* --- cargo ------------------------------------------------------------- */
+.colab-cargo {
+  font-size: var(--txt-meta);
+  color: var(--cor-texto-suave-aa);
+}
+
+.colab-cargo--vazio {
+  color: var(--cor-texto-suave);
+}
+
+/* --- coluna de acoes --------------------------------------------------- */
+.colab-acoes {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-1);
+  justify-content: flex-end;
+}
+
+.colab-acao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  color: var(--cor-texto-suave);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--raio-sm);
+  cursor: pointer;
+  transition: background var(--trans-rapida), color var(--trans-rapida),
+              border-color var(--trans-rapida);
+}
+
+.colab-acao svg {
+  width: 15px;
+  height: 15px;
+}
+
+.colab-acao:hover:not(:disabled) {
+  color: var(--cor-texto);
+  background: var(--cor-cinza-suave);
+  border-color: var(--cor-borda);
+}
+
+.colab-acao:focus-visible {
+  outline: 3px solid rgba(21, 115, 71, 0.2);
+  outline-offset: 1px;
+}
+
+.colab-acao:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ==========================================================================
+   RESPONSIVO
+   Abaixo de 768px a tabela rola na horizontal em vez de comprimir colunas.
+   ========================================================================== */
+@media (max-width: 768px) {
+  .colab-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .colab-toolbar-esq {
+    flex: 1 1 100%;
+  }
+  .colab-busca,
+  .colab-filtro,
+  .colab-filtro select {
+    width: 100%;
+  }
+  .tabela-colaboradores {
+    min-width: 640px;
+  }
+}

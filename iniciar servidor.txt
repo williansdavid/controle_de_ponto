@@ -1,0 +1,1 @@
+PS C:\sistema\Controle_de_Ponto\app\backend> node src/servidor.js

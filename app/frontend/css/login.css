@@ -1,0 +1,333 @@
+/* ==========================================================================
+   Tela de login — v4
+
+   MUDANCA DA v4 (05/11/2026):
+   - Card maior (440px) e com padding generoso, ancorado na viewport.
+   - Marca visivel no topo do card: losango verde + nome + subtitulo,
+     separados por divisor. Da ancora visual que faltava.
+   - Sombra em cinco camadas (var(--s-raised) da v6 do base.css), com
+     spread negativo para simular luz de cima.
+   - Tela cheia: o modo-login em base.css esconde topo e rodape, entao
+     o card fica verdadeiramente centralizado na viewport.
+   - Espacamento vertical entre campos subiu de 16px para 18px, e o
+     botao Entrar ganhou 50px de altura para leitura em balcao.
+
+   Ordem de aplicacao: este arquivo vem DEPOIS de base.css no index.html,
+   entao pode sobrescrever sem conflito. As variaveis -- planejamento de
+   cores e sombras -- vem todas de base.css.
+   ========================================================================== */
+
+/* ------------------------------------------------------------- estrutura */
+
+.login-pagina {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 100vh;
+  padding: var(--e-10) var(--e-4);
+}
+
+.login-cartao {
+  position: relative;
+  width: 100%;
+  max-width: 440px;
+  padding: var(--e-8) var(--e-7) var(--e-7);
+
+  background:
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 1) 0%,
+      rgba(252, 253, 255, 1) 100%
+    );
+
+  border-radius: var(--r-4);
+  box-shadow: var(--s-raised);
+  transition: box-shadow var(--t-lenta);
+}
+
+/* Fio de luz na borda superior do card: reforca a sensacao de volume.      */
+.login-cartao::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 1px;
+  border-radius: var(--r-4) var(--r-4) 0 0;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.95) 50%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  pointer-events: none;
+}
+
+/* ---------------------------------------------------------------- marca */
+
+.login-marca {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--e-2);
+  margin-bottom: var(--e-6);
+  padding-bottom: var(--e-6);
+  border-bottom: 1px solid var(--linha-fraca);
+}
+
+.login-marca-simbolo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-bottom: var(--e-1);
+  border-radius: var(--r-3);
+  background: linear-gradient(145deg, var(--verde-500), var(--verde-800));
+  box-shadow:
+    var(--s-inset),
+    0 3px 12px -2px rgba(31, 169, 78, 0.45),
+    0 0 0 1px rgba(18, 77, 40, 0.5);
+}
+
+.login-marca-simbolo svg {
+  width: 22px;
+  height: 22px;
+  display: block;
+}
+
+.login-marca-nome {
+  font-size: var(--t-16);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--texto-forte);
+}
+
+.login-marca-descricao {
+  font-size: var(--t-11);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: var(--texto-tenue);
+}
+
+/* ---------------------------------------------------------------- titulo */
+
+.login-titulo {
+  margin: 0 0 var(--e-2);
+  font-size: var(--t-24);
+  font-weight: 650;
+  letter-spacing: -0.028em;
+  color: var(--texto-forte);
+}
+
+.login-subtitulo {
+  margin: 0 0 var(--e-5);
+  font-size: var(--t-13);
+  line-height: 1.55;
+  color: var(--texto-fraco);
+}
+
+/* ---------------------------------------------------------- formulario */
+
+.login-formulario .campo {
+  margin-bottom: var(--e-4);
+}
+
+.login-formulario input {
+  height: 48px;
+  font-size: var(--t-16);
+  letter-spacing: 0.005em;
+  border-radius: var(--r-2);
+}
+
+.login-formulario input#login-usuario {
+  font-family: var(--fonte-mono);
+  font-size: var(--t-14);
+  letter-spacing: 0.015em;
+}
+
+.login-formulario .botao-grande {
+  height: 50px;
+  margin-top: var(--e-3);
+  font-size: var(--t-16);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  border-radius: var(--r-2);
+}
+
+.login-aviso-area:empty { display: none; }
+
+.login-aviso-area { margin-bottom: var(--e-4); }
+
+.login-aviso-area .contador-sessao { margin-top: var(--e-3); }
+
+/* ------------------------------------------------------------- contador */
+
+.contador-sessao {
+  padding: var(--e-3);
+  background: var(--plano-sutil);
+  border-radius: var(--r-2);
+  box-shadow:
+    inset 0 1px 2px rgba(10, 14, 19, 0.04),
+    0 0 0 1px rgba(10, 14, 19, 0.055);
+}
+
+.contador-texto {
+  display: block;
+  margin-bottom: var(--e-2);
+  font-size: var(--t-12);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--texto-medio);
+}
+
+.contador-barra {
+  height: 4px;
+  overflow: hidden;
+  background: var(--linha-media);
+  border-radius: 2px;
+}
+
+.contador-preenchimento {
+  height: 100%;
+  background: linear-gradient(90deg, var(--verde-500), var(--verde-600));
+  border-radius: 2px;
+  transition: width 1s linear, background var(--t-media);
+}
+
+.contador-alerta .contador-texto { color: var(--ambar-700); }
+
+.contador-alerta .contador-preenchimento {
+  background: linear-gradient(90deg, var(--ambar-600), var(--ambar-700));
+}
+
+.contador-critico .contador-texto { color: var(--vermelho-700); }
+
+.contador-critico .contador-preenchimento {
+  background: linear-gradient(90deg, var(--vermelho-600), var(--vermelho-700));
+}
+
+/* ------------------------------------------------------- estado de sucesso */
+
+.login-cartao-sucesso {
+  padding: var(--e-10) var(--e-7);
+  text-align: center;
+}
+
+.login-sucesso {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--e-3);
+}
+
+.login-sucesso-marca {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 58px;
+  height: 58px;
+  margin-bottom: var(--e-1);
+  border-radius: 50%;
+  background: linear-gradient(160deg, var(--verde-50), #ffffff);
+  border: 1px solid var(--verde-100);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 2px 6px -1px rgba(31, 169, 78, 0.20),
+    0 8px 20px -6px rgba(31, 169, 78, 0.16);
+}
+
+.login-sucesso-icone {
+  font-size: var(--t-24);
+  font-weight: 700;
+  line-height: 1;
+  color: var(--verde-700);
+}
+
+.login-sucesso-titulo {
+  margin: 0;
+  font-size: var(--t-20);
+  font-weight: 650;
+  letter-spacing: -0.022em;
+  color: var(--texto-forte);
+}
+
+.login-sucesso-texto {
+  max-width: 310px;
+  margin: 0;
+  font-size: var(--t-13);
+  line-height: 1.6;
+  color: var(--texto-fraco);
+}
+
+.login-sucesso .contador-sessao {
+  width: 100%;
+  margin-top: var(--e-2);
+  text-align: left;
+}
+
+.login-sucesso-acoes {
+  display: flex;
+  justify-content: center;
+  gap: var(--e-2);
+  width: 100%;
+  margin-top: var(--e-2);
+}
+
+.login-sucesso-acoes .botao {
+  width: 100%;
+  height: 46px;
+}
+
+/* --------------------------------------------------------------- rodape */
+
+.login-rodape {
+  margin-top: var(--e-6);
+  padding-top: var(--e-4);
+  border-top: 1px solid var(--linha-fraca);
+  text-align: center;
+}
+
+.login-link-verificacao {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--e-1);
+  font-size: var(--t-12);
+  color: var(--texto-tenue);
+  transition: color var(--t-rapida);
+}
+
+.login-link-verificacao:hover { color: var(--verde-700); }
+
+/* ----------------------------------------------------------- responsivo */
+
+@media (max-width: 520px) {
+  .login-pagina {
+    align-items: flex-start;
+    padding: var(--e-6) var(--e-3);
+  }
+
+  .login-cartao {
+    max-width: 100%;
+    padding: var(--e-6) var(--e-5) var(--e-5);
+    border-radius: var(--r-3);
+  }
+
+  .login-titulo { font-size: var(--t-20); }
+
+  .login-formulario input { height: 46px; }
+
+  .login-formulario .botao-grande { height: 48px; }
+
+  .login-cartao-sucesso { padding: var(--e-8) var(--e-5); }
+}
+
+/* ------------------------------------------------------- modo alto contraste */
+
+@media (prefers-contrast: more) {
+  .login-cartao {
+    box-shadow:
+      0 0 0 2px rgba(10, 14, 19, 0.55),
+      0 12px 32px -8px rgba(10, 14, 19, 0.30);
+  }
+}

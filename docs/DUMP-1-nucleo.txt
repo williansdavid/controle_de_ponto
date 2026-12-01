@@ -1,0 +1,4052 @@
+DUMP 1-nucleo - CONTROLE DE PONTO
+Frontend: C:\sistema\Controle_de_Ponto\app\frontend
+Gerado: 2026-11-17 14:55:04
+
+================================================================
+ARQUIVO: index.html
+Tamanho: 3.5 KB | Linhas: 84
+================================================================
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light">
+  <title>Controle de Ponto</title>
+<link rel="stylesheet" href="/css/base.css">
+<link rel="stylesheet" href="/css/login.css">
+<link rel="stylesheet" href="/css/marcacao.css">
+<link rel="stylesheet" href="/css/admin.css">
+<link rel="stylesheet" href="/css/dashboard.css">
+<link rel="stylesheet" href="/css/triagem.css">
+<!-- v2: adicionar DEPOIS das anteriores -->
+<link rel="stylesheet" href="/css/design-v2.css">
+<link rel="stylesheet" href="/css/triagem-v2.css">
+</head>
+<body>
+  <div id="app">
+    <header class="topo" id="topo">
+      <div class="topo-marca">
+        <span class="topo-logo" aria-hidden="true"></span>
+        <span class="topo-nome">Controle de Ponto</span>
+      </div>
+      <div class="topo-direita" id="topo-direita"></div>
+    </header>
+    <main class="conteudo" id="conteudo">
+      <div class="carregando">
+        <div class="spinner" aria-hidden="true"></div>
+        <p>Carregando.</p>
+      </div>
+    </main>
+    <footer class="rodape" id="rodape">
+      <span id="rodape-esquerda">Controle de Ponto</span>
+      <span id="rodape-direita"></span>
+    </footer>
+  </div>
+  <div class="toast-area" id="toast-area" aria-live="polite"></div>
+  <div class="modal-fundo" id="modal-fundo" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-titulo">
+      <h2 class="modal-titulo" id="modal-titulo"></h2>
+      <div class="modal-corpo" id="modal-corpo"></div>
+      <div class="modal-acoes" id="modal-acoes"></div>
+    </div>
+  </div>
+  <!--
+    ORDEM DOS SCRIPTS IMPORTA. Sem bundler e sem modulo ES, cada arquivo
+    depende do anterior ja estar carregado:
+      1. api.js         -> cria window.Api
+      2. componentes.js -> cria window.Componentes
+      3. roteador.js    -> cria window.Roteador
+      4. telas/*.js     -> cada tela cria window.Telas.<nome>
+      5. app.js         -> registra as telas e inicia o roteador
+    As telas vem ANTES do app.js. Se app.js rodar primeiro, Telas ainda
+    nao existe e o roteador registra undefined, exibindo "Tela nao
+    encontrada".
+    ATENCAO: cada nova tela das etapas 9 a 11 precisa de uma tag <script>
+    aqui, na lista de telas, ANTES do app.js â€” e de um <link> de CSS no
+    <head> se a tela trouxer folha propria.
+    NOVIDADE Etapa 9: admin.css e as telas admin.js, colaboradores.js e
+    escala.js adicionados. A area administrativa usa o mesmo sistema de
+    elevacao de base.css v6 â€” nao redefine variaveis, apenas consome.
+    NOVIDADE Etapa 10: dashboard.css e dashboard.js adicionados; em seguida
+    triagem.css e triagem.js. A navegaÃ§Ã£o das telas antigas (admin.js,
+    colaboradores.js, escala.js) recebe os itens Painel e Triagem na
+    entrega seguinte, fechando a inconsistencia visual.
+  -->
+<script src="/js/api.js"></script>
+<script src="/js/componentes.js"></script>
+<!-- v2: DEPOIS de componentes.js e ANTES de roteador.js -->
+<script src="/js/componentes-v2.js"></script>
+<script src="/js/roteador.js"></script>
+<!-- telas -->
+<script src="/js/telas/verificacao.js"></script>
+<script src="/js/telas/login.js"></script>
+<script src="/js/telas/marcacao.js"></script>
+<script src="/js/telas/admin.js"></script>
+<script src="/js/telas/colaboradores.js"></script>
+<script src="/js/telas/escala.js"></script>
+<script src="/js/telas/dashboard.js"></script>
+<script src="/js/telas/triagem.js"></script>
+<script src="/js/app.js"></script>
+</body>
+</html>
+
+---------------- FIM: index.html ----------------
+
+================================================================
+ARQUIVO: css\base.css
+Tamanho: 28.7 KB | Linhas: 1168
+================================================================
+/* ==========================================================================
+   Sistema visual â€” v6
+
+   MUDANCA DA v6 (05/11/2026): a v5 continuou "chapada" no teste visual.
+   O diagnostico do print mostrou que o problema nao era a sombra em si,
+   mas o PLANO DE FUNDO: cinza uniforme, sem luz, sem textura, com o card
+   pequeno boiando no meio de uma viewport larga. Sombra fina sobre fundo
+   sem variacao nao produz profundidade â€” nao ha o que ela projete.
+
+   O que mudou, com base nas referencias pesquisadas (Linear, Notion,
+   Headspace, Prift, Shopify, Mercury):
+
+   1. FUNDO COM LUZ. Gradiente radial posicionado no topo, com halo
+      claro de 14% mais luminoso, mais gradiente linear de escurecimento
+      para a base. Isso cria um "chao" e um "ceu" â€” a pagina deixa de ser
+      plana e passa a ter direcao de luz. As referencias chamam isso de
+      "subtle gradient that draws attention to the center".
+
+   2. MALHA DE PONTOS. Textura de 1px a 3,5% de opacidade sobre o fundo.
+      Confere grÃ£o ao plano e faz a sombra do card ter o que revelar. E o
+      recurso que Linear, Vercel e Tines usam para o fundo nao parecer
+      "vazio de CSS".
+
+   3. SOMBRA EM CAMADAS MAIS PROFUNDAS. A v5 usava halos de 28px. A v6
+      usa ate 64px com spread negativo. A diferenca: spread negativo
+      concentra a sombra embaixo, como luz real vinda de cima.
+
+   4. QUATRO NIVEIS DE ELEVACAO mantidos, com valores recalibrados:
+        sunken   â€” fundo da pagina, poÃ§os de campo
+        default  â€” superficie base
+        raised   â€” card
+        overlay  â€” modal, dropdown, toast
+
+   5. MODO LOGIN. body.modo-login esconde topo e rodape. A tela de
+      autenticacao ocupa a viewport inteira, como Notion, Headspace,
+      Prift e Shopify fazem. As telas internas (Etapa 8 em diante)
+      continuam com header e footer.
+
+   Nenhuma classe mudou de nome. Substituir o arquivo nao quebra HTML
+   nem JS ja escrito.
+   ========================================================================== */
+
+:root {
+  /* --- tinta ------------------------------------------------------------ */
+  --tinta-900: #0a0e13;
+  --tinta-800: #131920;
+  --tinta-700: #1c232c;
+  --tinta-600: #29313b;
+
+  /* --- texto ------------------------------------------------------------ */
+  --texto-forte: #0a0e13;
+  --texto-medio: #454e5a;
+  --texto-fraco: #69727e;
+  --texto-tenue: #96a0ac;
+
+  /* --- superficies ------------------------------------------------------ */
+  /* Fundo mais frio e mais fundo que a v5: da contraste ao card branco.  */
+  --plano-fundo: #e6ebf3;
+  --plano-fundo-topo: #f2f5fa;
+
+  --plano-superficie: #ffffff;
+  --plano-elevado: #ffffff;
+  --plano-sobreposicao: #ffffff;
+
+  --plano-sutil: #f6f8fc;
+  --plano-sutil-2: #eef2f9;
+
+  /* --- linhas ----------------------------------------------------------- */
+  --linha-forte: #c7d0dc;
+  --linha-media: #d9e0ea;
+  --linha-fraca: #e8eef6;
+
+  /* --- acento verde institucional --------------------------------------- */
+  --verde-900: #0b3419;
+  --verde-800: #124d28;
+  --verde-700: #15632f;
+  --verde-600: #1a7f3e;
+  --verde-500: #1fa94e;
+  --verde-400: #35c46d;
+  --verde-100: #cff5dd;
+  --verde-50:  #eafbf1;
+
+  /* --- semanticos ------------------------------------------------------- */
+  --vermelho-700: #a51a1a;
+  --vermelho-600: #cc2626;
+  --vermelho-100: #ffd9d9;
+  --vermelho-50:  #fff3f3;
+
+  --ambar-700: #974805;
+  --ambar-600: #c26d08;
+  --ambar-100: #fceac5;
+  --ambar-50:  #fff8ec;
+
+  --azul-700: #1540b4;
+  --azul-600: #1e57d8;
+  --azul-100: #d5e5ff;
+  --azul-50:  #eff4ff;
+
+  /* --- escala tipografica ----------------------------------------------- */
+  --t-11: 11px;
+  --t-12: 12px;
+  --t-13: 13px;
+  --t-14: 14px;
+  --t-16: 16px;
+  --t-20: 20px;
+  --t-24: 24px;
+  --t-30: 30px;
+  --t-38: 38px;
+
+  /* --- espaco ------------------------------------------------------------ */
+  --e-1: 4px;
+  --e-2: 8px;
+  --e-3: 12px;
+  --e-4: 16px;
+  --e-5: 20px;
+  --e-6: 24px;
+  --e-7: 28px;
+  --e-8: 32px;
+  --e-10: 40px;
+  --e-12: 48px;
+  --e-16: 64px;
+
+  /* --- raios ------------------------------------------------------------- */
+  --r-1: 5px;
+  --r-2: 8px;
+  --r-3: 12px;
+  --r-4: 16px;
+  --r-5: 20px;
+  --r-pleno: 999px;
+
+  /* ------------------------------------------------------------------------
+     ELEVACAO â€” quatro niveis, sombra em camadas com spread negativo.
+
+     A regra que faltava: spread NEGATIVO nas camadas grandes. Ele
+     empurra a sombra para baixo e para os lados, em vez de espalhar
+     igualmente. E o que faz parecer luz vinda de cima, e nao um borrao
+     cinza em volta do card.
+     ------------------------------------------------------------------------ */
+
+  /* sunken: rebaixado. Fundo da pagina e interior de campo.                */
+  --s-sunken:
+    inset 0 1px 3px rgba(10, 14, 19, 0.07),
+    inset 0 0 0 1px rgba(10, 14, 19, 0.03);
+
+  /* default: superficie plana, so perfil.                                  */
+  --s-default:
+    0 0 0 1px rgba(10, 14, 19, 0.04);
+
+  /* raised: card. Cinco camadas, do contato ao halo atmosferico.          */
+  --s-raised:
+    0 0 0 1px rgba(10, 14, 19, 0.035),
+    0 1px 2px rgba(10, 14, 19, 0.06),
+    0 4px 10px -2px rgba(10, 14, 19, 0.08),
+    0 14px 32px -10px rgba(10, 14, 19, 0.12),
+    0 32px 64px -24px rgba(10, 14, 19, 0.16);
+
+  /* raised em hover: sobe um degrau.                                      */
+  --s-raised-hover:
+    0 0 0 1px rgba(10, 14, 19, 0.05),
+    0 2px 4px rgba(10, 14, 19, 0.07),
+    0 8px 18px -4px rgba(10, 14, 19, 0.10),
+    0 24px 48px -12px rgba(10, 14, 19, 0.14),
+    0 48px 88px -32px rgba(10, 14, 19, 0.18);
+
+  /* overlay: modal, dropdown, toast.                                      */
+  --s-overlay:
+    0 0 0 1px rgba(10, 14, 19, 0.05),
+    0 4px 8px rgba(10, 14, 19, 0.08),
+    0 16px 32px -8px rgba(10, 14, 19, 0.14),
+    0 40px 80px -24px rgba(10, 14, 19, 0.20);
+
+  /* realce interno no topo, para botoes e logo                            */
+  --s-inset: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+
+  /* anel de foco                                                          */
+  --s-foco:
+    0 0 0 3px rgba(31, 169, 78, 0.20),
+    0 0 0 1px rgba(31, 169, 78, 0.55);
+
+  /* --- tipografia ------------------------------------------------------- */
+  --fonte: -apple-system, BlinkMacSystemFont, 'Segoe UI Variable Text',
+           'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --fonte-mono: 'Cascadia Mono', 'SF Mono', Consolas, 'Courier New', monospace;
+
+  /* --- dimensoes -------------------------------------------------------- */
+  --topo-altura: 60px;
+  --rodape-altura: 40px;
+  --largura-max: 1280px;
+
+  /* --- transicoes ------------------------------------------------------- */
+  --t-rapida: 130ms cubic-bezier(0.4, 0, 0.2, 1);
+  --t-media: 220ms cubic-bezier(0.4, 0, 0.2, 1);
+  --t-lenta: 320ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* ========================================================================
+   RESET
+   ======================================================================== */
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html {
+  height: 100%;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  min-height: 100%;
+  margin: 0;
+  font-family: var(--fonte);
+  font-size: var(--t-14);
+  line-height: 1.5;
+  color: var(--texto-forte);
+  background-color: var(--plano-fundo);
+
+  /* ---------------------------------------------------------------------
+     FUNDO EM TRES CAMADAS. E aqui que a profundidade comeca.
+
+     Camada 1 (topo): malha de pontos de 1px, a 3,5% de opacidade.
+       Confere grao ao plano para a sombra do card ter o que revelar.
+     Camada 2: halo radial no topo, claro, simulando luz vinda de cima.
+       As referencias chamam de "subtle gradient that draws attention
+       to the center" (Linear, Fey).
+     Camada 3: gradiente linear que escurece na base, fechando o "chao".
+
+     A ordem importa: a malha vem primeiro (fica atras), o halo por
+     cima da malha, o escurecimento por ultimo. Como todos sao
+     backgrounds, o navegador pinta na ordem declarada.
+     --------------------------------------------------------------------- */
+  background-image:
+    radial-gradient(
+      ellipse 120% 70% at 50% -10%,
+      rgba(255, 255, 255, 0.92) 0%,
+      rgba(255, 255, 255, 0.42) 34%,
+      rgba(255, 255, 255, 0) 62%
+    ),
+    radial-gradient(
+      circle 1px at center,
+      rgba(10, 14, 19, 0.035) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      180deg,
+      var(--plano-fundo-topo) 0%,
+      var(--plano-fundo) 46%,
+      #dfe5ef 100%
+    );
+
+  background-size: 100% 100%, 22px 22px, 100% 100%;
+  background-repeat: no-repeat, repeat, no-repeat;
+  background-attachment: fixed, fixed, fixed;
+
+  font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+/* Modo login: autenticacao ocupa a viewport, sem header nem footer.         */
+body.modo-login {
+  background-attachment: fixed;
+}
+
+body.modo-login .topo,
+body.modo-login .rodape {
+  display: none;
+}
+
+body.modo-login #app {
+  min-height: 100vh;
+}
+
+body.modo-login .conteudo {
+  max-width: none;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+h1, h2, h3, h4 {
+  margin: 0 0 var(--e-2);
+  line-height: 1.25;
+  font-weight: 650;
+  letter-spacing: -0.018em;
+  color: var(--texto-forte);
+}
+
+h1 { font-size: var(--t-24); letter-spacing: -0.024em; }
+h2 { font-size: var(--t-20); }
+h3 { font-size: var(--t-16); }
+h4 { font-size: var(--t-14); }
+
+p { margin: 0 0 var(--e-3); }
+
+a {
+  color: var(--verde-700);
+  text-decoration: none;
+  transition: color var(--t-rapida);
+}
+
+a:hover { color: var(--verde-600); }
+
+code, pre, .mono {
+  font-family: var(--fonte-mono);
+  font-size: 0.92em;
+  font-feature-settings: 'zero';
+}
+
+strong { font-weight: 650; }
+
+/* ========================================================================
+   LAYOUT
+   ======================================================================== */
+
+#app {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+/* --- topo ---------------------------------------------------------------- */
+
+.topo {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: var(--topo-altura);
+  padding: 0 var(--e-6);
+  background: var(--tinta-900);
+  color: #fff;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    0 1px 3px rgba(10, 14, 19, 0.18),
+    0 8px 24px -8px rgba(10, 14, 19, 0.30);
+}
+
+.topo::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    var(--verde-700) 0%,
+    var(--verde-400) 38%,
+    rgba(53, 196, 109, 0) 100%
+  );
+  opacity: 0.9;
+}
+
+.topo-marca {
+  display: flex;
+  align-items: center;
+  gap: var(--e-3);
+}
+
+.topo-logo {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--r-2);
+  background: linear-gradient(145deg, var(--verde-500), var(--verde-800));
+  box-shadow:
+    var(--s-inset),
+    0 2px 10px rgba(31, 169, 78, 0.40);
+}
+
+.topo-logo::before,
+.topo-logo::after {
+  content: '';
+  position: absolute;
+  background: #fff;
+}
+
+.topo-logo::before {
+  width: 2px;
+  height: 8px;
+  left: 14px;
+  top: 7px;
+  border-radius: 1px 1px 0 0;
+  transform-origin: bottom center;
+  transform: rotate(-18deg);
+}
+
+.topo-logo::after {
+  width: 2px;
+  height: 6px;
+  left: 14px;
+  bottom: 7px;
+  border-radius: 0 0 1px 1px;
+  transform-origin: top center;
+  transform: rotate(52deg);
+}
+
+.topo-nome {
+  font-weight: 650;
+  font-size: var(--t-16);
+  letter-spacing: -0.014em;
+  color: #fff;
+}
+
+.topo-direita {
+  display: flex;
+  align-items: center;
+  gap: var(--e-4);
+  font-size: var(--t-13);
+  color: rgba(255, 255, 255, 0.68);
+}
+
+/* --- conteudo ------------------------------------------------------------ */
+
+.conteudo {
+  flex: 1;
+  width: 100%;
+  max-width: var(--largura-max);
+  margin: 0 auto;
+  padding: var(--e-8) var(--e-6);
+}
+
+.conteudo.largo { max-width: 1600px; }
+
+/* --- rodape -------------------------------------------------------------- */
+
+.rodape {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: var(--rodape-altura);
+  padding: 0 var(--e-6);
+  font-size: var(--t-12);
+  color: var(--texto-tenue);
+  background: transparent;
+  border-top: 1px solid rgba(10, 14, 19, 0.06);
+}
+
+/* ========================================================================
+   CARTAO â€” nivel raised
+   ======================================================================== */
+
+.cartao {
+  position: relative;
+  background: var(--plano-elevado);
+  border-radius: var(--r-3);
+  padding: var(--e-5);
+  margin-bottom: var(--e-4);
+  box-shadow: var(--s-raised);
+  transition:
+    box-shadow var(--t-media),
+    transform var(--t-media);
+}
+
+.cartao:hover {
+  box-shadow: var(--s-raised-hover);
+  transform: translateY(-1px);
+}
+
+.cartao-titulo {
+  display: flex;
+  align-items: center;
+  gap: var(--e-2);
+  margin: 0 0 var(--e-4);
+  padding-bottom: var(--e-3);
+  border-bottom: 1px solid var(--linha-fraca);
+  font-size: var(--t-12);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.075em;
+  color: var(--texto-fraco);
+}
+
+.cartao-destaque {
+  padding-left: calc(var(--e-5) + 3px);
+}
+
+.cartao-destaque::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: var(--e-4);
+  bottom: var(--e-4);
+  width: 3px;
+  border-radius: 0 2px 2px 0;
+  background: linear-gradient(180deg, var(--verde-400), var(--verde-700));
+}
+
+.cartao-escuro {
+  background: linear-gradient(170deg, var(--tinta-800), var(--tinta-900));
+  color: #fff;
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.06),
+    0 2px 6px rgba(10, 14, 19, 0.16),
+    0 16px 40px -12px rgba(10, 14, 19, 0.42);
+}
+
+.cartao-escuro .cartao-titulo {
+  color: rgba(255, 255, 255, 0.45);
+  border-bottom-color: rgba(255, 255, 255, 0.1);
+}
+
+/* ========================================================================
+   BOTOES
+   ======================================================================== */
+
+button,
+.botao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--e-2);
+  padding: 9px var(--e-4);
+  font-family: inherit;
+  font-size: var(--t-13);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.005em;
+  color: #fff;
+  background: linear-gradient(180deg, var(--verde-500), var(--verde-700));
+  border: none;
+  border-radius: var(--r-2);
+  cursor: pointer;
+  white-space: nowrap;
+  text-decoration: none;
+  box-shadow:
+    var(--s-inset),
+    0 1px 2px rgba(10, 14, 19, 0.12),
+    0 3px 10px -2px rgba(18, 77, 40, 0.36),
+    0 0 0 1px var(--verde-800);
+  transition:
+    background var(--t-rapida),
+    box-shadow var(--t-rapida),
+    transform var(--t-rapida);
+}
+
+button:hover:not(:disabled),
+.botao:hover:not(:disabled) {
+  background: linear-gradient(180deg, var(--verde-400), var(--verde-600));
+  box-shadow:
+    var(--s-inset),
+    0 2px 4px rgba(10, 14, 19, 0.12),
+    0 8px 20px -4px rgba(31, 169, 78, 0.46),
+    0 0 0 1px var(--verde-800);
+  text-decoration: none;
+}
+
+button:active:not(:disabled),
+.botao:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow:
+    var(--s-inset),
+    0 1px 1px rgba(10, 14, 19, 0.16),
+    0 0 0 1px var(--verde-800);
+}
+
+button:disabled,
+.botao:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+button:focus-visible,
+.botao:focus-visible {
+  outline: none;
+  box-shadow: var(--s-foco), var(--s-raised);
+}
+
+.botao-secundario {
+  color: var(--texto-forte);
+  background: var(--plano-superficie);
+  box-shadow:
+    0 1px 2px rgba(10, 14, 19, 0.06),
+    0 3px 8px -2px rgba(10, 14, 19, 0.08),
+    0 0 0 1px rgba(10, 14, 19, 0.10);
+}
+
+.botao-secundario:hover:not(:disabled) {
+  background: var(--plano-sutil);
+  color: var(--texto-forte);
+  box-shadow:
+    0 2px 4px rgba(10, 14, 19, 0.07),
+    0 8px 18px -4px rgba(10, 14, 19, 0.12),
+    0 0 0 1px rgba(10, 14, 19, 0.14);
+}
+
+.botao-perigo {
+  background: linear-gradient(180deg, var(--vermelho-600), var(--vermelho-700));
+  box-shadow:
+    var(--s-inset),
+    0 1px 2px rgba(10, 14, 19, 0.12),
+    0 3px 10px -2px rgba(165, 26, 26, 0.36),
+    0 0 0 1px #8a1414;
+}
+
+.botao-perigo:hover:not(:disabled) {
+  background: linear-gradient(180deg, #de2e2e, var(--vermelho-600));
+  box-shadow:
+    var(--s-inset),
+    0 2px 4px rgba(10, 14, 19, 0.12),
+    0 8px 20px -4px rgba(204, 38, 38, 0.46),
+    0 0 0 1px #8a1414;
+}
+
+.botao-fantasma {
+  color: var(--texto-medio);
+  background: transparent;
+  box-shadow: none;
+}
+
+.botao-fantasma:hover:not(:disabled) {
+  background: var(--plano-sutil-2);
+  color: var(--texto-forte);
+  box-shadow: 0 0 0 1px rgba(10, 14, 19, 0.06);
+}
+
+.botao-texto {
+  padding: 4px var(--e-2);
+  font-size: var(--t-13);
+  font-weight: 600;
+  color: var(--verde-700);
+  background: transparent;
+  box-shadow: none;
+}
+
+.botao-texto:hover:not(:disabled) {
+  background: var(--verde-50);
+  color: var(--verde-800);
+  box-shadow: none;
+}
+
+.botao-grande {
+  padding: var(--e-4) var(--e-8);
+  font-size: var(--t-16);
+  border-radius: var(--r-3);
+}
+
+.botao-largo { width: 100%; }
+
+.botao-icone {
+  padding: 8px;
+  width: 34px;
+  height: 34px;
+}
+
+/* ========================================================================
+   FORMULARIO
+   ======================================================================== */
+
+.campo { margin-bottom: var(--e-4); }
+
+.campo-rotulo {
+  display: block;
+  margin-bottom: var(--e-2);
+  font-size: var(--t-13);
+  font-weight: 600;
+  color: var(--texto-medio);
+  letter-spacing: -0.005em;
+}
+
+.campo-obrigatorio::after {
+  content: ' *';
+  color: var(--vermelho-600);
+}
+
+input[type="text"],
+input[type="password"],
+input[type="number"],
+input[type="date"],
+input[type="month"],
+input[type="time"],
+input[type="search"],
+select,
+textarea {
+  width: 100%;
+  padding: 10px var(--e-3);
+  font-family: inherit;
+  font-size: var(--t-14);
+  line-height: 1.5;
+  color: var(--texto-forte);
+  background: var(--plano-superficie);
+  border: 1px solid var(--linha-forte);
+  border-radius: var(--r-2);
+  box-shadow:
+    inset 0 1px 2px rgba(10, 14, 19, 0.05),
+    0 1px 0 rgba(255, 255, 255, 0.9);
+  transition:
+    border-color var(--t-rapida),
+    box-shadow var(--t-rapida);
+}
+
+input::placeholder,
+textarea::placeholder { color: var(--texto-tenue); }
+
+input:hover:not(:disabled),
+select:hover:not(:disabled),
+textarea:hover:not(:disabled) {
+  border-color: var(--texto-tenue);
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  outline: none;
+  border-color: var(--verde-500);
+  box-shadow: var(--s-foco), inset 0 1px 2px rgba(10, 14, 19, 0.03);
+}
+
+input:disabled,
+select:disabled,
+textarea:disabled {
+  color: var(--texto-tenue);
+  background: var(--plano-sutil);
+  cursor: not-allowed;
+}
+
+input[aria-invalid="true"],
+select[aria-invalid="true"],
+textarea[aria-invalid="true"] {
+  border-color: var(--vermelho-600);
+  box-shadow: 0 0 0 3px rgba(204, 38, 38, 0.14);
+}
+
+.campo-erro {
+  display: flex;
+  align-items: center;
+  gap: var(--e-1);
+  margin-top: var(--e-2);
+  font-size: var(--t-12);
+  color: var(--vermelho-700);
+}
+
+.campo-dica {
+  display: block;
+  margin-top: var(--e-2);
+  font-size: var(--t-12);
+  color: var(--texto-tenue);
+}
+
+.linha-campos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--e-4);
+}
+
+/* ========================================================================
+   TABELA
+   ======================================================================== */
+
+.tabela-area {
+  overflow-x: auto;
+  margin: 0 calc(var(--e-5) * -1) calc(var(--e-5) * -1);
+  padding: 0 var(--e-5) var(--e-5);
+  border-radius: 0 0 var(--r-3) var(--r-3);
+}
+
+table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: var(--t-13);
+}
+
+thead th {
+  position: sticky;
+  top: 0;
+  padding: var(--e-3);
+  text-align: left;
+  font-size: var(--t-11);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.075em;
+  color: var(--texto-fraco);
+  background: var(--plano-sutil);
+  border-bottom: 1px solid var(--linha-media);
+  white-space: nowrap;
+}
+
+tbody td {
+  padding: var(--e-3);
+  border-bottom: 1px solid var(--linha-fraca);
+  vertical-align: middle;
+  font-variant-numeric: tabular-nums;
+}
+
+tbody tr { transition: background var(--t-rapida); }
+tbody tr:hover td { background: var(--plano-sutil); }
+tbody tr:last-child td { border-bottom: none; }
+
+.numero {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum';
+}
+
+.centralizado { text-align: center; }
+
+/* ========================================================================
+   SELOS
+   ======================================================================== */
+
+.selo {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--e-1);
+  padding: 3px 9px;
+  font-size: var(--t-11);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  border-radius: var(--r-pleno);
+  white-space: nowrap;
+  box-shadow: 0 1px 1px rgba(10, 14, 19, 0.03);
+}
+
+.selo-verde {
+  color: var(--verde-800);
+  background: var(--verde-50);
+  box-shadow: inset 0 0 0 1px var(--verde-100), 0 1px 1px rgba(10, 14, 19, 0.03);
+}
+
+.selo-cinza {
+  color: var(--texto-fraco);
+  background: var(--plano-sutil);
+  box-shadow: inset 0 0 0 1px var(--linha-media), 0 1px 1px rgba(10, 14, 19, 0.03);
+}
+
+.selo-vermelho {
+  color: var(--vermelho-700);
+  background: var(--vermelho-50);
+  box-shadow: inset 0 0 0 1px var(--vermelho-100), 0 1px 1px rgba(10, 14, 19, 0.03);
+}
+
+.selo-ambar {
+  color: var(--ambar-700);
+  background: var(--ambar-50);
+  box-shadow: inset 0 0 0 1px var(--ambar-100), 0 1px 1px rgba(10, 14, 19, 0.03);
+}
+
+.selo-azul {
+  color: var(--azul-700);
+  background: var(--azul-50);
+  box-shadow: inset 0 0 0 1px var(--azul-100), 0 1px 1px rgba(10, 14, 19, 0.03);
+}
+
+/* ========================================================================
+   AVISOS
+   ======================================================================== */
+
+.aviso {
+  position: relative;
+  padding: var(--e-3) var(--e-4) var(--e-3) var(--e-5);
+  margin-bottom: var(--e-4);
+  font-size: var(--t-13);
+  line-height: 1.55;
+  border-radius: var(--r-2);
+  border-left: 3px solid;
+  box-shadow:
+    0 1px 2px rgba(10, 14, 19, 0.04),
+    0 0 0 1px rgba(10, 14, 19, 0.04);
+}
+
+.aviso-erro {
+  color: var(--vermelho-700);
+  background: var(--vermelho-50);
+  border-left-color: var(--vermelho-600);
+}
+
+.aviso-alerta {
+  color: var(--ambar-700);
+  background: var(--ambar-50);
+  border-left-color: var(--ambar-600);
+}
+
+.aviso-info {
+  color: var(--verde-800);
+  background: var(--verde-50);
+  border-left-color: var(--verde-600);
+}
+
+.aviso-titulo {
+  display: block;
+  margin-bottom: var(--e-1);
+  font-weight: 650;
+  letter-spacing: -0.005em;
+}
+
+/* ========================================================================
+   TOAST
+   ======================================================================== */
+
+.toast-area {
+  position: fixed;
+  right: var(--e-5);
+  bottom: var(--e-5);
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-2);
+  pointer-events: none;
+}
+
+.toast {
+  min-width: 280px;
+  max-width: 400px;
+  padding: var(--e-3) var(--e-4);
+  font-size: var(--t-13);
+  font-weight: 500;
+  color: #fff;
+  background: var(--tinta-800);
+  border-radius: var(--r-2);
+  box-shadow: var(--s-overlay);
+  pointer-events: auto;
+  animation: toast-entra 0.26s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.toast-sucesso {
+  background: linear-gradient(180deg, var(--verde-600), var(--verde-700));
+  box-shadow: var(--s-overlay), var(--s-inset);
+}
+
+.toast-erro {
+  background: linear-gradient(180deg, var(--vermelho-600), var(--vermelho-700));
+  box-shadow: var(--s-overlay), var(--s-inset);
+}
+
+@keyframes toast-entra {
+  from { opacity: 0; transform: translateY(14px) scale(0.96); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* ========================================================================
+   MODAL
+   ======================================================================== */
+
+.modal-fundo {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--e-5);
+  background: rgba(10, 14, 19, 0.48);
+  backdrop-filter: blur(5px) saturate(120%);
+  -webkit-backdrop-filter: blur(5px) saturate(120%);
+  animation: modal-fundo-entra 0.2s ease-out;
+}
+
+.modal-fundo[hidden] { display: none; }
+
+@keyframes modal-fundo-entra {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+.modal {
+  width: 100%;
+  max-width: 500px;
+  padding: var(--e-6);
+  background: var(--plano-sobreposicao);
+  border-radius: var(--r-4);
+  box-shadow: var(--s-overlay);
+  animation: modal-entra 0.26s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes modal-entra {
+  from { opacity: 0; transform: translateY(18px) scale(0.96); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.modal-titulo {
+  margin: 0 0 var(--e-3);
+  font-size: var(--t-20);
+  font-weight: 650;
+  letter-spacing: -0.022em;
+}
+
+.modal-corpo {
+  margin-bottom: var(--e-5);
+  font-size: var(--t-14);
+  line-height: 1.6;
+  color: var(--texto-medio);
+}
+
+.modal-acoes {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--e-2);
+}
+
+/* ========================================================================
+   UTILITARIOS
+   ======================================================================== */
+
+.oculto { display: none !important; }
+
+.texto-pequeno {
+  font-size: var(--t-12);
+  color: var(--texto-fraco);
+}
+
+.texto-centro { text-align: center; }
+
+.quebra { word-break: break-all; }
+
+.margem-topo { margin-top: var(--e-4); }
+.margem-baixo { margin-bottom: var(--e-4); }
+
+.espaco-entre {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--e-4);
+  flex-wrap: wrap;
+}
+
+/* ========================================================================
+   CARREGAMENTO E ESTADOS
+   ======================================================================== */
+
+.carregando {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--e-3);
+  padding: var(--e-12) var(--e-5);
+  color: var(--texto-tenue);
+  font-size: var(--t-13);
+}
+
+.spinner {
+  width: 26px;
+  height: 26px;
+  border: 3px solid var(--linha-media);
+  border-top-color: var(--verde-500);
+  border-radius: 50%;
+  animation: girar 0.7s linear infinite;
+}
+
+@keyframes girar { to { transform: rotate(360deg); } }
+
+.estado-vazio {
+  padding: var(--e-10) var(--e-5);
+  text-align: center;
+  font-size: var(--t-13);
+  color: var(--texto-tenue);
+}
+
+/* ========================================================================
+   TELA DE VERIFICACAO
+   ======================================================================== */
+
+.verificacao-grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: var(--e-3);
+  margin-bottom: var(--e-4);
+}
+
+.verificacao-item {
+  position: relative;
+  padding: var(--e-4);
+  background: var(--plano-superficie);
+  border-radius: var(--r-2);
+  border-left: 3px solid var(--linha-forte);
+  box-shadow:
+    0 1px 2px rgba(10, 14, 19, 0.05),
+    0 4px 12px -2px rgba(10, 14, 19, 0.07),
+    0 0 0 1px rgba(10, 14, 19, 0.04);
+  transition: box-shadow var(--t-media), transform var(--t-media);
+}
+
+.verificacao-item:hover {
+  transform: translateY(-1px);
+  box-shadow:
+    0 2px 4px rgba(10, 14, 19, 0.06),
+    0 10px 24px -6px rgba(10, 14, 19, 0.11),
+    0 0 0 1px rgba(10, 14, 19, 0.05);
+}
+
+.verificacao-item.ok { border-left-color: var(--verde-600); }
+
+.verificacao-item.falha {
+  border-left-color: var(--vermelho-600);
+  background: var(--vermelho-50);
+}
+
+.verificacao-item.aguardando { border-left-color: var(--ambar-600); }
+
+.verificacao-nome {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--e-2);
+  margin-bottom: var(--e-2);
+  font-size: var(--t-14);
+  font-weight: 650;
+  letter-spacing: -0.005em;
+}
+
+.verificacao-detalhe {
+  font-family: var(--fonte-mono);
+  font-size: var(--t-12);
+  line-height: 1.55;
+  color: var(--texto-fraco);
+  word-break: break-word;
+}
+
+pre.retorno {
+  max-height: 340px;
+  overflow: auto;
+  margin: 0;
+  padding: var(--e-4);
+  font-family: var(--fonte-mono);
+  font-size: var(--t-12);
+  line-height: 1.6;
+  color: var(--texto-medio);
+  background: var(--plano-fundo);
+  border-radius: var(--r-2);
+  box-shadow: var(--s-sunken);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* ========================================================================
+   RESPONSIVO
+   ======================================================================== */
+
+@media (max-width: 720px) {
+  .topo { padding: 0 var(--e-4); }
+  .topo-nome { font-size: var(--t-14); }
+  .conteudo { padding: var(--e-5) var(--e-4); }
+
+  .cartao {
+    padding: var(--e-4);
+    border-radius: var(--r-2);
+  }
+
+  .tabela-area {
+    margin: 0 calc(var(--e-4) * -1) calc(var(--e-4) * -1);
+    padding: 0 var(--e-4) var(--e-4);
+  }
+
+  .toast-area {
+    left: var(--e-4);
+    right: var(--e-4);
+    bottom: var(--e-4);
+  }
+
+  .toast { min-width: 0; max-width: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+---------------- FIM: css\base.css ----------------
+
+================================================================
+ARQUIVO: css\design-v2.css
+Tamanho: 19.9 KB | Linhas: 684
+================================================================
+/* ==========================================================================
+   Sistema visual v2 â€” tokens e camada de componentes â€” v3
+   --------------------------------------------------------------------------
+   MUDANCA DA v3 (17/11/2026) â€” ESCALA TIPOGRAFICA
+     A v2 usava seis tamanhos entre 11px e 16px, com intervalo de 1px. Uma
+     escala com degraus de 1px nao e hierarquia: o olho nao distingue 13 de 14,
+     entao metade dos niveis existia so no codigo. O resultado pratico era a
+     tela ler como um bloco uniforme de texto pequeno.
+
+     Correcao em tres frentes:
+       1. PISO EM 13px. O nivel de 11px era o menor do CSS, usado em chip de
+          contagem. Nada funcional abaixo de 13px em desktop.
+       2. CORPO EM 15px. A heranca de 14px do base.css e o limite inferior para
+          uma tela de trabalho continuo. O padrao do navegador, que o usuario
+          escolhe, e 16px.
+       3. DEGRAUS REAIS. Cada nivel sobe ao menos 1px E muda de peso ou de cor.
+          Tamanho sozinho nao cria hierarquia quando o intervalo e 1px.
+     Alem disso, o letter-spacing negativo fica restrito a titulos acima de
+     20px: em 13-14px ele rouba legibilidade sem ganhar elegancia.
+
+   COMO ESTE ARQUIVO SE RELACIONA COM O base.css v6
+     Os tokens daqui usam prefixo --cor-*, --raio-*, --esp-*, --txt-*.
+     O base.css v6 usa --plano-*, --verde-*, --e-*, --t-*.
+     Os dois coexistem de proposito: as telas que ainda nao migraram
+     continuam funcionando, e a migracao acontece tela a tela.
+
+   ORDEM DE CARGA (obrigatoria)
+     base.css -> admin.css -> dashboard.css -> design-v2.css -> triagem-v2.css
+     design-v2.css precisa vir DEPOIS de base.css para vencer no mesmo nivel
+     de especificidade.
+
+   ROLLBACK
+     Remover as duas tags <link> novas do index.html devolve o sistema ao
+     visual anterior. Nenhum arquivo existente foi alterado.
+   ========================================================================== */
+
+:root {
+  /* --- cor ---------------------------------------------------------------- */
+  --cor-fundo: #f6f8fa;
+  --cor-superficie: #ffffff;
+  --cor-borda: #e6e9ee;
+  --cor-borda-forte: #d3d9e2;
+
+  --cor-texto: #0f172a;
+  --cor-texto-suave: #64748b;
+  --cor-texto-suave-aa: #5b6b7f;   /* texto secundario com contraste AA */
+
+  --cor-primaria: #157347;
+  --cor-primaria-escura: #0f5c38;
+  --cor-primaria-suave: #e8f5ee;
+
+  --cor-azul: #2563eb;
+  --cor-azul-suave: #eef3ff;
+
+  --cor-ambar: #f59e0b;
+  --cor-ambar-suave: #fff6e5;
+  --cor-ambar-texto: #b45309;      /* ambar legivel como texto */
+
+  --cor-vermelho: #dc2626;
+  --cor-vermelho-suave: #fdecec;
+
+  --cor-cinza-suave: #f1f3f6;
+
+  /* Base das sombras em canais, para nao haver cor fixa em rgba() avulso. */
+  --cor-sombra: 15, 23, 42;
+
+  /* --- raio --------------------------------------------------------------- */
+  --raio-sm: 8px;
+  --raio-md: 12px;
+  --raio-lg: 16px;
+  --raio-pill: 999px;
+
+  /* --- sombra ------------------------------------------------------------- */
+  --sombra-card: 0 1px 2px rgba(var(--cor-sombra), 0.04),
+                 0 1px 3px rgba(var(--cor-sombra), 0.06);
+  --sombra-card-hover: 0 2px 4px rgba(var(--cor-sombra), 0.06),
+                       0 8px 20px -6px rgba(var(--cor-sombra), 0.10);
+  --sombra-overlay: 0 4px 8px rgba(var(--cor-sombra), 0.08),
+                    0 20px 44px -12px rgba(var(--cor-sombra), 0.20);
+
+  /* --- espaco ------------------------------------------------------------- */
+  --esp-1: 4px;
+  --esp-2: 8px;
+  --esp-3: 12px;
+  --esp-4: 16px;
+  --esp-5: 20px;
+  --esp-6: 24px;
+  --esp-8: 32px;
+  --esp-10: 40px;
+  --esp-12: 48px;
+
+  /* ------------------------------------------------------------------------
+     ESCALA TIPOGRAFICA â€” v3
+     Piso em 13px. Corpo em 15px. Sete niveis, cada um com uso definido.
+     Nao acrescente nivel novo sem remover outro: a escala so funciona
+     enquanto cada tamanho tiver um papel unico.
+     ------------------------------------------------------------------------ */
+  --txt-micro: 13px;    /* contagem de chip, overline, rotulo de etapa do ciclo */
+  --txt-meta: 14px;     /* data, hora, legenda, descricao de secao, chip */
+  --txt-corpo: 15px;    /* texto de ajuda, rotulo, botao, campo, nav */
+  --txt-corpo-forte: 16px; /* descricao da pagina */
+  --txt-destaque: 17px; /* nome do colaborador, titulo do estado vazio */
+  --txt-secao: 22px;    /* titulo de secao */
+  --txt-titulo: 32px;   /* H1 da pagina */
+  --txt-metrica: 38px;  /* numero dos cards de resumo */
+
+  /* Alturas de linha. Corpo respira mais que micro, e o titulo fecha curto. */
+  --lh-micro: 1.4;
+  --lh-meta: 1.5;
+  --lh-corpo: 1.55;
+  --lh-titulo: 1.15;
+
+  /* Peso. 600 e o teto pratico: 700 em 13px engorda e borra. */
+  --peso-normal: 400;
+  --peso-medio: 500;
+  --peso-forte: 600;
+  --peso-titulo: 700;
+
+  /* --- dimensoes ---------------------------------------------------------- */
+  --alt-topo: 64px;
+  --alt-controle: 44px;
+  --largura-conteudo: 1440px;
+
+  /* --- tipografia --------------------------------------------------------- */
+  --fonte: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --fonte-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+
+  /* --- transicao ---------------------------------------------------------- */
+  --trans-rapida: 150ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* ==========================================================================
+   BASE DA PAGINA
+   ========================================================================== */
+body {
+  background: var(--cor-fundo);
+  background-image: none;
+  font-family: var(--fonte);
+  font-size: var(--txt-corpo);
+  line-height: var(--lh-corpo);
+  color: var(--cor-texto);
+}
+
+/* ==========================================================================
+   BARRA SUPERIOR GLOBAL
+   A casca e o CSS. O conteudo de #topo-direita (sessao, avatar, sair) e
+   montado pelo app.js, que nao esta nesta conversa â€” ver pendencias.
+   ========================================================================== */
+.topo {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: var(--alt-topo);
+  padding: 0 var(--esp-6);
+  background: var(--cor-superficie);
+  color: var(--cor-texto);
+  border-bottom: 1px solid var(--cor-borda);
+  box-shadow: none;
+}
+.topo::after { content: none; }
+
+.topo-marca {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-3);
+}
+.topo-logo {
+  position: static;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--raio-sm);
+  background: var(--cor-primaria);
+  color: #ffffff;
+  box-shadow: none;
+}
+.topo-logo::before,
+.topo-logo::after { content: none; }
+.topo-logo svg { width: 18px; height: 18px; }
+
+.topo-nome {
+  font-weight: var(--peso-forte);
+  font-size: var(--txt-destaque);
+  letter-spacing: -0.014em;
+  color: var(--cor-primaria);
+}
+
+.topo-direita {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-4);
+  font-size: var(--txt-meta);
+  color: var(--cor-texto-suave);
+}
+
+/* Divisor vertical entre a pilula de sessao e o bloco de usuario. */
+.topo-divisor {
+  width: 1px;
+  height: 24px;
+  background: var(--cor-borda);
+}
+
+/* --- pilula de sessao ---------------------------------------------------- */
+.topo-sessao {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-2);
+  padding: 6px 12px;
+  font-size: var(--txt-meta);
+  font-weight: var(--peso-forte);
+  font-variant-numeric: tabular-nums;
+  color: var(--cor-texto-suave-aa);
+  background: var(--cor-cinza-suave);
+  border-radius: var(--raio-pill);
+}
+.topo-sessao-ponto {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--cor-primaria);
+  box-shadow: 0 0 0 3px var(--cor-primaria-suave);
+}
+.topo-sessao.alerta { color: var(--cor-ambar-texto); background: var(--cor-ambar-suave); }
+.topo-sessao.alerta .topo-sessao-ponto {
+  background: var(--cor-ambar);
+  box-shadow: 0 0 0 3px var(--cor-ambar-suave);
+}
+
+/* --- bloco de usuario ---------------------------------------------------- */
+.topo-usuario {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-3);
+  color: var(--cor-texto);
+}
+.topo-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 auto;
+  font-size: var(--txt-micro);
+  font-weight: var(--peso-forte);
+  letter-spacing: 0.02em;
+  color: var(--cor-primaria);
+  background: var(--cor-primaria-suave);
+  border-radius: 50%;
+}
+.topo-usuario-texto {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  line-height: 1.3;
+}
+.topo-usuario-nome {
+  font-size: var(--txt-meta);
+  font-weight: var(--peso-forte);
+  color: var(--cor-texto);
+}
+.topo-usuario-cargo {
+  font-size: var(--txt-micro);
+  color: var(--cor-texto-suave-aa);
+}
+.topo-usuario-chevron { color: var(--cor-texto-suave); }
+.topo-usuario-chevron svg { width: 16px; height: 16px; }
+
+/* ==========================================================================
+   NAVEGACAO ADMINISTRATIVA
+   ATENCAO: .admin-nav e .admin-nav-item sao renderizados por
+   Componentes.navAdmin() e aparecem nas CINCO telas administrativas.
+   Redesenhar aqui muda todas â€” e o padrao unico que foi pedido.
+   ========================================================================== */
+.admin-nav {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-1);
+  margin-bottom: var(--esp-6);
+  padding: 6px;
+  background: var(--cor-superficie);
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-md);
+  box-shadow: none;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.admin-nav-item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-2);
+  padding: 10px 20px;
+  font-size: var(--txt-corpo);
+  font-weight: var(--peso-medio);
+  color: var(--cor-texto-suave-aa);
+  text-decoration: none;
+  white-space: nowrap;
+  border-radius: var(--raio-sm);
+  transition: background var(--trans-rapida), color var(--trans-rapida);
+}
+.admin-nav-item:hover {
+  background: var(--cor-cinza-suave);
+  color: var(--cor-texto);
+  box-shadow: none;
+}
+.admin-nav-item.ativo {
+  font-weight: var(--peso-forte);
+  color: var(--cor-texto);
+  background: var(--cor-superficie);
+  box-shadow: var(--sombra-card);
+}
+.admin-nav-item .contagem {
+  padding: 2px 8px;
+  font-size: var(--txt-micro);
+  font-weight: var(--peso-titulo);
+  font-variant-numeric: tabular-nums;
+  color: var(--cor-primaria);
+  background: var(--cor-primaria-suave);
+  border-radius: var(--raio-pill);
+}
+.admin-nav-item.ativo .contagem {
+  color: #ffffff;
+  background: var(--cor-primaria);
+}
+/* Contagem neutra: usada para Colaboradores, que nao e alerta. */
+.admin-nav-item .contagem.neutra {
+  color: var(--cor-texto-suave-aa);
+  background: var(--cor-cinza-suave);
+}
+
+/* ==========================================================================
+   BOTOES
+   ========================================================================== */
+.botao,
+button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--esp-2);
+  height: var(--alt-controle);
+  padding: 0 20px;
+  font-family: inherit;
+  font-size: var(--txt-corpo);
+  font-weight: var(--peso-forte);
+  line-height: 1;
+  letter-spacing: 0;
+  color: #ffffff;
+  background: var(--cor-primaria);
+  border: 1px solid var(--cor-primaria);
+  border-radius: var(--raio-sm);
+  cursor: pointer;
+  white-space: nowrap;
+  text-decoration: none;
+  box-shadow: none;
+  transition: background var(--trans-rapida), border-color var(--trans-rapida),
+              box-shadow var(--trans-rapida), transform var(--trans-rapida);
+}
+.botao svg,
+button svg { width: 18px; height: 18px; flex: 0 0 auto; }
+
+.botao:hover:not(:disabled),
+button:hover:not(:disabled) {
+  background: var(--cor-primaria-escura);
+  border-color: var(--cor-primaria-escura);
+  box-shadow: none;
+}
+.botao:active:not(:disabled),
+button:active:not(:disabled) { transform: translateY(1px); }
+
+.botao:focus-visible,
+button:focus-visible {
+  outline: 3px solid rgba(21, 115, 71, 0.2);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+.botao:disabled,
+button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.botao-secundario {
+  color: var(--cor-texto);
+  background: var(--cor-superficie);
+  border-color: var(--cor-borda-forte);
+  box-shadow: none;
+}
+.botao-secundario:hover:not(:disabled) {
+  background: var(--cor-cinza-suave);
+  color: var(--cor-texto);
+  border-color: var(--cor-borda-forte);
+}
+.botao-perigo {
+  color: #ffffff;
+  background: var(--cor-vermelho);
+  border-color: var(--cor-vermelho);
+}
+.botao-perigo:hover:not(:disabled) {
+  background: #b91c1c;
+  border-color: #b91c1c;
+}
+.botao-perigo-texto {
+  color: var(--cor-vermelho);
+  background: var(--cor-superficie);
+  border-color: var(--cor-borda-forte);
+}
+.botao-perigo-texto:hover:not(:disabled) {
+  background: var(--cor-vermelho-suave);
+  color: var(--cor-vermelho);
+  border-color: var(--cor-vermelho);
+}
+/* Botao pequeno usado dentro de linha de card. Altura 38px em vez de 36px:
+   com fonte de 14px, 36px deixa 11px de folga vertical e o texto encosta. */
+.botao-pequeno {
+  height: 38px;
+  padding: 0 14px;
+  font-size: var(--txt-meta);
+}
+.botao-pequeno svg { width: 16px; height: 16px; }
+
+/* ==========================================================================
+   CAMPOS
+   ========================================================================== */
+.campo { margin-bottom: var(--esp-4); }
+.campo-rotulo {
+  display: block;
+  margin-bottom: var(--esp-2);
+  font-size: var(--txt-meta);
+  font-weight: var(--peso-forte);
+  color: var(--cor-texto);
+}
+.campo-obrigatorio::after {
+  content: " *";
+  color: var(--cor-vermelho);
+}
+
+input[type="text"],
+input[type="password"],
+input[type="number"],
+input[type="date"],
+input[type="month"],
+input[type="time"],
+input[type="search"],
+select,
+textarea {
+  width: 100%;
+  height: var(--alt-controle);
+  padding: 0 var(--esp-3);
+  font-family: inherit;
+  font-size: var(--txt-corpo);
+  line-height: var(--lh-corpo);
+  color: var(--cor-texto);
+  background: var(--cor-superficie);
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-sm);
+  box-shadow: none;
+  transition: border-color var(--trans-rapida), box-shadow var(--trans-rapida);
+}
+textarea { height: auto; padding: var(--esp-3); }
+
+input:hover:not(:disabled),
+select:hover:not(:disabled),
+textarea:hover:not(:disabled) { border-color: var(--cor-borda-forte); }
+
+input:focus,
+select:focus,
+textarea:focus {
+  outline: 3px solid rgba(21, 115, 71, 0.2);
+  outline-offset: 0;
+  border-color: var(--cor-primaria);
+  box-shadow: none;
+}
+input[aria-invalid="true"],
+select[aria-invalid="true"],
+textarea[aria-invalid="true"] {
+  border-color: var(--cor-vermelho);
+  outline-color: rgba(220, 38, 38, 0.18);
+}
+input:disabled,
+select:disabled,
+textarea:disabled {
+  color: var(--cor-texto-suave);
+  background: var(--cor-cinza-suave);
+  cursor: not-allowed;
+}
+.campo-erro {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-1);
+  margin-top: var(--esp-2);
+  font-size: var(--txt-micro);
+  color: var(--cor-vermelho);
+}
+.campo-dica {
+  display: block;
+  margin-top: var(--esp-2);
+  font-size: var(--txt-micro);
+  line-height: var(--lh-micro);
+  color: var(--cor-texto-suave-aa);
+}
+
+/* ==========================================================================
+   MODAL
+   ========================================================================== */
+.modal-fundo {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--esp-5);
+  background: rgba(var(--cor-sombra), 0.45);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+.modal {
+  width: 100%;
+  max-width: 520px;
+  padding: 28px;
+  background: var(--cor-superficie);
+  border-radius: var(--raio-lg);
+  box-shadow: var(--sombra-overlay);
+}
+.modal-titulo {
+  margin: 0 0 var(--esp-4);
+  font-size: var(--txt-secao);
+  font-weight: var(--peso-titulo);
+  letter-spacing: -0.02em;
+  line-height: var(--lh-titulo);
+  color: var(--cor-texto);
+}
+.modal-corpo {
+  margin-bottom: var(--esp-5);
+  font-size: var(--txt-corpo);
+  line-height: var(--lh-corpo);
+  color: var(--cor-texto-suave-aa);
+}
+.modal-acoes {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--esp-2);
+}
+
+/* ==========================================================================
+   TOAST
+   ========================================================================== */
+.toast-area {
+  position: fixed;
+  right: var(--esp-6);
+  bottom: var(--esp-6);
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-2);
+  pointer-events: none;
+}
+.toast {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--esp-3);
+  min-width: 300px;
+  max-width: 420px;
+  padding: 14px var(--esp-4);
+  font-size: var(--txt-meta);
+  font-weight: var(--peso-medio);
+  line-height: var(--lh-meta);
+  color: var(--cor-texto);
+  background: var(--cor-superficie);
+  border: 1px solid var(--cor-borda);
+  border-left: 4px solid var(--cor-texto-suave);
+  border-radius: var(--raio-sm);
+  box-shadow: var(--sombra-overlay);
+  pointer-events: auto;
+}
+.toast svg { width: 18px; height: 18px; flex: 0 0 auto; margin-top: 1px; }
+.toast-sucesso { border-left-color: var(--cor-primaria); }
+.toast-sucesso svg { color: var(--cor-primaria); }
+.toast-erro { border-left-color: var(--cor-vermelho); }
+.toast-erro svg { color: var(--cor-vermelho); }
+
+/* ==========================================================================
+   ESTADO VAZIO
+   ========================================================================== */
+.estado-vazio {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--esp-3);
+  padding: var(--esp-12);
+  text-align: center;
+  background: var(--cor-superficie);
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-md);
+  box-shadow: var(--sombra-card);
+  color: var(--cor-texto-suave-aa);
+}
+.estado-vazio-icone {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  color: var(--cor-texto-suave);
+  background: var(--cor-cinza-suave);
+  border-radius: 50%;
+}
+.estado-vazio-icone svg { width: 28px; height: 28px; }
+.estado-vazio-titulo {
+  margin: 0;
+  font-size: var(--txt-destaque);
+  font-weight: var(--peso-forte);
+  line-height: 1.35;
+  color: var(--cor-texto);
+}
+.estado-vazio-subtitulo {
+  margin: 0;
+  max-width: 400px;
+  font-size: var(--txt-corpo);
+  line-height: var(--lh-corpo);
+  color: var(--cor-texto-suave-aa);
+}
+
+/* ==========================================================================
+   ESQUELETO DE CARREGAMENTO
+   ========================================================================== */
+.esqueleto {
+  background: linear-gradient(
+    90deg,
+    var(--cor-cinza-suave) 0%,
+    #e9edf3 50%,
+    var(--cor-cinza-suave) 100%
+  );
+  background-size: 200% 100%;
+  border-radius: var(--raio-md);
+  animation: esqueleto-brilho 1.2s ease-in-out infinite;
+}
+@keyframes esqueleto-brilho {
+  from { background-position: 200% 0; }
+  to   { background-position: -200% 0; }
+}
+
+/* ==========================================================================
+   SELOS â€” ponto colorido + texto, caixa normal
+   ========================================================================== */
+.selo-ponto {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  font-size: var(--txt-micro);
+  font-weight: var(--peso-forte);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+  text-transform: none;
+  line-height: 1.3;
+  color: var(--cor-texto-suave-aa);
+  background: var(--cor-cinza-suave);
+  border-radius: var(--raio-pill);
+  white-space: nowrap;
+  box-shadow: none;
+}
+.selo-ponto::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: currentColor;
+}
+.selo-ponto.verde    { color: var(--cor-primaria); background: var(--cor-primaria-suave); }
+.selo-ponto.azul     { color: var(--cor-azul);     background: var(--cor-azul-suave); }
+.selo-ponto.vermelho { color: var(--cor-vermelho); background: var(--cor-vermelho-suave); }
+.selo-ponto.ambar    { color: var(--cor-ambar-texto); background: var(--cor-ambar-suave); }
+.selo-ponto.cinza    { color: var(--cor-texto-suave-aa); background: var(--cor-cinza-suave); }
+
+@media (prefers-reduced-motion: reduce) {
+  .esqueleto { animation: none; }
+}
+
+---------------- FIM: css\design-v2.css ----------------
+
+================================================================
+ARQUIVO: js\api.js
+Tamanho: 19.7 KB | Linhas: 600
+================================================================
+// ============================================================================
+// Cliente HTTP do frontend
+//
+// Unico ponto de saida para a API. Nenhuma tela chama fetch direto.
+//
+// Envelope padrao de TODAS as rotas do backend:
+//   sucesso: { ok: true, ...dados }
+//   erro:    { ok: false, erro: 'CODIGO', mensagem: 'texto', ...extras }
+//
+// ---------------------------------------------------------------------------
+// v5 (11/11/2026, Etapa 11) â€” CANCELAMENTO E LISTA DE AJUSTES
+//
+// 1. NOVO Api.cancelarAjuste(). Rota DELETE /api/triagem/ajuste (v8). Cancela
+//    a batida criada pela triagem SEM apagar: marca cancelada_em e preserva a
+//    cadeia de hash. Erros de negocio no topo do ErroApi:
+//
+//      409 NAO_E_AJUSTE  -> e.dispositivo
+//      409 JA_CANCELADA  -> e.cancelada_em
+//      400 MOTIVO_OBRIGATORIO
+//
+// 2. NOVO Api.listarAjustes(). Rota GET /api/triagem/ajustes (v8). Lista as
+//    batidas criadas pela triagem no periodo, com autor, motivo e estado.
+//    incluirCancelados=1 traz tambem as canceladas â€” necessario para a tela
+//    mostrar o que foi desfeito e por quem.
+//
+// ---------------------------------------------------------------------------
+// v4 (11/11/2026, Etapa 11) â€” AJUSTE E DECIDIDOS
+//
+// 1. NOVO Api.criarAjuste(). Rota POST /api/triagem/ajuste (rotas-triagem.js
+//    v7). Registra batida faltante com autor, motivo e horario, e devolve o
+//    dia recalculado. Erros de negocio chegam com extras no topo do ErroApi:
+//
+//      409 DIA_JA_DECIDIDO    -> e.status_atual
+//      409 MARCACAO_JA_EXISTE -> e.marcacao_existente
+//
+//    Isso funciona sem codigo extra porque o construtor de ErroApi copia os
+//    campos do corpo que nao colidem com os reservados. Ver ErroApi.
+//
+// 2. NOVO Api.decididos(). A tela de triagem chamava
+//    Api.requisitar('/api/triagem/decididos?...') direto â€” funcionava, mas
+//    furava o padrao do arquivo e repetia a montagem de query em dois
+//    lugares. Agora e funcao nomeada, como pendencias() e resumoTriagem().
+//
+// ---------------------------------------------------------------------------
+// v3 (06/11/2026, Etapa 8.5 â€” item de login administrativo)
+//
+// 1. NOVO Api.loginAdmin(). A rota POST /api/admin/login passou a existir
+//    na Etapa 8.5 e cria sessao de TIPO ADMIN, com 30 minutos renovaveis.
+//    A resposta traz 'tipo: "admin"' explicitamente, para o cliente nao
+//    precisar inferir o papel a partir do tamanho da validade.
+//
+// 2. NOVO Api.alterarSenha(). A rota PUT /api/colaboradores/:id/senha
+//    foi entregue na 8.5 e nao tinha funcao no cliente.
+//
+// 3. COMENTARIO CORRIGIDO. A v2 avisava que as rotas de escrita "NAO
+//    EXISTEM no backend hoje" e que chamar devolveria 404. Deixou de ser
+//    verdade na 8.5: as quatro rotas existem e estao em uso.
+//
+// ---------------------------------------------------------------------------
+// v2 (05/11/2026) â€” quatro defeitos encontrados na Etapa 7:
+//
+// 1. ErroApi NAO CARREGAVA O CORPO DO ERRO.
+// 2. NAO HAVIA SUPORTE A Authorization.
+// 3. MARCAR ENVIAVA O TOKEN NO CORPO.
+// 4. ROTAS ERRADAS.
+// ============================================================================
+(function (global) {
+  'use strict';
+
+  /**
+   * Erro de API com codigo de negocio, nao apenas mensagem.
+   *
+   * Campos:
+   *   codigo   â€” codigo do backend ('CREDENCIAIS_INVALIDAS', 'BLOQUEADO', ...)
+   *   mensagem â€” texto pronto para exibir
+   *   status   â€” HTTP status (0 quando falha de rede)
+   *   dados    â€” corpo completo devolvido pelo backend
+   *
+   * Campos extras do corpo sao tambem copiados para o topo do objeto quando
+   * o nome nao colide.
+   *
+   * CONSEQUENCIA PRATICA (v4/v5): as rotas de ajuste devolvem extras uteis â€”
+   * 'status_atual' em DIA_JA_DECIDIDO, 'marcacao_existente' em
+   * MARCACAO_JA_EXISTE, 'dispositivo' em NAO_E_AJUSTE e 'cancelada_em' em
+   * JA_CANCELADA. O copy abaixo os expoe direto no erro, e a tela acessa
+   * e.status_atual sem desembrulhar e.dados.
+   */
+  function ErroApi(codigo, mensagem, status, dados) {
+    Error.call(this);
+    this.name = 'ErroApi';
+    this.codigo = codigo || 'ERRO_DESCONHECIDO';
+    this.mensagem = mensagem || 'Falha na requisicao.';
+    this.message = this.mensagem;
+    this.status = status || 0;
+    this.dados = dados || null;
+
+    if (dados && typeof dados === 'object') {
+      var reservados = { codigo: 1, mensagem: 1, message: 1, status: 1, dados: 1, ok: 1, erro: 1, name: 1 };
+      Object.keys(dados).forEach(function (chave) {
+        if (reservados[chave]) return;
+        if (this[chave] !== undefined) return;
+        this[chave] = dados[chave];
+      }, this);
+    }
+
+    if (Error.captureStackTrace) {
+      Error.captureStackTrace(this, ErroApi);
+    }
+  }
+
+  ErroApi.prototype = Object.create(Error.prototype);
+  ErroApi.prototype.constructor = ErroApi;
+
+  /**
+   * Executa uma requisicao e devolve o corpo parseado.
+   * Nunca devolve a resposta crua: devolve dados ou lanca ErroApi.
+   *
+   * opcoes: { metodo, corpo, token, timeoutMs, sinal }
+   */
+  async function requisitar(caminho, opcoes) {
+    var config = opcoes || {};
+    var metodo = config.metodo || 'GET';
+    var corpo = config.corpo === undefined ? null : config.corpo;
+    var token = config.token || null;
+    var timeoutMs = config.timeoutMs || 15000;
+    var sinal = config.sinal || null;
+
+    var controlador = new AbortController();
+    var temporizador = setTimeout(function () {
+      controlador.abort();
+    }, timeoutMs);
+
+    if (sinal) {
+      if (sinal.aborted) {
+        controlador.abort();
+      } else {
+        sinal.addEventListener('abort', function () {
+          controlador.abort();
+        }, { once: true });
+      }
+    }
+
+    var fetchConfig = {
+      method: metodo,
+      headers: { Accept: 'application/json' },
+      signal: controlador.signal,
+    };
+
+    if (token) {
+      fetchConfig.headers['Authorization'] = 'Bearer ' + token;
+    }
+
+    if (corpo !== null) {
+      fetchConfig.headers['Content-Type'] = 'application/json';
+      fetchConfig.body = JSON.stringify(corpo);
+    }
+
+    var resposta;
+    try {
+      resposta = await fetch(caminho, fetchConfig);
+    } catch (e) {
+      clearTimeout(temporizador);
+      if (e && e.name === 'AbortError') {
+        throw new ErroApi('TEMPO_ESGOTADO', 'O servidor demorou para responder.');
+      }
+      throw new ErroApi('REDE', 'Nao foi possivel falar com o servidor. Ele esta rodando?');
+    }
+
+    clearTimeout(temporizador);
+
+    // 401 e 403 merecem tratamento proprio: sessao expirada e sem permissao.
+    if (resposta.status === 401 || resposta.status === 403) {
+      var corpoErro = null;
+      try { corpoErro = await resposta.json(); } catch (_) { /* sem corpo */ }
+
+      throw new ErroApi(
+        (corpoErro && corpoErro.erro) ||
+          (resposta.status === 403 ? 'SEM_PERMISSAO' : 'NAO_AUTENTICADO'),
+        (corpoErro && corpoErro.mensagem) || (
+          resposta.status === 403
+            ? 'Voce nao tem permissao para esta acao.'
+            : 'Sessao expirada ou inexistente.'
+        ),
+        resposta.status,
+        corpoErro
+      );
+    }
+
+    var dados;
+    try {
+      dados = await resposta.json();
+    } catch (_) {
+      throw new ErroApi(
+        'RESPOSTA_INVALIDA',
+        'O servidor respondeu em formato inesperado (HTTP ' + resposta.status + ').',
+        resposta.status
+      );
+    }
+
+    if (!resposta.ok || !dados || dados.ok === false) {
+      throw new ErroApi(
+        (dados && dados.erro) || 'ERRO_HTTP',
+        (dados && dados.mensagem) || 'Falha na requisicao (HTTP ' + resposta.status + ').',
+        resposta.status,
+        dados
+      );
+    }
+
+    return dados;
+  }
+
+  /**
+   * Le o filename de um Content-Disposition.
+   */
+  function extrairNomeArquivo(cabecalho) {
+    if (!cabecalho) return 'arquivo.pdf';
+    var m = /filename="?([^";]+)"?/i.exec(cabecalho);
+    return m ? m[1] : 'arquivo.pdf';
+  }
+
+  /**
+   * Baixa um arquivo binario (PDF).
+   * Devolve { blob, nomeArquivo, hash }.
+   */
+  async function baixarArquivo(caminho, opcoes) {
+    var config = opcoes || {};
+    var timeoutMs = config.timeoutMs || 30000;
+    var token = config.token || null;
+
+    var controlador = new AbortController();
+    var temporizador = setTimeout(function () {
+      controlador.abort();
+    }, timeoutMs);
+
+    var cabecalhos = {};
+    if (token) cabecalhos['Authorization'] = 'Bearer ' + token;
+
+    var resposta;
+    try {
+      resposta = await fetch(caminho, { headers: cabecalhos, signal: controlador.signal });
+    } catch (e) {
+      clearTimeout(temporizador);
+      throw new ErroApi('REDE', 'Nao foi possivel baixar o arquivo.');
+    }
+
+    clearTimeout(temporizador);
+
+    if (!resposta.ok) {
+      var corpoErro = null;
+      try { corpoErro = await resposta.json(); } catch (_) { /* pode ser binario */ }
+
+      throw new ErroApi(
+        (corpoErro && corpoErro.erro) || 'DOWNLOAD_FALHOU',
+        (corpoErro && corpoErro.mensagem) ||
+          'Falha ao baixar o arquivo (HTTP ' + resposta.status + ').',
+        resposta.status,
+        corpoErro
+      );
+    }
+
+    var blob = await resposta.blob();
+
+    return {
+      blob: blob,
+      nomeArquivo: extrairNomeArquivo(resposta.headers.get('Content-Disposition')),
+      hash: resposta.headers.get('X-Hash-Sha256') || null,
+    };
+  }
+
+  /**
+   * Dispara o download de um blob no navegador.
+   */
+  function salvarBlob(blob, nomeArquivo) {
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = nomeArquivo || 'arquivo.pdf';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+  }
+
+  /**
+   * Monta query string a partir de pares, ignorando valores vazios.
+   */
+  function montarQuery(pares) {
+    var partes = [];
+    Object.keys(pares).forEach(function (chave) {
+      var valor = pares[chave];
+      if (valor === null || valor === undefined || valor === '' || valor === false) return;
+      partes.push(chave + '=' + encodeURIComponent(valor));
+    });
+    return partes.length > 0 ? '?' + partes.join('&') : '';
+  }
+
+  // ------------------------------------------------------------- API publica
+  var Api = {
+    ErroApi: ErroApi,
+    requisitar: requisitar,
+    baixarArquivo: baixarArquivo,
+    salvarBlob: salvarBlob,
+    montarQuery: montarQuery,
+
+    // ---------------------------------------------------------- ponto
+    login: function (usuario, senha) {
+      return requisitar('/api/ponto/login', {
+        metodo: 'POST',
+        corpo: { usuario: usuario, senha: senha },
+      });
+    },
+
+    /**
+     * Login administrativo (Etapa 8.5).
+     *
+     * Devolve sessao de TIPO ADMIN, com validade de 30 minutos renovaveis
+     * e teto absoluto de 8 horas. A resposta traz 'tipo: "admin"'.
+     *
+     * Erros possiveis:
+     *   401 CREDENCIAIS_INVALIDAS  â€” usuario inexistente ou senha errada
+     *   403 SEM_PERMISSAO_ADMIN    â€” senha correta, conta sem papel admin
+     *   429 BLOQUEADO              â€” 5 tentativas em 60 segundos
+     */
+    loginAdmin: function (usuario, senha) {
+      return requisitar('/api/admin/login', {
+        metodo: 'POST',
+        corpo: { usuario: usuario, senha: senha },
+      });
+    },
+
+    estadoDoDia: function (colaboradorId) {
+      return requisitar('/api/ponto/estado?colaboradorId=' + encodeURIComponent(colaboradorId));
+    },
+
+    marcar: function (token, tipo) {
+      return requisitar('/api/ponto/marcar', {
+        metodo: 'POST',
+        token: token,
+        corpo: { tipo: tipo },
+      });
+    },
+
+    relogio: function (forcar) {
+      return requisitar('/api/ponto/relogio' + (forcar ? '?forcar=1' : ''));
+    },
+
+    // ---------------------------------------------------------- colaborador
+    listarColaboradores: function () {
+      return requisitar('/api/colaboradores');
+    },
+
+    detalheColaborador: function (id) {
+      return requisitar('/api/colaboradores/' + encodeURIComponent(id));
+    },
+
+    // ---------------------------------------------------------- calculo
+    calculoDia: function (colaboradorId, data) {
+      return requisitar(
+        '/api/calculo/dia?colaboradorId=' + encodeURIComponent(colaboradorId) +
+        '&data=' + encodeURIComponent(data)
+      );
+    },
+
+    calculoPeriodo: function (colaboradorId, mes) {
+      return requisitar(
+        '/api/calculo/periodo?colaboradorId=' + encodeURIComponent(colaboradorId) +
+        '&mes=' + encodeURIComponent(mes)
+      );
+    },
+
+    // ---------------------------------------------------------- triagem
+    pendencias: function (params) {
+      var p = params || {};
+      return requisitar('/api/triagem/pendencias' + montarQuery({
+        mes: p.mes,
+        colaboradorId: p.colaboradorId,
+        incluirHoje: p.incluirHoje ? '1' : null,
+      }));
+    },
+
+    resumoTriagem: function (mes) {
+      return requisitar('/api/triagem/resumo' + montarQuery({ mes: mes }));
+    },
+
+    /**
+     * Decisoes ja registradas no periodo (Etapa 10).
+     *
+     * Sem teto de hoje: uma decisao pode existir em data futura â€” feriado
+     * cadastrado adiante, por exemplo. A tela de triagem usa esta leitura
+     * para o bloco "Decididos no periodo", com reversao que sobrevive ao F5.
+     */
+    decididos: function (params) {
+      var p = params || {};
+      return requisitar('/api/triagem/decididos' + montarQuery({
+        mes: p.mes,
+        colaboradorId: p.colaboradorId,
+      }));
+    },
+
+    decidir: function (colaboradorId, data, status, motivo, decididoPor, token) {
+      return requisitar('/api/triagem/decidir', {
+        metodo: 'POST',
+        token: token || null,
+        corpo: {
+          colaboradorId: colaboradorId,
+          data: data,
+          status: status,
+          motivo: motivo,
+          decididoPor: decididoPor,
+        },
+      });
+    },
+
+    reverterDecisao: function (colaboradorId, data, token) {
+      return requisitar(
+        '/api/triagem/decidir?colaboradorId=' + encodeURIComponent(colaboradorId) +
+        '&data=' + encodeURIComponent(data),
+        { metodo: 'DELETE', token: token || null }
+      );
+    },
+
+    /**
+     * Registra batida faltante (Etapa 11).
+     *
+     * Cria a marcacao em 'marcacao' e audita em 'ajuste' com marcacao_id.
+     * A batida entra no calculo automaticamente: se completar o ciclo, o dia
+     * deixa de ser pendencia na leitura seguinte.
+     *
+     * Erros de negocio relevantes para a tela:
+     *   409 DIA_JA_DECIDIDO     â€” e.status_atual traz o status vigente
+     *   409 MARCACAO_JA_EXISTE  â€” e.marcacao_existente traz o timestamp
+     *   400 MOTIVO_OBRIGATORIO  â€” motivo vazio e recusado pelo CHECK de ajuste
+     *   400 DATA_FUTURA         â€” ajuste so vale para data passada ou hoje
+     *   400 HORA_INVALIDA       â€” hora fora de HH:MM
+     *   400 TIPO_INVALIDO       â€” tipo fora dos quatro da marcacao
+     */
+    criarAjuste: function (dados, token) {
+      var d = dados || {};
+      return requisitar('/api/triagem/ajuste', {
+        metodo: 'POST',
+        token: token || null,
+        corpo: {
+          colaboradorId: d.colaboradorId,
+          data: d.data,
+          tipo: d.tipo,
+          hora: d.hora,
+          motivo: d.motivo,
+          autorId: d.autorId,
+        },
+      });
+    },
+
+    /**
+     * Cancela a batida criada por ajuste (Etapa 11).
+     *
+     * NAO apaga: marca cancelada_em e preserva a cadeia de hash. A rota so
+     * cancela batidas com dispositivo = 'ajuste_administrativo' â€” batidas do
+     * proprio colaborador sao preservadas.
+     *
+     * Erros de negocio relevantes para a tela:
+     *   409 NAO_E_AJUSTE       â€” e.dispositivo traz a origem real
+     *   409 JA_CANCELADA       â€” e.cancelada_em traz quando foi cancelada
+     *   400 MOTIVO_OBRIGATORIO â€” o CHECK de marcacao exige motivo
+     *   404 NAO_ENCONTRADO     â€” marcacaoId inexistente
+     */
+    cancelarAjuste: function (marcacaoId, motivo, autorId, token) {
+      return requisitar('/api/triagem/ajuste' + montarQuery({
+        marcacaoId: marcacaoId,
+        motivo: motivo,
+        autorId: autorId,
+      }), { metodo: 'DELETE', token: token || null });
+    },
+
+    /**
+     * Lista as batidas criadas pela triagem no periodo (Etapa 11).
+     *
+     * incluirCancelados=true traz tambem as canceladas, com autor e motivo do
+     * cancelamento â€” necessario para a tela mostrar o que foi desfeito.
+     */
+    listarAjustes: function (params) {
+      var p = params || {};
+      return requisitar('/api/triagem/ajustes' + montarQuery({
+        mes: p.mes,
+        de: p.de,
+        ate: p.ate,
+        colaboradorId: p.colaboradorId,
+        incluirCancelados: p.incluirCancelados ? '1' : null,
+      }));
+    },
+
+    criarFeriado: function (data, descricao, confirmadoPor, token) {
+      return requisitar('/api/triagem/feriado', {
+        metodo: 'POST',
+        token: token || null,
+        corpo: { data: data, descricao: descricao, confirmadoPor: confirmadoPor },
+      });
+    },
+
+    removerFeriado: function (data, token) {
+      return requisitar('/api/triagem/feriado?data=' + encodeURIComponent(data), {
+        metodo: 'DELETE',
+        token: token || null,
+      });
+    },
+
+    // ---------------------------------------------------------- relatorio
+    gerarRelatorio: function (mes, escopo, alvos, emitidoPor, token) {
+      var corpo = {
+        mes: mes,
+        escopo: escopo,
+        emitidoPor: emitidoPor,
+      };
+      if (escopo === 'individual') corpo.colaboradorId = alvos;
+      if (escopo === 'multiplo') corpo.colaboradores = alvos;
+
+      return requisitar('/api/relatorio/gerar', {
+        metodo: 'POST',
+        token: token || null,
+        corpo: corpo,
+      });
+    },
+
+    listaRelatorios: function (mes, escopo) {
+      return requisitar('/api/relatorio/lista' + montarQuery({
+        mes: mes,
+        escopo: escopo,
+      }));
+    },
+
+    detalheRelatorio: function (id) {
+      return requisitar('/api/relatorio/' + encodeURIComponent(id));
+    },
+
+    baixarRelatorio: function (id) {
+      return baixarArquivo('/api/relatorio/' + encodeURIComponent(id) + '/pdf');
+    },
+
+    // ---------------------------------------------------------- admin: escrita
+    //
+    // As quatro rotas abaixo foram entregues na Etapa 8.5 e EXISTEM no
+    // backend. Todas exigem sessao de tipo admin no header Authorization.
+    // Chamar sem sessao admin devolve 401; com sessao de colaborador,
+    // tambem 401, por decisao de seguranca registrada no roadmap.
+    criarColaborador: function (dados, token) {
+      return requisitar('/api/colaboradores', {
+        metodo: 'POST',
+        token: token || null,
+        corpo: dados,
+      });
+    },
+
+    atualizarColaborador: function (id, dados, token) {
+      return requisitar('/api/colaboradores/' + encodeURIComponent(id), {
+        metodo: 'PUT',
+        token: token || null,
+        corpo: dados,
+      });
+    },
+
+    /**
+     * Troca a senha de um colaborador (Etapa 8.5).
+     *
+     * Exige a senha atual: um administrador com sessao aberta em terminal
+     * compartilhado nao deve conseguir trocar a senha de outra pessoa sem
+     * conhecer a atual. O backend recusa sem ela.
+     */
+    alterarSenha: function (id, senhaAtual, senhaNova, confirmacao, token) {
+      return requisitar('/api/colaboradores/' + encodeURIComponent(id) + '/senha', {
+        metodo: 'PUT',
+        token: token || null,
+        corpo: {
+          senhaAtual: senhaAtual,
+          senhaNova: senhaNova,
+          confirmacao: confirmacao,
+        },
+      });
+    },
+
+    criarEscala: function (colaboradorId, dados, token) {
+      return requisitar('/api/colaboradores/' + encodeURIComponent(colaboradorId) + '/escala', {
+        metodo: 'POST',
+        token: token || null,
+        corpo: dados,
+      });
+    },
+
+    listarEscalas: function (colaboradorId) {
+      return requisitar('/api/escalas' + montarQuery({ colaboradorId: colaboradorId }));
+    },
+
+    escalaVigente: function (colaboradorId, data) {
+      return requisitar('/api/escalas/vigente' + montarQuery({
+        colaboradorId: colaboradorId,
+        data: data,
+      }));
+    },
+  };
+
+  global.Api = Api;
+})(window);
+
+---------------- FIM: js\api.js ----------------
+
+================================================================
+ARQUIVO: js\componentes.js
+Tamanho: 15.2 KB | Linhas: 491
+================================================================
+// ============================================================================
+// Componentes compartilhados de interface
+//
+// Nada aqui conhece regra de negocio. Sao apenas fabricas de DOM e
+// utilitarios de apresentacao, usados por todas as telas.
+//
+// Padrao de DOM: sem innerHTML com dado do usuario. Todo texto entra por
+// textContent, para nao abrir porta para injecao. innerHTML so e usado em
+// templates estaticos, sem interpolacao.
+//
+// ---------------------------------------------------------------------------
+// ACRESCIMO v2 (11/11/2026) â€” navAdmin (divida 35)
+//
+// PROBLEMA: a barra de navegacao administrativa estava copiada em CINCO
+// arquivos de tela â€” admin.js, colaboradores.js, escala.js, dashboard.js e
+// triagem.js. Cada um montava os itens a sua maneira:
+//
+//   admin.js          funcao navegacao(ativo, colaboradores, admins)
+//                     'texto:' nos itens sem contagem, filhos-array nos outros
+//   colaboradores.js  inline; 'texto:' nos inativos, filhos-array no ativo
+//   escala.js         inline; 'texto:' nos tres itens
+//   dashboard.js      inline; filhos-array em todos, 5 itens
+//   triagem.js        inline; filhos-array em todos, 5 itens
+//
+// Resultado pratico: a barra aparecia com 3 itens em tres telas e 5 em duas,
+// com rotulos divergentes ('Visao geral' contra 'Inicio') e, na tela de
+// triagem, os itens antigos renderizavam como TEXTO COLADO, porque o
+// atributo 'texto' e textContent e apagava a estrutura. Foi esse o defeito
+// visual que consumiu metade da Etapa 10.
+//
+// E toda tela nova exigia editar as anteriores, o que garantia que a
+// inconsistencia voltaria na tela seguinte.
+//
+// CORRECAO: navAdmin(rotaAtiva, opcoes) aqui, e as telas consomem.
+//
+// POR QUE OS ROTULOS FICAM AQUI, E NAO EM CADA TELA:
+// eram cinco copias da mesma lista. Com o mapa ITENS_ADMIN, um rotulo novo
+// se muda em um lugar. O custo e que este arquivo passa a conhecer os nomes
+// das rotas administrativas â€” aceitavel, porque e uma lista de NAVEGACAO,
+// nao de regra de negocio.
+//
+// ORDEM E ROTULOS sao os mesmos da Etapa 10, quando as cinco telas foram
+// unificadas: Inicio, Painel, Triagem, Colaboradores, Escalas. 'Inicio' e
+// curto de proposito â€” cinco itens com o mais longo deles em 'Visao geral'
+// estouram a largura em telas de 1280.
+//
+// ATENCAO AO CONTRATO DO el(): o atributo 'texto' vira textContent e APAGA
+// os filhos. Por isso NENHUM item usa 'texto' quando tem contagem â€” sempre
+// filhos-array com el('span'). Era exatamente essa mistura que quebrava.
+// ============================================================================
+(function (global) {
+  'use strict';
+
+  /**
+   * Cria um elemento com atributos e filhos.
+   * filhos aceita string (vira textNode) ou Node.
+   */
+  function el(tag, atributos, filhos) {
+    var elemento = document.createElement(tag);
+    var attrs = atributos || {};
+
+    Object.keys(attrs).forEach(function (chave) {
+      var valor = attrs[chave];
+      if (valor === null || valor === undefined || valor === false) return;
+
+      if (chave === 'classe' || chave === 'className') {
+        elemento.className = valor;
+      } else if (chave === 'texto') {
+        elemento.textContent = String(valor);
+      } else if (chave === 'html') {
+        // Uso restrito a template estatico, sem dado de usuario
+        elemento.innerHTML = valor;
+      } else if (chave.indexOf('on') === 0 && typeof valor === 'function') {
+        elemento.addEventListener(chave.slice(2).toLowerCase(), valor);
+      } else if (chave === 'dataset' && typeof valor === 'object') {
+        Object.keys(valor).forEach(function (k) {
+          elemento.dataset[k] = valor[k];
+        });
+      } else if (valor === true) {
+        elemento.setAttribute(chave, '');
+      } else {
+        elemento.setAttribute(chave, String(valor));
+      }
+    });
+
+    var lista = Array.isArray(filhos) ? filhos : (filhos === undefined ? [] : [filhos]);
+
+    lista.forEach(function (filho) {
+      if (filho === null || filho === undefined || filho === false) return;
+      if (typeof filho === 'string' || typeof filho === 'number') {
+        elemento.appendChild(document.createTextNode(String(filho)));
+      } else {
+        elemento.appendChild(filho);
+      }
+    });
+
+    return elemento;
+  }
+
+  /**
+   * Limpa um elemento.
+   */
+  function limpar(elemento) {
+    while (elemento && elemento.firstChild) {
+      elemento.removeChild(elemento.firstChild);
+    }
+    return elemento;
+  }
+
+  // ---------------------------------------------------------------- toast
+  var tempoToast = null;
+
+  function toast(mensagem, tipo) {
+    var area = document.getElementById('toast-area');
+    if (!area) return;
+
+    var classe = 'toast';
+    if (tipo === 'sucesso') classe += ' toast-sucesso';
+    if (tipo === 'erro') classe += ' toast-erro';
+
+    var item = el('div', { classe: classe, texto: mensagem });
+    area.appendChild(item);
+
+    if (tempoToast) clearTimeout(tempoToast);
+    tempoToast = setTimeout(function () {
+      item.style.opacity = '0';
+      item.style.transition = 'opacity 0.2s';
+      setTimeout(function () {
+        if (item.parentNode) item.parentNode.removeChild(item);
+      }, 220);
+    }, 3500);
+  }
+
+  // ---------------------------------------------------------------- modal
+  var modalResolve = null;
+
+  /**
+   * Modal de confirmacao. Devolve Promise<boolean>.
+   *
+   * opcoes: { titulo, mensagem, confirmar, cancelar, perigo }
+   */
+  function confirmarModal(opcoes) {
+    var op = opcoes || {};
+    var fundo = document.getElementById('modal-fundo');
+    var tituloEl = document.getElementById('modal-titulo');
+    var corpoEl = document.getElementById('modal-corpo');
+    var acoesEl = document.getElementById('modal-acoes');
+
+    if (!fundo) return Promise.resolve(false);
+
+    tituloEl.textContent = op.titulo || 'Confirmar';
+    limpar(corpoEl);
+
+    if (op.mensagem) {
+      corpoEl.appendChild(el('p', { texto: op.mensagem }));
+    }
+    if (op.conteudo) {
+      corpoEl.appendChild(op.conteudo);
+    }
+
+    limpar(acoesEl);
+
+    var btnCancelar = el('button', {
+      classe: 'botao botao-secundario',
+      texto: op.cancelar || 'Cancelar',
+      type: 'button',
+    });
+    var btnConfirmar = el('button', {
+      classe: 'botao' + (op.perigo ? ' botao-perigo' : ''),
+      texto: op.confirmar || 'Confirmar',
+      type: 'button',
+    });
+
+    btnCancelar.addEventListener('click', function () {
+      fecharModal(false);
+    });
+    btnConfirmar.addEventListener('click', function () {
+      fecharModal(true);
+    });
+
+    acoesEl.appendChild(btnCancelar);
+    acoesEl.appendChild(btnConfirmar);
+
+    fundo.hidden = false;
+    btnConfirmar.focus();
+
+    return new Promise(function (resolve) {
+      modalResolve = resolve;
+    });
+  }
+
+  function fecharModal(resultado) {
+    var fundo = document.getElementById('modal-fundo');
+    if (fundo) fundo.hidden = true;
+    if (modalResolve) {
+      modalResolve(Boolean(resultado));
+      modalResolve = null;
+    }
+  }
+
+  // Fecha o modal com ESC e clique no fundo
+  document.addEventListener('keydown', function (e) {
+    var fundo = document.getElementById('modal-fundo');
+    if (fundo && !fundo.hidden && e.key === 'Escape') {
+      fecharModal(false);
+    }
+  });
+
+  document.addEventListener('click', function (e) {
+    var fundo = document.getElementById('modal-fundo');
+    if (fundo && e.target === fundo) {
+      fecharModal(false);
+    }
+  });
+
+  // ------------------------------------------------------------- mensagens
+  /**
+   * Bloco de aviso. tipo: 'erro' | 'alerta' | 'info'
+   */
+  function aviso(tipo, titulo, mensagem) {
+    var classe = 'aviso aviso-' + (tipo || 'info');
+    var wrapper = el('div', { classe: classe, role: 'alert' });
+
+    if (titulo) {
+      wrapper.appendChild(el('span', { classe: 'aviso-titulo', texto: titulo }));
+    }
+    if (mensagem) {
+      wrapper.appendChild(document.createTextNode(mensagem));
+    }
+
+    return wrapper;
+  }
+
+  // ---------------------------------------------------------------- cartao
+  function cartao(titulo, conteudo, destaque) {
+    var classe = 'cartao' + (destaque ? ' cartao-destaque' : '');
+    var caixa = el('div', { classe: classe });
+
+    if (titulo) {
+      caixa.appendChild(el('h2', { classe: 'cartao-titulo', texto: titulo }));
+    }
+
+    var filhos = Array.isArray(conteudo) ? conteudo : [conteudo];
+    filhos.forEach(function (c) {
+      if (c) caixa.appendChild(c);
+    });
+
+    return caixa;
+  }
+
+  /**
+   * Selo de estado.
+   * variante: 'verde' | 'cinza' | 'vermelho' | 'ambar'
+   */
+  function selo(texto, variante) {
+    return el('span', {
+      classe: 'selo selo-' + (variante || 'cinza'),
+      texto: texto,
+    });
+  }
+
+  // --------------------------------------------------------------- tabela
+  /**
+   * Tabela generica.
+   * colunas: [{ chave, rotulo, alinhamento }]
+   * linhas:  array de objetos
+   * vazioMensagem: texto quando nao ha linhas
+   */
+  function tabela(colunas, linhas, vazioMensagem) {
+    var area = el('div', { classe: 'tabela-area' });
+
+    if (!linhas || linhas.length === 0) {
+      area.appendChild(el('div', {
+        classe: 'estado-vazio',
+        texto: vazioMensagem || 'Nenhum registro encontrado.',
+      }));
+      return area;
+    }
+
+    var thead = el('thead');
+    var trCabecalho = el('tr');
+    colunas.forEach(function (c) {
+      trCabecalho.appendChild(el('th', {
+        texto: c.rotulo,
+        classe: c.alinhamento === 'direita' ? 'numero' : '',
+      }));
+    });
+    thead.appendChild(trCabecalho);
+
+    var tbody = el('tbody');
+    linhas.forEach(function (linha) {
+      var tr = el('tr');
+      colunas.forEach(function (c) {
+        var valor = typeof c.valor === 'function' ? c.valor(linha) : linha[c.chave];
+        var td = el('td', {
+          classe: c.alinhamento === 'direita' ? 'numero'
+               : c.alinhamento === 'centro' ? 'centralizado' : '',
+        });
+
+        if (valor instanceof Node) {
+          td.appendChild(valor);
+        } else {
+          td.textContent = valor === null || valor === undefined ? '--' : String(valor);
+        }
+
+        tr.appendChild(td);
+      });
+      tbody.appendChild(tr);
+    });
+
+    area.appendChild(el('table', null, [thead, tbody]));
+    return area;
+  }
+
+  // ------------------------------------------------------------ formatacao
+  /**
+   * dd/mm/aaaa a partir de YYYY-MM-DD.
+   */
+  function dataBr(iso) {
+    if (!iso || typeof iso !== 'string') return '--';
+    var partes = iso.slice(0, 10).split('-');
+    if (partes.length !== 3) return iso;
+    return partes[2] + '/' + partes[1] + '/' + partes[0];
+  }
+
+  /**
+   * dd/mm/aaaa hh:mm a partir de 'YYYY-MM-DD HH:MM:SS'.
+   *
+   * Existe porque dataBr corta no dia e o administrador precisa ver a HORA
+   * da decisao de triagem â€” saber que foi "11/11" nao basta para conferir
+   * ordem de eventos. Segundos sao descartados: poluem sem informar.
+   *
+   * Defensiva: entrada sem hora devolve so a data; entrada invalida devolve
+   * a string original, para a linha mostrar algo em vez de vazio.
+   *
+   * ATENCAO: a tela de triagem chegou a chamar dataHoraBr antes de ele
+   * existir, e o TypeError derrubava o forEach deixando o bloco de decididos
+   * vazio. Por isso a funcao agora e exportada e testada.
+   */
+  function dataHoraBr(valor) {
+    if (!valor || typeof valor !== 'string') return '--';
+
+    var bruto = valor.trim().replace('T', ' ');
+    var partes = bruto.split(' ');
+
+    if (partes.length === 0 || !partes[0]) return bruto;
+
+    var somenteData = partes[0].split('-');
+    if (somenteData.length !== 3) return bruto;
+
+    var data = somenteData[2] + '/' + somenteData[1] + '/' + somenteData[0];
+
+    if (partes.length < 2) return data;
+
+    var hora = partes[1].split(':');
+    if (hora.length < 2) return data;
+
+    return data + ' ' + hora[0] + ':' + hora[1];
+  }
+
+  /**
+   * mm/aaaa a partir de YYYY-MM.
+   */
+  function mesBr(mes) {
+    if (!mes || typeof mes !== 'string') return '--';
+    var partes = mes.split('-');
+    if (partes.length !== 2) return mes;
+    return partes[1] + '/' + partes[0];
+  }
+
+  /**
+   * Minutos em HH:MM, com sinal quando negativo.
+   */
+  function minutosHhMm(minutos) {
+    if (minutos === null || minutos === undefined || !Number.isFinite(minutos)) {
+      return '--:--';
+    }
+
+    var sinal = minutos < 0 ? '-' : '';
+    var abs = Math.abs(minutos);
+    var h = Math.floor(abs / 60);
+    var m = Math.round(abs % 60);
+
+    return sinal +
+      String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0');
+  }
+
+  /**
+   * Mes corrente em YYYY-MM.
+   */
+  function mesAtual() {
+    var d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+  }
+
+  /**
+   * Data de hoje em YYYY-MM-DD.
+   */
+  function hojeIso() {
+    var d = new Date();
+    return d.getFullYear() + '-' +
+      String(d.getMonth() + 1).padStart(2, '0') + '-' +
+      String(d.getDate()).padStart(2, '0');
+  }
+
+  // ------------------------------------------------------ navegacao admin
+  /**
+   * Itens da navegacao administrativa, na ordem de exibicao.
+   *
+   * Fonte unica. Antes da v2 esta lista estava copiada em cinco arquivos.
+   * 'Inicio' e deliberadamente curto: cinco abas precisam caber em 1280px.
+   */
+  var ITENS_ADMIN = [
+    { rota: 'admin', rotulo: 'Inicio' },
+    { rota: 'dashboard', rotulo: 'Painel' },
+    { rota: 'triagem', rotulo: 'Triagem' },
+    { rota: 'colaboradores', rotulo: 'Colaboradores' },
+    { rota: 'escala', rotulo: 'Escalas' },
+  ];
+
+  /**
+   * Barra de navegacao das telas administrativas.
+   *
+   * rotaAtiva: nome da rota atual, sem '#/' (ex.: 'triagem').
+   * opcoes.contagens: objeto { colaboradores: 6 } â€” contagem opcional por
+   *   rota, exibida como selo ao lado do rotulo. Rotas sem contagem ficam
+   *   sem selo.
+   *
+   * CONTRATO: item com contagem NUNCA usa o atributo 'texto'. O el() trata
+   * 'texto' como textContent e apagaria os filhos â€” foi assim que a barra
+   * virou texto colado na tela de triagem.
+   */
+  function navAdmin(rotaAtiva, opcoes) {
+    var op = opcoes || {};
+    var contagens = op.contagens || {};
+
+    function item(entrada) {
+      var filhos = [el('span', { texto: entrada.rotulo })];
+      var contagem = contagens[entrada.rota];
+
+      if (contagem !== null && contagem !== undefined) {
+        filhos.push(el('span', { classe: 'contagem', texto: String(contagem) }));
+      }
+
+      return el('a', {
+        href: '#/' + entrada.rota,
+        classe: 'admin-nav-item' + (entrada.rota === rotaAtiva ? ' ativo' : ''),
+      }, filhos);
+    }
+
+    var filhos = ITENS_ADMIN.map(item);
+
+    return el('nav', {
+      classe: 'admin-nav',
+      'aria-label': 'Secoes administrativas',
+    }, filhos);
+  }
+
+  // ---------------------------------------------------------------- estados
+  function carregando(texto) {
+    return el('div', { classe: 'carregando' }, [
+      el('div', { classe: 'spinner', 'aria-hidden': 'true' }),
+      el('p', { texto: texto || 'Carregando.' }),
+    ]);
+  }
+
+  function estadoVazio(texto) {
+    return el('div', { classe: 'estado-vazio', texto: texto || 'Nada por aqui.' });
+  }
+
+  global.Componentes = {
+    el: el,
+    limpar: limpar,
+    toast: toast,
+    confirmarModal: confirmarModal,
+    fecharModal: fecharModal,
+    aviso: aviso,
+    cartao: cartao,
+    selo: selo,
+    tabela: tabela,
+    dataBr: dataBr,
+    dataHoraBr: dataHoraBr,
+    mesBr: mesBr,
+    minutosHhMm: minutosHhMm,
+    mesAtual: mesAtual,
+    hojeIso: hojeIso,
+    navAdmin: navAdmin,
+    carregando: carregando,
+    estadoVazio: estadoVazio,
+  };
+})(window);
+
+---------------- FIM: js\componentes.js ----------------
+
+================================================================
+ARQUIVO: js\componentes-v2.js
+Tamanho: 19.7 KB | Linhas: 566
+================================================================
+// ============================================================================
+// Componentes v2 â€” extensao de Componentes (design v2)
+//
+// POR QUE UM ARQUIVO DE EXTENSAO, E NAO UMA NOVA VERSAO DO componentes.js
+//   O componentes.js atual e consumido pelas oito telas. Reescreve-lo inteiro,
+//   mesmo preservando tudo, e risco sem retorno: qualquer linha perdida na
+//   transcricao quebra uma tela que hoje funciona.
+//   Este arquivo apenas ACRESCENTA e SOBRESCREVE referencias em
+//   window.Componentes. Rollback = apagar a tag <script>.
+//
+// ORDEM DE CARGA (index.html):
+//   api.js -> componentes.js -> componentes-v2.js -> roteador.js -> telas/*.js
+//   Precisa vir DEPOIS de componentes.js e ANTES das telas, porque as telas
+//   capturam a referencia em `var C = global.Componentes;` no momento da carga.
+//   Como o objeto e mutado no lugar (nao substituido), a referencia continua
+//   valida mesmo se a ordem inverter â€” mas manter a ordem correta e o certo.
+//
+// O QUE ESTE ARQUIVO ACRESCENTA
+//   icone(nome)            svg inline, traco Lucide, aria-hidden
+//   diaSemana(iso)         "Segunda-feira" a partir de "YYYY-MM-DD"
+//   iniciais(nome)         "WS" a partir de "Willians Souza"
+//   mesExtenso(mes)        "Novembro 2026"
+//   mesExtensoLongo(mes)   "Novembro de 2026"
+//   somarMes(mes, delta)   "2026-11" + 1 -> "2026-12"
+//   timelineCiclo(...)     as quatro etapas do ciclo com conectores
+//   esqueleto(quantidade)  cards de carregamento com shimmer
+//
+// O QUE ESTE ARQUIVO SOBRESCREVE
+//   navAdmin       aceita contadores; adiciona badge; mantem retrocompat
+//   estadoVazio    card com icone, titulo e subtitulo
+//   toast          icone e borda esquerda colorida
+//   carregando     mantido, mas as telas novas usam esqueleto()
+//
+// NADA DE REGRA DE NEGOCIO AQUI. So fabrica de DOM e formatacao.
+// ============================================================================
+
+(function (global) {
+  'use strict';
+
+  var C = global.Componentes;
+  if (!C) return;
+
+  var el = C.el;
+
+  // ---------------------------------------------------------------------------
+  // ICONES
+  //
+  // SVG inline, viewBox 24x24, stroke="currentColor", sem preenchimento.
+  // Traco no estilo Lucide: stroke-width 2, linecap e linejoin arredondados.
+  // aria-hidden="true" porque todo icone aqui acompanha texto visivel â€” um
+  // leitor de tela que anunciasse "imagem" ao lado de "Decidir" so atrapalharia.
+  //
+  // Construido com createElementNS, nao innerHTML: o padrao do projeto proibe
+  // innerHTML com dado variavel. O path e estatico, mas manter o padrao evita
+  // que a proxima pessoa use a mesma funcao para conteudo dinamico.
+  // ---------------------------------------------------------------------------
+
+  var SVG_NS = 'http://www.w3.org/2000/svg';
+
+  function criarSvg(caminhos, tamanho) {
+    var svg = document.createElementNS(SVG_NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', '2');
+    svg.setAttribute('stroke-linecap', 'round');
+    svg.setAttribute('stroke-linejoin', 'round');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('focusable', 'false');
+    var t = tamanho || 18;
+    svg.setAttribute('width', String(t));
+    svg.setAttribute('height', String(t));
+
+    caminhos.forEach(function (def) {
+      var no = document.createElementNS(SVG_NS, def[0]);
+      var attrs = def[1];
+      Object.keys(attrs).forEach(function (k) {
+        no.setAttribute(k, attrs[k]);
+      });
+      svg.appendChild(no);
+    });
+
+    return svg;
+  }
+
+  var ICONES = {
+    relogio: function () {
+      return criarSvg([
+        ['circle', { cx: '12', cy: '12', r: '10' }],
+        ['polyline', { points: '12 6 12 12 16 14' }],
+      ]);
+    },
+    grafico: function () {
+      return criarSvg([
+        ['line', { x1: '12', y1: '20', x2: '12', y2: '10' }],
+        ['line', { x1: '18', y1: '20', x2: '18', y2: '4' }],
+        ['line', { x1: '6', y1: '20', x2: '6', y2: '16' }],
+      ]);
+    },
+    mais: function () {
+      return criarSvg([
+        ['line', { x1: '12', y1: '5', x2: '12', y2: '19' }],
+        ['line', { x1: '5', y1: '12', x2: '19', y2: '12' }],
+      ]);
+    },
+    calendario: function () {
+      return criarSvg([
+        ['rect', { x: '3', y: '4', width: '18', height: '18', rx: '2' }],
+        ['line', { x1: '16', y1: '2', x2: '16', y2: '6' }],
+        ['line', { x1: '8', y1: '2', x2: '8', y2: '6' }],
+        ['line', { x1: '3', y1: '10', x2: '21', y2: '10' }],
+      ]);
+    },
+    'chevron-esq': function () {
+      return criarSvg([['polyline', { points: '15 18 9 12 15 6' }]]);
+    },
+    'chevron-dir': function () {
+      return criarSvg([['polyline', { points: '9 18 15 12 9 6' }]]);
+    },
+    'chevron-baixo': function () {
+      return criarSvg([['polyline', { points: '6 9 12 15 18 9' }]]);
+    },
+    usuario: function () {
+      return criarSvg([
+        ['path', { d: 'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2' }],
+        ['circle', { cx: '12', cy: '7', r: '4' }],
+      ]);
+    },
+    documento: function () {
+      return criarSvg([
+        ['path', { d: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z' }],
+        ['polyline', { points: '14 2 14 8 20 8' }],
+        ['line', { x1: '16', y1: '13', x2: '8', y2: '13' }],
+        ['line', { x1: '16', y1: '17', x2: '8', y2: '17' }],
+      ]);
+    },
+    'check-circulo': function () {
+      return criarSvg([
+        ['path', { d: 'M22 11.08V12a10 10 0 1 1-5.93-9.14' }],
+        ['polyline', { points: '22 4 12 14.01 9 11.01' }],
+      ]);
+    },
+    info: function () {
+      return criarSvg([
+        ['circle', { cx: '12', cy: '12', r: '10' }],
+        ['line', { x1: '12', y1: '16', x2: '12', y2: '12' }],
+        ['line', { x1: '12', y1: '8', x2: '12.01', y2: '8' }],
+      ]);
+    },
+    alvo: function () {
+      return criarSvg([
+        ['circle', { cx: '12', cy: '12', r: '10' }],
+        ['circle', { cx: '12', cy: '12', r: '6' }],
+        ['circle', { cx: '12', cy: '12', r: '2' }],
+      ]);
+    },
+    sair: function () {
+      return criarSvg([
+        ['path', { d: 'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4' }],
+        ['polyline', { points: '16 17 21 12 16 7' }],
+        ['line', { x1: '21', y1: '12', x2: '9', y2: '12' }],
+      ]);
+    },
+  };
+
+  /**
+   * Devolve um <svg> com aria-hidden. Nome desconhecido devolve null, para o
+   * chamador decidir â€” nunca um svg vazio, que renderiza como espaco fantasma.
+   */
+  function icone(nome, tamanho) {
+    var fabrica = ICONES[nome];
+    if (!fabrica) return null;
+    return fabrica(tamanho);
+  }
+
+  // ---------------------------------------------------------------------------
+  // FORMATACAO
+  // ---------------------------------------------------------------------------
+
+  /**
+   * "2026-11-16" -> "Segunda-feira".
+   *
+   * POR QUE O T12:00:00 E OBRIGATORIO
+   *   new Date('2026-11-16') sem hora e interpretado como UTC meia-noite. Em
+   *   fuso de Brasilia (UTC-3) isso vira 15/11 as 21h â€” domingo. O dia da
+   *   semana sairia errado em TODAS as datas. Ancorar ao meio-dia local deixa
+   *   12 horas de folga para qualquer fuso entre UTC-11 e UTC+12.
+   */
+  function diaSemana(iso) {
+    if (!iso || typeof iso !== 'string') return '';
+    var d = new Date(iso.slice(0, 10) + 'T12:00:00');
+    if (isNaN(d.getTime())) return '';
+    var nomes = [
+      'Domingo', 'Segunda-feira', 'TerÃ§a-feira', 'Quarta-feira',
+      'Quinta-feira', 'Sexta-feira', 'SÃ¡bado',
+    ];
+    return nomes[d.getDay()] || '';
+  }
+
+  /**
+   * "Willians David" -> "WD". "PendÃªncia do dia" -> "PD".
+   * Duas primeiras palavras, primeira letra de cada, maiuscula.
+   */
+  function iniciais(nome) {
+    var bruto = String(nome || '').trim();
+    if (!bruto) return '--';
+    var partes = bruto.split(/\s+/).filter(function (p) { return p.length > 0; });
+    if (partes.length === 0) return '--';
+    if (partes.length === 1) {
+      return partes[0].slice(0, 2).toUpperCase();
+    }
+    return (partes[0].charAt(0) + partes[1].charAt(0)).toUpperCase();
+  }
+
+  var MESES = [
+    'Janeiro', 'Fevereiro', 'MarÃ§o', 'Abril', 'Maio', 'Junho',
+    'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro',
+  ];
+
+  /** "2026-11" -> "Novembro 2026" */
+  function mesExtenso(mes) {
+    if (!mes || typeof mes !== 'string') return '--';
+    var partes = mes.split('-');
+    if (partes.length !== 2) return mes;
+    var indice = parseInt(partes[1], 10) - 1;
+    if (indice < 0 || indice > 11) return mes;
+    return MESES[indice] + ' ' + partes[0];
+  }
+
+  /** "2026-11" -> "Novembro de 2026" */
+  function mesExtensoLongo(mes) {
+    if (!mes || typeof mes !== 'string') return '--';
+    var partes = mes.split('-');
+    if (partes.length !== 2) return mes;
+    var indice = parseInt(partes[1], 10) - 1;
+    if (indice < 0 || indice > 11) return mes;
+    return MESES[indice] + ' de ' + partes[0];
+  }
+
+  /**
+   * "2026-11" + 1 -> "2026-12"; "2026-01" - 1 -> "2025-12".
+   * Aceita delta negativo. Sempre devolve "YYYY-MM".
+   */
+  function somarMes(mes, delta) {
+    if (!mes || typeof mes !== 'string') return mes;
+    var partes = mes.split('-');
+    if (partes.length !== 2) return mes;
+    var ano = parseInt(partes[0], 10);
+    var m = parseInt(partes[1], 10);
+    if (!isFinite(ano) || !isFinite(m)) return mes;
+    // Converte para indice absoluto de mes, soma, converte de volta.
+    var absoluto = ano * 12 + (m - 1) + (delta || 0);
+    var novoAno = Math.floor(absoluto / 12);
+    var novoMes = (absoluto % 12 + 12) % 12;
+    return novoAno + '-' + String(novoMes + 1).padStart(2, '0');
+  }
+
+  // ---------------------------------------------------------------------------
+  // TIMELINE DO CICLO
+  //
+  // Mostra as quatro etapas do ciclo na ordem fixa, registradas em verde solido,
+  // faltantes em circulo tracejado vermelho. O conector entre etapas carrega o
+  // estado do percurso:
+  //
+  //   as duas pontas registradas          -> linha solida verde
+  //   origem registrada, destino faltante -> tracejada verde (caminho parou aqui)
+  //   origem faltante                     -> tracejada vermelha (nao chegou)
+  //
+  // PONTA REGISTRADA E DESTINO FALTANTE E O CASO MAIS INFORMATIVO: mostra
+  // exatamente onde o ciclo foi interrompido. Por isso o tracejado verde, e nao
+  // vermelho â€” nao houve erro, houve interrupcao depois de um registro valido.
+  // ---------------------------------------------------------------------------
+
+  var ORDEM_CICLO = ['entrada', 'saida_almoco', 'retorno_almoco', 'saida'];
+
+  var ROTULO_ETAPA = {
+    entrada: 'Entrada',
+    saida_almoco: 'SaÃ­da almoÃ§o',
+    retorno_almoco: 'Retorno almoÃ§o',
+    saida: 'SaÃ­da',
+  };
+
+  /**
+   * horarios aceita:
+   *   { entrada: '08:00', saida_almoco: '12:00' }        (mapa direto)
+   *   [{ tipo: 'entrada', timestamp: '2026-11-16 08:00:00' }]  (lista de marcacoes)
+   * Sem horario, mostra so o circulo â€” nunca inventa hora.
+   */
+  function normalizarHorarios(horarios) {
+    var mapa = {};
+    if (!horarios) return mapa;
+
+    if (Array.isArray(horarios)) {
+      horarios.forEach(function (m) {
+        if (!m || !m.tipo) return;
+        var bruto = m.timestamp || m.hora || '';
+        var texto = String(bruto);
+        // 'YYYY-MM-DD HH:MM:SS' -> 'HH:MM'
+        var achado = texto.match(/(\d{2}:\d{2})/);
+        if (achado) mapa[m.tipo] = achado[1];
+      });
+      return mapa;
+    }
+
+    if (typeof horarios === 'object') {
+      Object.keys(horarios).forEach(function (tipo) {
+        var valor = horarios[tipo];
+        if (!valor) return;
+        var texto = String(valor);
+        var achado = texto.match(/(\d{2}:\d{2})/);
+        if (achado) mapa[tipo] = achado[1];
+      });
+    }
+
+    return mapa;
+  }
+
+  function timelineCiclo(registrados, faltando, horarios) {
+    var mapaReg = {};
+    (registrados || []).forEach(function (t) { mapaReg[t] = true; });
+
+    var mapaFalta = {};
+    (faltando || []).forEach(function (t) { mapaFalta[t] = true; });
+
+    var mapaHora = normalizarHorarios(horarios);
+
+    var linha = el('div', {
+      classe: 'triagem-ciclo',
+      role: 'list',
+      'aria-label': 'Ciclo de batidas do dia',
+    });
+
+    ORDEM_CICLO.forEach(function (tipo, indice) {
+      var registrada = Boolean(mapaReg[tipo]);
+      var faltante = Boolean(mapaFalta[tipo]);
+
+      // Etapa fora do ciclo conhecido e ignorada: nao inventa etapa.
+      var etapa = el('div', {
+        classe: 'triagem-ciclo-etapa' + (faltante && !registrada ? ' faltante' : ''),
+        role: 'listitem',
+      });
+
+      var marca = el('span', {
+        classe: 'triagem-ciclo-marca',
+        'aria-label': registrada
+          ? ROTULO_ETAPA[tipo] + ' registrada'
+          : ROTULO_ETAPA[tipo] + ' faltante',
+      });
+
+      if (registrada) {
+        var check = icone('check-circulo', 13);
+        if (check) marca.appendChild(check);
+      }
+
+      etapa.appendChild(marca);
+      etapa.appendChild(el('span', {
+        classe: 'triagem-ciclo-rotulo',
+        texto: ROTULO_ETAPA[tipo],
+      }));
+      etapa.appendChild(el('span', {
+        classe: 'triagem-ciclo-hora',
+        texto: registrada ? (mapaHora[tipo] || 'â€”') : 'â€”',
+      }));
+
+      linha.appendChild(etapa);
+
+      // Conector depois de cada etapa, menos na ultima.
+      if (indice < ORDEM_CICLO.length - 1) {
+        var proximo = ORDEM_CICLO[indice + 1];
+        var proximoReg = Boolean(mapaReg[proximo]);
+        var proximoFalta = Boolean(mapaFalta[proximo]);
+
+        var classeConector = 'triagem-ciclo-conector';
+        if (registrada && proximoReg) {
+          // solido verde: caminho completo entre dois pontos registrados
+        } else if (registrada && proximoFalta) {
+          classeConector += ' de-registrado-para-faltante';
+        } else {
+          classeConector += ' para-faltante';
+        }
+
+        linha.appendChild(el('span', {
+          classe: classeConector,
+          'aria-hidden': 'true',
+        }));
+      }
+    });
+
+    return linha;
+  }
+
+  // ---------------------------------------------------------------------------
+  // NAVEGACAO ADMINISTRATIVA â€” v2
+  //
+  // RETROCOMPATIBILIDADE E OBRIGATORIA AQUI.
+  //   As cinco telas administrativas chamam navAdmin(rota).
+  //   A tela de colaboradores pode chamar navAdmin(rota, { contagens: { colaboradores: 6 } })
+  //   A triagem v6 chama navAdmin(rota, { triagem: 4, colaboradores: 6 })
+  //
+  // O segundo argumento e normalizado: se tiver a chave 'contagens', usa ela;
+  // caso contrario, usa o proprio objeto como mapa de contagens.
+  // Sem essa normalizacao, o badge apareceria em quatro telas que nao o pediram.
+  // ---------------------------------------------------------------------------
+
+  var ITENS_ADMIN = [
+    { rota: 'admin', rotulo: 'InÃ­cio', icone: null },
+    { rota: 'dashboard', rotulo: 'Painel', icone: null },
+    { rota: 'triagem', rotulo: 'Triagem', icone: null },
+    { rota: 'colaboradores', rotulo: 'Colaboradores', icone: null },
+    { rota: 'escala', rotulo: 'Escalas', icone: null },
+  ];
+
+  // Rotas cujo badge e NEUTRO (cinza). As demais usam o verde de alerta/contagem.
+  // Colaboradores e contagem de cadastro, nao de trabalho pendente: pinta-la de
+  // verde ao lado de "Triagem 4" faria o olho ler as duas como a mesma coisa.
+  var ROTAS_NEUTRAS = { colaboradores: true, escala: true, admin: true, dashboard: true };
+
+  function navAdmin(rotaAtiva, opcoes) {
+    var op = opcoes || {};
+    var contagens = op.contagens && typeof op.contagens === 'object' ? op.contagens : op;
+
+    function item(entrada) {
+      var filhos = [el('span', { texto: entrada.rotulo })];
+
+      if (entrada.icone) {
+        var ic = icone(entrada.icone, 16);
+        if (ic) filhos.unshift(ic);
+      }
+
+      var contagem = contagens[entrada.rota];
+      if (contagem !== null && contagem !== undefined && contagem !== '') {
+        filhos.push(el('span', {
+          classe: 'contagem' + (ROTAS_NEUTRAS[entrada.rota] ? ' neutra' : ''),
+          texto: String(contagem),
+        }));
+      }
+
+      return el('a', {
+        href: '#/' + entrada.rota,
+        classe: 'admin-nav-item' + (entrada.rota === rotaAtiva ? ' ativo' : ''),
+        'aria-current': entrada.rota === rotaAtiva ? 'page' : null,
+      }, filhos);
+    }
+
+    return el('nav', {
+      classe: 'admin-nav',
+      'aria-label': 'SeÃ§Ãµes administrativas',
+    }, ITENS_ADMIN.map(item));
+  }
+
+  // ---------------------------------------------------------------------------
+  // ESTADO VAZIO â€” v2
+  //
+  // Assinatura antiga: estadoVazio('texto')          -> titulo era o texto
+  // Assinatura nova:   estadoVazio(titulo, subtitulo)
+  //
+  // Mantida a compatibilidade: um argumento so continua funcionando e vira o
+  // titulo. Todas as telas atuais chamam com um argumento.
+  // ---------------------------------------------------------------------------
+
+  function estadoVazio(titulo, subtitulo) {
+    var caixa = el('div', { classe: 'estado-vazio' });
+
+    var circulo = el('div', { classe: 'estado-vazio-icone', 'aria-hidden': 'true' });
+    var doc = icone('documento', 28);
+    if (doc) circulo.appendChild(doc);
+    caixa.appendChild(circulo);
+
+    caixa.appendChild(el('p', {
+      classe: 'estado-vazio-titulo',
+      texto: titulo || 'Nada por aqui.',
+    }));
+
+    if (subtitulo) {
+      caixa.appendChild(el('p', {
+        classe: 'estado-vazio-subtitulo',
+        texto: subtitulo,
+      }));
+    }
+
+    return caixa;
+  }
+
+  // ---------------------------------------------------------------------------
+  // TOAST â€” v2
+  //
+  // Acrescenta icone e borda esquerda colorida. A assinatura e a mesma:
+  // toast(mensagem, tipo). O comportamento de 3,5 s e o mesmo.
+  // ---------------------------------------------------------------------------
+
+  var tempoToast = null;
+
+  function toast(mensagem, tipo) {
+    var area = document.getElementById('toast-area');
+    if (!area) return;
+
+    var classe = 'toast';
+    var nomeIcone = 'info';
+    if (tipo === 'sucesso') { classe += ' toast-sucesso'; nomeIcone = 'check-circulo'; }
+    if (tipo === 'erro') { classe += ' toast-erro'; nomeIcone = 'info'; }
+
+    var item = el('div', { classe: classe, role: tipo === 'erro' ? 'alert' : 'status' });
+
+    var ic = icone(nomeIcone, 18);
+    if (ic) item.appendChild(ic);
+    item.appendChild(el('span', { texto: String(mensagem || '') }));
+
+    area.appendChild(item);
+
+    if (tempoToast) clearTimeout(tempoToast);
+    tempoToast = setTimeout(function () {
+      item.style.opacity = '0';
+      item.style.transition = 'opacity 0.2s';
+      setTimeout(function () {
+        if (item.parentNode) item.parentNode.removeChild(item);
+      }, 220);
+    }, 3500);
+  }
+
+  // ---------------------------------------------------------------------------
+  // ESQUELETO DE CARREGAMENTO
+  //
+  // Substitui o spinner nas telas que tem estrutura de card. O spinner continua
+  // existindo em C.carregando para quem preferir.
+  //
+  //   esqueleto(3, 'card')   tres blocos altos
+  //   esqueleto(4, 'linha')  quatro blocos de linha de pendencia
+  // ---------------------------------------------------------------------------
+
+  function esqueleto(quantidade, formato) {
+    var n = quantidade || 3;
+    var classeBloco = formato === 'linha'
+      ? 'triagem-esqueleto-linha'
+      : 'triagem-esqueleto-card';
+
+    var area = el('div', {
+      classe: formato === 'linha' ? null : 'triagem-esqueleto',
+      'aria-hidden': 'true',
+    });
+
+    for (var i = 0; i < n; i++) {
+      area.appendChild(el('div', { classe: 'esqueleto ' + classeBloco }));
+    }
+
+    return area;
+  }
+
+  // ---------------------------------------------------------------------------
+  // EXPORTACAO â€” acrescenta e sobrescreve, nunca substitui o objeto
+  // ---------------------------------------------------------------------------
+
+  C.icone = icone;
+  C.diaSemana = diaSemana;
+  C.iniciais = iniciais;
+  C.mesExtenso = mesExtenso;
+  C.mesExtensoLongo = mesExtensoLongo;
+  C.somarMes = somarMes;
+  C.timelineCiclo = timelineCiclo;
+  C.esqueleto = esqueleto;
+  C.navAdmin = navAdmin;
+  C.estadoVazio = estadoVazio;
+  C.toast = toast;
+  C.ORDEM_CICLO = ORDEM_CICLO;
+  C.ROTULO_ETAPA = ROTULO_ETAPA;
+
+})(window);
+
+---------------- FIM: js\componentes-v2.js ----------------
+
+================================================================
+ARQUIVO: js\roteador.js
+Tamanho: 4.7 KB | Linhas: 182
+================================================================
+// ============================================================================
+// Roteador de telas por hash de URL
+//
+// Cada tela e um modulo registrado com um nome e uma funcao de render.
+// A funcao recebe o container e os parametros extraidos da rota.
+//
+// Formato: #/nome-da-tela  ou  #/nome-da-tela?chave=valor
+//
+// Por que hash e nao History API: o backend serve arquivos estaticos e nao
+// faz fallback de rota. Com hash, um F5 em #/dashboard recarrega a mesma
+// coisa, sem 404. History API exigiria configurar fallback no servidor,
+// que esta fora do escopo da Etapa 6.
+//
+// CICLO DE VIDA: cada tela pode expor uma funcao 'destruir' no objeto de
+// retorno. Ela e chamada antes de trocar de tela, para cancelar timers e
+// fetches em andamento. Sem isso, um polling continua rodando depois de
+// sair da tela.
+//
+// PADRAO: IIFE que expoe window.Roteador. O frontend nao usa modulo ES
+// nem bundler â€” os scripts carregam na ordem do index.html e conversam
+// por variavel global. Isso e deliberado: sem build, sem node_modules.
+// ============================================================================
+
+(function (global) {
+  'use strict';
+
+  var telas = {};
+  var telaAtual = null;
+  var container = null;
+
+  /**
+   * Registra uma tela.
+   * definir: function(container, params) -> { destruir?: function }
+   */
+  function registrar(nome, definir) {
+    telas[nome] = definir;
+  }
+
+  /**
+   * Le a rota atual do hash.
+   * "#/dashboard?mes=2026-11" -> { nome: 'dashboard', params: { mes: '2026-11' } }
+   */
+  function lerRota() {
+    var bruto = (global.location.hash || '').replace(/^#\/?/, '');
+
+    if (!bruto) {
+      return { nome: 'inicio', params: {} };
+    }
+
+    var partes = bruto.split('?');
+    var nome = partes[0];
+    var params = {};
+
+    if (partes[1]) {
+      partes[1].split('&').forEach(function (par) {
+        if (!par) return;
+        var kv = par.split('=');
+        params[decodeURIComponent(kv[0])] = decodeURIComponent(kv[1] || '');
+      });
+    }
+
+    return { nome: nome, params: params };
+  }
+
+  /**
+   * Navega para uma tela. Muda o hash, que dispara render.
+   */
+  function ir(nome, params) {
+    var query = '';
+
+    if (params && Object.keys(params).length > 0) {
+      query = '?' + Object.keys(params)
+        .filter(function (k) {
+          return params[k] !== null && params[k] !== undefined;
+        })
+        .map(function (k) {
+          return encodeURIComponent(k) + '=' + encodeURIComponent(params[k]);
+        })
+        .join('&');
+    }
+
+    var novo = '#/' + nome + query;
+
+    if (global.location.hash === novo) {
+      render();
+    } else {
+      global.location.hash = novo;
+    }
+  }
+
+  /**
+   * Renderiza a tela da rota atual.
+   */
+  async function render() {
+    var rota = lerRota();
+
+    // Destroi a tela anterior, se ela pediu limpeza
+    if (telaAtual && typeof telaAtual.destruir === 'function') {
+      try {
+        telaAtual.destruir();
+      } catch (e) {
+        console.error('[roteador] falha ao destruir tela anterior:', e);
+      }
+    }
+    telaAtual = null;
+
+    if (!container) {
+      container = document.getElementById('conteudo');
+    }
+    if (!container) return;
+
+    var definir = telas[rota.nome];
+
+    // Tela desconhecida cai na inicial
+    if (!definir) {
+      if (rota.nome !== 'inicio') {
+        ir('inicio');
+        return;
+      }
+      if (!telas.inicio) {
+        container.textContent = 'Tela nao encontrada: ' + rota.nome;
+        return;
+      }
+      definir = telas.inicio;
+    }
+
+    while (container.firstChild) {
+      container.removeChild(container.firstChild);
+    }
+
+    try {
+      telaAtual = (await definir(container, rota.params)) || {};
+    } catch (e) {
+      console.error('[roteador] falha ao renderizar ' + rota.nome + ':', e);
+      var Componentes = global.Componentes;
+      if (Componentes) {
+        container.appendChild(
+          Componentes.aviso(
+            'erro',
+            'Falha ao abrir a tela',
+            e && e.message ? e.message : 'Erro desconhecido.'
+          )
+        );
+      } else {
+        container.textContent = 'Falha ao abrir a tela: ' +
+          (e && e.message ? e.message : 'erro desconhecido');
+      }
+    }
+
+    global.scrollTo(0, 0);
+  }
+
+  /**
+   * Liga o roteador ao hash da URL.
+   */
+  function iniciar(nomeInicial) {
+    global.addEventListener('hashchange', render);
+
+    if (!global.location.hash && nomeInicial) {
+      global.location.hash = '#/' + nomeInicial;
+    } else {
+      render();
+    }
+  }
+
+  /**
+   * Lista as telas registradas.
+   */
+  function listar() {
+    return Object.keys(telas);
+  }
+
+  global.Roteador = {
+    registrar: registrar,
+    ir: ir,
+    iniciar: iniciar,
+    render: render,
+    lerRota: lerRota,
+    listar: listar,
+  };
+
+})(window);
+
+---------------- FIM: js\roteador.js ----------------
+
+================================================================
+ARQUIVO: js\app.js
+Tamanho: 7.9 KB | Linhas: 217
+================================================================
+// ============================================================================
+// Ponto de entrada do frontend
+//
+// Registra as telas no roteador e inicia. E o ultimo script do index.html.
+//
+// ROTAS NA ETAPA 10:
+//   #/login         -> tela de identificacao (padrao)
+//   #/marcacao      -> tela de marcacao de ponto (Etapa 8)
+//   #/admin         -> area administrativa inicial (Etapa 9)
+//   #/dashboard     -> painel de pendencias (Etapa 10)
+//   #/triagem       -> lista e decisao de pendencias (Etapa 10)
+//   #/colaboradores -> lista e cadastro de colaborador (Etapa 9)
+//   #/escala        -> vigencia e excecao pontual (Etapa 9)
+//   #/verificacao   -> diagnostico de contrato (Etapa 6)
+//
+// ---------------------------------------------------------------------------
+// v4 (11/11/2026, Etapa 10) â€” DASHBOARD E TRIAGEM
+//
+// Duas rotas novas: #/dashboard e #/triagem. As duas seguem o mesmo padrao
+// das administrativas da Etapa 9: registro com verificacao de tipo e
+// fallback para o login, mais aviso no console quando o script falta.
+//
+// NOTA SOBRE #/triagem: a tela e registrada aqui ANTES de o arquivo existir.
+// O registrar() ja trata a ausencia com console.warn e fallback para o
+// login, entao nao ha risco de rota vazia. Quando triagem.js for entregue,
+// so o <script> no index.html precisa ser adicionado â€” este arquivo nao
+// muda de novo.
+//
+// ---------------------------------------------------------------------------
+// v3 (06/11/2026, Etapa 9) â€” RODAPE DINAMICO E TELAS ADMINISTRATIVAS
+//
+// 1. O RODAPE DEIXOU DE SER FIXO. A v2 gravava 'Etapa 8 - marcacao' na
+//    inicializacao e nunca mais tocava. Com as telas administrativas, isso
+//    passou a mentir: em #/colaboradores o rodape continuava dizendo
+//    "Etapa 8 - marcacao". Isso e a divida 15 do roadmap.
+//
+//    A correcao usa um mapa ROTULOS, indexado pelo nome da rota, e uma
+//    funcao atualizarRodape(nome) chamada pelo roteador a cada render.
+//    Rota desconhecida cai num rotulo padrao, em vez de exibir nada.
+//
+// 2. TRES TELAS NOVAS registraram-se no roteador: admin, colaboradores e
+//    escala. Cada uma tem fallback: se o script nao carregou, o app
+//    registra o login em vez de deixar a rota vazia.
+//
+// 3. O HOOK DE RODAPE E PASSADO AO ROTEADOR sem alterar o contrato dele.
+//    Em vez de mudar a assinatura de Roteador.render(), o app registra um
+//    listener de hashchange que roda DEPOIS do render. Simples, sem
+//    acoplamento novo no roteador.
+// ============================================================================
+
+(function (global) {
+  'use strict';
+
+  var Roteador = global.Roteador;
+  var Telas = global.Telas || {};
+
+  /**
+   * Rotulo exibido no rodape direito, por rota.
+   */
+  var ROTULOS = {
+    inicio: 'Identificacao',
+    login: 'Identificacao',
+    marcacao: 'Marcacao de ponto',
+    verificacao: 'Diagnostico do sistema',
+    admin: 'Area administrativa',
+    dashboard: 'Painel de pendencias',
+    triagem: 'Triagem de pendencias',
+    colaboradores: 'Colaboradores',
+    escala: 'Escalas',
+  };
+
+  var ROTULO_PADRAO = 'Controle de Ponto';
+
+  function registrar(nome, definir) {
+    if (typeof definir !== 'function') {
+      console.error(
+        '[app] a tela "' + nome + '" nao foi carregada. ' +
+        'Verifique se a tag <script> correspondente existe no index.html ' +
+        'e se ela vem ANTES de app.js.'
+      );
+      return false;
+    }
+
+    Roteador.registrar(nome, definir);
+    return true;
+  }
+
+  var carregadas = [];
+
+  if (registrar('inicio', Telas.login)) carregadas.push('inicio');
+  if (registrar('login', Telas.login)) carregadas.push('login');
+  if (registrar('verificacao', Telas.verificacao)) carregadas.push('verificacao');
+
+  // --- Etapa 8: marcacao -------------------------------------------------
+  if (typeof Telas.marcacao === 'function') {
+    if (registrar('marcacao', Telas.marcacao)) carregadas.push('marcacao');
+  } else {
+    console.warn('[app] Telas.marcacao ausente. A rota #/marcacao usara o login.');
+    if (registrar('marcacao', Telas.login)) carregadas.push('marcacao');
+  }
+
+  // --- Etapa 9: administrativas -----------------------------------------
+  //
+  // Cada tela administrativa tem o seu fallback. Se o script faltar no
+  // index.html, a rota aponta para o login em vez de exibir "Tela nao
+  // encontrada". O console avisa qual falta.
+  if (typeof Telas.admin === 'function') {
+    if (registrar('admin', Telas.admin)) carregadas.push('admin');
+  } else {
+    console.warn('[app] Telas.admin ausente. A rota #/admin usara o login.');
+    if (registrar('admin', Telas.login)) carregadas.push('admin');
+  }
+
+  if (typeof Telas.colaboradores === 'function') {
+    if (registrar('colaboradores', Telas.colaboradores)) carregadas.push('colaboradores');
+  } else {
+    console.warn('[app] Telas.colaboradores ausente. A rota #/colaboradores usara o login.');
+    if (registrar('colaboradores', Telas.login)) carregadas.push('colaboradores');
+  }
+
+  if (typeof Telas.escala === 'function') {
+    if (registrar('escala', Telas.escala)) carregadas.push('escala');
+  } else {
+    console.warn('[app] Telas.escala ausente. A rota #/escala usara o login.');
+    if (registrar('escala', Telas.login)) carregadas.push('escala');
+  }
+
+  // --- Etapa 10: painel e triagem ---------------------------------------
+  //
+  // Registradas com o mesmo padrao. triagem ainda nao tem arquivo nesta
+  // entrega; o fallback cobre o intervalo sem quebrar a navegacao.
+  if (typeof Telas.dashboard === 'function') {
+    if (registrar('dashboard', Telas.dashboard)) carregadas.push('dashboard');
+  } else {
+    console.warn('[app] Telas.dashboard ausente. A rota #/dashboard usara o login.');
+    if (registrar('dashboard', Telas.login)) carregadas.push('dashboard');
+  }
+
+  if (typeof Telas.triagem === 'function') {
+    if (registrar('triagem', Telas.triagem)) carregadas.push('triagem');
+  } else {
+    console.warn(
+      '[app] Telas.triagem ausente. A rota #/triagem usara o login. ' +
+      'A tela entra na entrega seguinte da Etapa 10.'
+    );
+    if (registrar('triagem', Telas.login)) carregadas.push('triagem');
+  }
+
+  /**
+   * Atualiza o rodape conforme a rota atual.
+   *
+   * Le a rota do hash em vez de receber como parametro, para nao depender
+   * de mudar a assinatura do roteador. A leitura custa quase nada e
+   * mantem o roteador sem conhecimento de interface.
+   */
+  function atualizarRodape() {
+    var direita = document.getElementById('rodape-direita');
+
+    if (!direita) return;
+
+    var nome = 'inicio';
+
+    try {
+      var rota = Roteador.lerRota();
+      nome = rota && rota.nome ? rota.nome : 'inicio';
+    } catch (e) {
+      /* roteador sem lerRota: mantem o padrao */
+    }
+
+    direita.textContent = ROTULOS[nome] || ROTULO_PADRAO;
+  }
+
+  function prepararRodape() {
+    var esquerda = document.getElementById('rodape-esquerda');
+    if (esquerda) esquerda.textContent = 'Controle de Ponto';
+    atualizarRodape();
+  }
+
+  function diagnosticarTelaVazia() {
+    if (carregadas.length > 0) return false;
+
+    var container = document.getElementById('conteudo');
+    if (!container) return false;
+
+    while (container.firstChild) {
+      container.removeChild(container.firstChild);
+    }
+
+    var caixa = document.createElement('div');
+    caixa.className = 'aviso aviso-erro';
+
+    var titulo = document.createElement('span');
+    titulo.className = 'aviso-titulo';
+    titulo.textContent = 'Nenhuma tela carregou';
+    caixa.appendChild(titulo);
+
+    caixa.appendChild(document.createTextNode(
+      'O frontend carregou, mas os scripts das telas nao estao no index.html. ' +
+      'Confira a ordem das tags <script>: as telas devem vir antes de app.js.'
+    ));
+
+    container.appendChild(caixa);
+    return true;
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    prepararRodape();
+
+    if (diagnosticarTelaVazia()) return;
+
+    // Mantem o rodape em sincronia com a rota. O roteador dispara
+    // hashchange ao navegar; o listener abaixo roda depois do render.
+    global.addEventListener('hashchange', atualizarRodape);
+
+    Roteador.iniciar('login');
+  });
+})(window);
+
+---------------- FIM: js\app.js ----------------
+

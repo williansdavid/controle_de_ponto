@@ -1,0 +1,1829 @@
+DUMP 3-tela-triagem - CONTROLE DE PONTO
+Frontend: C:\sistema\Controle_de_Ponto\app\frontend
+Gerado: 2026-11-17 14:55:04
+
+================================================================
+ARQUIVO: js\telas\triagem.js
+Tamanho: 59 KB | Linhas: 1818
+================================================================
+// ============================================================================
+// Tela de triagem â€” v6 (redesign visual)
+//
+// AQUI O ADMINISTRADOR DECIDE. O dashboard (#/dashboard) so informa; esta tela
+// executa: decide pendencia, reverte decisao, cadastra feriado, LANCA BATIDA
+// FALTANTE e CANCELA batida de ajuste.
+//
+// ---------------------------------------------------------------------------
+// v6 (17/11/2026) â€” REDESENHO VISUAL. NENHUMA REGRA DE NEGOCIO MUDOU.
+//
+// O QUE MUDOU, E SO NA APRESENTACAO:
+//   1. Barra superior de filtros: setas de mes, seletor de mes estilizado com
+//      <input type="month"> sobreposto e transparente, select de colaborador
+//      com icone, e CHIPS DE FILTRO POR TIPO (novo campo estado.filtroTipo).
+//   2. Cards de resumo em tres colunas no lugar da faixa unica .triagem-contador.
+//   3. Card de pendencia em grid de quatro colunas: avatar, corpo, selos, acoes.
+//   4. Timeline do ciclo desenhada por C.timelineCiclo â€” quatro etapas com
+//      conectores que mostram onde o ciclo parou.
+//   5. Seccoes de decididos e ajustes com o mes por extenso a direita.
+//   6. Esqueleto de carregamento no lugar do spinner.
+//   7. Acentos em todos os textos visiveis. As CHAVES e VALORES de API
+//      continuam sem acento ('colaborador_sem_marcacao', 'saida_almoco').
+//
+// O QUE NAO MUDOU â€” VERIFICADO ITEM POR ITEM CONTRA A v5:
+//   Api.pendencias, Api.decididos, Api.listarAjustes, Api.decidir,
+//   Api.criarAjuste, Api.cancelarAjuste, Api.reverterDecisao,
+//   Api.criarFeriado â€” mesmas chamadas, mesmos argumentos, mesma ordem.
+//   lerSessaoAdmin, sessaoValida, voltarAoLogin â€” identicas.
+//   faltandoBruto, faltandoOrdenado, ehPendenciaDeDia â€” identicas.
+//   STATUS_DECISAO, ROTULO_STATUS, ROTULO_MARCACAO, ORDEM_CICLO â€” identicas.
+//   Codigos tratados: DIA_JA_DECIDIDO, MARCACAO_JA_EXISTE, JA_CANCELADA,
+//   NAO_E_AJUSTE, NAO_AUTENTICADO â€” todos preservados com as mesmas mensagens.
+//   Validacao de motivo obrigatorio nos tres casos â€” identica.
+//   Os quatro modais (decisao, ajuste, cancelamento, feriado) mais o de
+//   reversao â€” mesma estrutura de campos e mesma regra de habilitacao.
+//
+// ---------------------------------------------------------------------------
+// v5 (11/11/2026, Etapa 11) â€” AJUSTE E CANCELAMENTO NA INTERFACE
+//   Botao "Lancar batida" e bloco "Ajustes do periodo".
+//
+// v4 (11/11/2026, Etapa 11) â€” NAVEGACAO VIA COMPONENTE E dataHoraBr
+//   C.navAdmin('triagem'); C.dataHoraBr no lugar da funcao local.
+//
+// v2 (11/11/2026, Etapa 10) â€” BLOCO DE DECIDIDOS E REVERSAO PERSISTENTE
+//   Decidir pela tela fazia a linha desaparecer, sem caminho de volta.
+//   Solucao: GET /api/triagem/decididos + bloco com Reverter por linha.
+//
+// ---------------------------------------------------------------------------
+// FONTE: AS ROTAS DAS ETAPAS 9/10/11
+//
+//   GET    /api/triagem/pendencias?mes=YYYY-MM[&colaboradorId][&incluirHoje=1]
+//   GET    /api/triagem/decididos?mes=YYYY-MM[&colaboradorId]
+//   GET    /api/triagem/ajustes?mes=YYYY-MM[&colaboradorId][&incluirCancelados=1]
+//   GET    /api/triagem/resumo?mes=YYYY-MM
+//   POST   /api/triagem/decidir        { colaboradorId, data, status, motivo }
+//   POST   /api/triagem/ajuste         { colaboradorId, data, tipo, hora, motivo }
+//   POST   /api/triagem/feriado        { data, descricao }
+//   DELETE /api/triagem/decidir?colaboradorId=&data=
+//   DELETE /api/triagem/ajuste?marcacaoId=&motivo=&autorId=
+//   DELETE /api/triagem/feriado?data=
+//
+// ---------------------------------------------------------------------------
+// DIA_SEM_PRESENCA NAO TEM BOTAO
+//   O tipo 'dia_sem_presenca' e pendencia de DIA: colaboradorId e
+//   colaboradorNome vem nulos. Nao ha batida a lancar num dia sem ninguem, e
+//   nao ha decisao individual a tomar. Mostra nota informativa, nao acao.
+//
+// ---------------------------------------------------------------------------
+// MOTIVO E OBRIGATORIO EM TRES CASOS
+//   status_dia: 'falta_justificada' e 'ajustado'.
+//   ajuste e cancelamento: sempre.
+//
+// ---------------------------------------------------------------------------
+// DEPENDENCIAS DE CARGA (index.html)
+//   api.js, componentes.js, componentes-v2.js, roteador.js, telas/*.js, app.js
+//   Este arquivo usa C.icone, C.diaSemana, C.timelineCiclo, C.iniciais,
+//   C.mesExtenso, C.mesExtensoLongo, C.somarMes e C.esqueleto â€” todos
+//   definidos em componentes-v2.js. Sem ele, a tela quebra na primeira linha.
+// ============================================================================
+
+(function (global) {
+  'use strict';
+
+  var Api = global.Api;
+  var C = global.Componentes;
+
+  // ---------------------------------------------------------------------------
+  // MAPAS DE ROTULO â€” AQUI OS ACENTOS SAO OBRIGATORIOS
+  // Sao texto que o usuario le. As chaves (a esquerda) sao valores de API e
+  // NAO recebem acento: 'colaborador_sem_marcacao' continua exatamente assim.
+  // ---------------------------------------------------------------------------
+
+  var ROTULO_TIPO = {
+    colaborador_sem_marcacao: 'Sem marcaÃ§Ã£o',
+    divergencia_no_dia: 'DivergÃªncia no dia',
+    relogio_divergente: 'RelÃ³gio divergente',
+    dia_sem_presenca: 'Dia sem presenÃ§a',
+  };
+
+  var AJUDA_TIPO = {
+    colaborador_sem_marcacao: 'Escala prevista e nenhuma batida registrada.',
+    divergencia_no_dia: 'Ciclo de batidas incompleto ou fora da escala.',
+    relogio_divergente: 'MarcaÃ§Ã£o gravada com relÃ³gio fora da tolerÃ¢ncia.',
+    dia_sem_presenca: 'Dia com escala prevista e nenhuma batida de ninguÃ©m.',
+  };
+
+  var ROTULO_STATUS = {
+    ok: 'OK',
+    pendente: 'Pendente',
+    feriado: 'Feriado',
+    folga_nao_programada: 'Folga',
+    folga: 'Folga',
+    falta_justificada: 'Falta justificada',
+    falta_injustificada: 'Falta injustificada',
+    ajustado: 'Ajustado',
+  };
+
+  var ROTULO_MARCACAO = {
+    entrada: 'Entrada',
+    saida_almoco: 'SaÃ­da almoÃ§o',
+    retorno_almoco: 'Retorno almoÃ§o',
+    saida: 'SaÃ­da',
+  };
+
+  /**
+   * Ordem do ciclo. Lista os tipos que faltam na ordem certa, e nao na ordem
+   * que o Set do backend devolveu.
+   */
+  var ORDEM_CICLO = ['entrada', 'saida_almoco', 'retorno_almoco', 'saida'];
+
+  var STATUS_DECISAO = [
+    {
+      valor: 'folga_nao_programada',
+      rotulo: 'Folga',
+      descricao: 'Dia nÃ£o trabalhado, sem prejuÃ­zo.',
+      exigemMotivo: false,
+    },
+    {
+      valor: 'falta_justificada',
+      rotulo: 'Falta justificada',
+      descricao: 'AusÃªncia com justificativa registrada.',
+      exigemMotivo: true,
+    },
+    {
+      valor: 'falta_injustificada',
+      rotulo: 'Falta injustificada',
+      descricao: 'AusÃªncia sem justificativa.',
+      exigemMotivo: false,
+    },
+    {
+      valor: 'ajustado',
+      rotulo: 'Ajustado',
+      descricao: 'MarcaÃ§Ã£o corrigida pelo administrador.',
+      exigemMotivo: true,
+    },
+    {
+      valor: 'feriado',
+      rotulo: 'Feriado',
+      descricao: 'Dia de feriado.',
+      exigemMotivo: false,
+    },
+  ];
+
+  /**
+   * Configuracao visual por tipo de pendencia: cor da borda esquerda, cor do
+   * ponto do chip e variante do selo.
+   *
+   * FONTE UNICA. Se um tipo novo aparecer na API, ele cai no padrao cinza em vez
+   * de quebrar â€” e a tela mostra a chave crua no rotulo, o que denuncia o caso
+   * em vez de esconde-lo.
+   */
+  var VISUAL_TIPO = {
+    dia_sem_presenca: { cor: 'ambar', variante: 'ambar' },
+    divergencia_no_dia: { cor: 'azul', variante: 'azul' },
+    relogio_divergente: { cor: 'azul', variante: 'azul' },
+    colaborador_sem_marcacao: { cor: 'vermelho', variante: 'vermelho' },
+  };
+
+  // ---------------------------------------------------------------------------
+  // SESSAO â€” identica a v5
+  // ---------------------------------------------------------------------------
+
+  function lerSessaoAdmin() {
+    try {
+      var bruto = sessionStorage.getItem('ponto.sessao.admin');
+      return bruto ? JSON.parse(bruto) : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function sessaoValida(sessao) {
+    if (!sessao || !sessao.token || !sessao.expiraEm) return false;
+    var expira = new Date(String(sessao.expiraEm).replace(' ', 'T') + 'Z').getTime();
+    return Number.isFinite(expira) && expira > Date.now();
+  }
+
+  function voltarAoLogin(motivo) {
+    try {
+      sessionStorage.removeItem('ponto.sessao.admin');
+    } catch (e) { /* ignora */ }
+    if (motivo) C.toast(motivo, 'erro');
+    if (global.Roteador && typeof global.Roteador.ir === 'function') {
+      global.Roteador.ir('login');
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // ROTULOS E CLASSIFICACAO â€” identicos a v5
+  // ---------------------------------------------------------------------------
+
+  function rotuloTipo(tipo) {
+    return ROTULO_TIPO[tipo] || String(tipo || '').replace(/_/g, ' ');
+  }
+
+  function rotuloStatus(status) {
+    return ROTULO_STATUS[status] || String(status || '').replace(/_/g, ' ');
+  }
+
+  function rotuloMarcacao(tipo) {
+    return ROTULO_MARCACAO[tipo] || String(tipo || '').replace(/_/g, ' ');
+  }
+
+  function statusPorValor(valor) {
+    for (var i = 0; i < STATUS_DECISAO.length; i++) {
+      if (STATUS_DECISAO[i].valor === valor) return STATUS_DECISAO[i];
+    }
+    return null;
+  }
+
+  function ehPendenciaDeDia(p) {
+    return !p || p.colaboradorId === null || p.colaboradorId === undefined;
+  }
+
+  function nomeDoColaborador(p) {
+    if (!p) return '--';
+    if (p.colaboradorNome) return p.colaboradorNome;
+    if (p.nome) return p.nome;
+    if (p.colaboradorId) return 'Colaborador ' + p.colaboradorId;
+    return 'PendÃªncia do dia';
+  }
+
+  /**
+   * Tipos que faltam, na ordem do ciclo.
+   *
+   * v6 (divida 40): aceita DOIS caminhos, porque historicamente a API devolvia
+   * formatos diferentes em rotas diferentes:
+   *
+   *   /api/calculo/dia        -> detalhe.faltando
+   *   /api/triagem/ajustes    -> calculo_atualizado.detalhe.faltando
+   *   /api/triagem/pendencias -> detalhe.faltando (v4 do dominio)
+   *                              ou detalhe.detalhe_calculo.faltando (v3)
+   *
+   * O dominio v4 unifica o formato, mas a funcao mantem os dois caminhos como
+   * defesa em profundidade: se uma rota antiga estiver no ar, a tela funciona.
+   */
+  function faltandoBruto(p) {
+    if (!p || !p.detalhe) return [];
+    if (Array.isArray(p.detalhe.faltando)) return p.detalhe.faltando;
+    if (p.detalhe.detalhe_calculo &&
+        Array.isArray(p.detalhe.detalhe_calculo.faltando)) {
+      return p.detalhe.detalhe_calculo.faltando;
+    }
+    return [];
+  }
+
+  function faltandoOrdenado(p) {
+    var bruto = faltandoBruto(p);
+    var presentes = {};
+    bruto.forEach(function (t) { presentes[t] = true; });
+
+    var ordenados = ORDEM_CICLO.filter(function (t) { return presentes[t]; });
+
+    // Tipos fora do ciclo (nao deveria acontecer) entram no fim.
+    bruto.forEach(function (t) {
+      if (ORDEM_CICLO.indexOf(t) === -1) ordenados.push(t);
+    });
+
+    return ordenados;
+  }
+
+  /**
+   * Tipos registrados no dia, na ordem do ciclo.
+   * A API ja devolve tipos_registrados; a ordenacao e so apresentacao.
+   */
+  function registradosOrdenados(p) {
+    if (!p || !p.detalhe || !Array.isArray(p.detalhe.tipos_registrados)) return [];
+    var presentes = {};
+    p.detalhe.tipos_registrados.forEach(function (t) { presentes[t] = true; });
+
+    var ordenados = ORDEM_CICLO.filter(function (t) { return presentes[t]; });
+    p.detalhe.tipos_registrados.forEach(function (t) {
+      if (ORDEM_CICLO.indexOf(t) === -1) ordenados.push(t);
+    });
+    return ordenados;
+  }
+
+  /**
+   * Horarios para a timeline.
+   *
+   * A resposta atual de /api/triagem/pendencias NAO traz horarios: so
+   * tipos_registrados e faltando. Devolver undefined aqui e o caminho correto â€”
+   * C.timelineCiclo mostra o check sem hora, e a tela nao inventa horario.
+   *
+   * Se o backend passar a mandar detalhe.marcacoes ou detalhe.horarios, esta
+   * funcao ja repassa e a timeline ganha a hora sem nenhuma outra mudanca.
+   */
+  function horariosDoDia(p) {
+    if (!p || !p.detalhe) return null;
+    if (Array.isArray(p.detalhe.marcacoes)) return p.detalhe.marcacoes;
+    if (p.detalhe.horarios && typeof p.detalhe.horarios === 'object') {
+      return p.detalhe.horarios;
+    }
+    return null;
+  }
+
+  // ---------------------------------------------------------------------------
+  // TELA
+  // ---------------------------------------------------------------------------
+
+  function montar(container) {
+    var sessao = lerSessaoAdmin();
+    if (!sessaoValida(sessao)) {
+      voltarAoLogin('SessÃ£o administrativa expirada. Entre novamente.');
+      return { destruir: function () { /* nada */ } };
+    }
+
+    var token = sessao.token;
+    var idAdmin = (sessao.colaborador && sessao.colaborador.id) || null;
+
+    var estado = {
+      mes: C.mesAtual(),
+      carregando: true,
+      erro: null,
+      pendencias: [],
+      decisoes: [],
+      ajustes: [],
+      filtroColaborador: '',
+      filtroTipo: '',          // v6: '' = todas
+      enviando: false,
+    };
+
+    var area = C.el('div', { classe: 'triagem-pagina' });
+
+    // =========================================================================
+    // CABECALHO DA TELA
+    // =========================================================================
+
+    function cabecalhoTela() {
+      var esquerda = C.el('div', { classe: 'triagem-cabecalho-texto' }, [
+        C.el('span', { classe: 'triagem-sobrelinha', texto: 'Ãrea administrativa' }),
+        C.el('h1', { classe: 'triagem-titulo', texto: 'Triagem de pendÃªncias' }),
+        C.el('p', {
+          classe: 'triagem-descricao',
+          texto: 'Decidir, reverter, lanÃ§ar batida faltante e cadastrar feriado.',
+        }),
+      ]);
+
+      var verPainel = C.el('a', {
+        href: '#/dashboard',
+        classe: 'botao botao-secundario',
+      }, [
+        C.icone('grafico', 18),
+        C.el('span', { texto: 'Ver painel' }),
+      ]);
+
+      var botaoFeriado = C.el('button', {
+        classe: 'botao',
+        type: 'button',
+      }, [
+        C.icone('mais', 18),
+        C.el('span', { texto: 'Cadastrar feriado' }),
+      ]);
+      botaoFeriado.addEventListener('click', abrirFeriado);
+
+      var direita = C.el('div', { classe: 'triagem-cabecalho-acoes' }, [
+        verPainel,
+        botaoFeriado,
+      ]);
+
+      return C.el('div', { classe: 'triagem-cabecalho' }, [esquerda, direita]);
+    }
+
+    // =========================================================================
+    // BARRA DE FILTROS
+    // =========================================================================
+
+    var areaFiltro = C.el('div');
+
+    function barraFiltro() {
+      // --- navegacao de mes ------------------------------------------------
+      var setaEsquerda = C.el('button', {
+        classe: 'triagem-seta',
+        type: 'button',
+        'aria-label': 'MÃªs anterior',
+        title: 'MÃªs anterior',
+      }, [C.icone('chevron-esq', 18)]);
+      setaEsquerda.addEventListener('click', function () {
+        estado.mes = C.somarMes(estado.mes, -1);
+        carregar();
+      });
+
+      var setaDireita = C.el('button', {
+        classe: 'triagem-seta',
+        type: 'button',
+        'aria-label': 'PrÃ³ximo mÃªs',
+        title: 'PrÃ³ximo mÃªs',
+      }, [C.icone('chevron-dir', 18)]);
+      setaDireita.addEventListener('click', function () {
+        estado.mes = C.somarMes(estado.mes, 1);
+        carregar();
+      });
+
+      // --- seletor de mes estilizado ---------------------------------------
+      // O <input type="month"> real fica sobreposto e transparente: abre o
+      // seletor nativo do sistema sem perder o desenho do mockup.
+      var entradaMes = C.el('input', {
+        type: 'month',
+        id: 'triagem-mes',
+        value: estado.mes,
+        'aria-label': 'MÃªs de referÃªncia',
+      });
+      entradaMes.addEventListener('change', function () {
+        if (!entradaMes.value) {
+          entradaMes.value = estado.mes;
+          return;
+        }
+        estado.mes = entradaMes.value;
+        carregar();
+      });
+
+      var seletorMes = C.el('label', {
+        classe: 'triagem-mes',
+        for: 'triagem-mes',
+      }, [
+        C.icone('calendario', 18),
+        C.el('span', { texto: C.mesExtenso(estado.mes) }),
+        C.icone('chevron-baixo', 16),
+        entradaMes,
+      ]);
+
+      // --- seletor de colaborador ------------------------------------------
+      var vistos = {};
+      var opcoes = [C.el('option', { value: '', texto: 'Todos os colaboradores' })];
+
+      estado.pendencias.concat(estado.decisoes).forEach(function (item) {
+        if (ehPendenciaDeDia(item)) return;
+        var chave = String(item.colaboradorId);
+        if (vistos[chave]) return;
+        vistos[chave] = true;
+        opcoes.push(C.el('option', {
+          value: chave,
+          texto: nomeDoColaborador(item),
+        }));
+      });
+
+      var selectColaborador = C.el('select', {
+        id: 'triagem-colaborador',
+        'aria-label': 'Filtrar por colaborador',
+      }, opcoes);
+      selectColaborador.value = estado.filtroColaborador || '';
+      selectColaborador.addEventListener('change', function () {
+        estado.filtroColaborador = selectColaborador.value;
+        redesenharTudo();
+      });
+
+      var caixaColaborador = C.el('div', { classe: 'triagem-colaborador' }, [
+        C.icone('usuario', 18),
+        selectColaborador,
+      ]);
+
+      var esquerda = C.el('div', { classe: 'triagem-filtros-esquerda' }, [
+        setaEsquerda,
+        seletorMes,
+        setaDireita,
+        caixaColaborador,
+      ]);
+
+      return C.el('div', { classe: 'triagem-filtros' }, [
+        esquerda,
+        chipsTipo(),
+      ]);
+    }
+
+    // ---------------------------------------------------------- chips de tipo
+    // Contagem por tipo, sempre sobre estado.pendencias INTEIRO (nao filtrado):
+    // o chip mostra quanto existe no mes, nao quanto sobrou do filtro anterior.
+    // Se fosse sobre a lista filtrada, escolher "DivergÃªncia" zeraria os outros
+    // chips e nao haveria como voltar sem recarregar.
+
+    function contagemPorTipo() {
+      var mapa = {};
+      estado.pendencias.forEach(function (p) {
+        var t = p.tipo || 'outro';
+        mapa[t] = (mapa[t] || 0) + 1;
+      });
+      return mapa;
+    }
+
+    function chipsTipo() {
+      var contagem = contagemPorTipo();
+      var total = estado.pendencias.length;
+      var caixa = C.el('div', {
+        classe: 'triagem-chips',
+        role: 'group',
+        'aria-label': 'Filtrar por tipo de pendÃªncia',
+      });
+
+      function chip(valor, rotulo, quantidade, cor) {
+        var ativo = (estado.filtroTipo || '') === valor;
+        var botao = C.el('button', {
+          classe: 'triagem-chip' + (ativo ? ' ativo' : ''),
+          type: 'button',
+          'aria-pressed': ativo ? 'true' : 'false',
+        }, [
+          C.el('span', {
+            classe: 'triagem-chip-ponto' + (cor ? ' ' + cor : ''),
+            'aria-hidden': 'true',
+          }),
+          C.el('span', { texto: rotulo }),
+          C.el('span', {
+            classe: 'triagem-chip-contagem',
+            texto: String(quantidade),
+          }),
+        ]);
+        botao.addEventListener('click', function () {
+          estado.filtroTipo = valor;
+          redesenharTudo();
+        });
+        return botao;
+      }
+
+      caixa.appendChild(chip('', 'Todas', total, ''));
+
+      // Ordem fixa dos tipos conhecidos. Tipo desconhecido nao aparece como
+      // chip: ele continua acessivel em "Todas", e criar chip dinamico para
+      // valor inesperado daria destaque a um caso que ninguem pediu.
+      var ordemChips = [
+        'divergencia_no_dia',
+        'colaborador_sem_marcacao',
+        'dia_sem_presenca',
+        'relogio_divergente',
+      ];
+
+      ordemChips.forEach(function (tipo) {
+        var qtd = contagem[tipo] || 0;
+        if (qtd === 0) return;
+        var visual = VISUAL_TIPO[tipo] || { cor: 'cinza' };
+        caixa.appendChild(chip(tipo, rotuloTipo(tipo), qtd, visual.cor));
+      });
+
+      return caixa;
+    }
+
+    // =========================================================================
+    // CARDS DE RESUMO
+    // =========================================================================
+
+    var areaResumo = C.el('div');
+
+    function cardResumo(opcoes) {
+      var caixa = C.el('div', {
+        classe: 'triagem-resumo-card' + (opcoes.destaque ? ' tudo-em-dia' : ''),
+      });
+
+      var circulo = C.el('div', {
+        classe: 'triagem-resumo-icone' + (opcoes.corIcone ? ' ' + opcoes.corIcone : ''),
+        'aria-hidden': 'true',
+      });
+      var ic = C.icone(opcoes.icone, 24);
+      if (ic) circulo.appendChild(ic);
+      caixa.appendChild(circulo);
+
+      var corpo = C.el('div', { classe: 'triagem-resumo-corpo' }, [
+        C.el('span', { classe: 'triagem-resumo-rotulo', texto: opcoes.rotulo }),
+        C.el('span', {
+          classe: 'triagem-resumo-valor' + (opcoes.valorTexto ? ' texto' : ''),
+          texto: String(opcoes.valor),
+        }),
+        C.el('span', { classe: 'triagem-resumo-legenda', texto: opcoes.legenda }),
+      ]);
+      caixa.appendChild(corpo);
+
+      return caixa;
+    }
+
+    function redesenharResumo() {
+      C.limpar(areaResumo);
+
+      if (estado.carregando) {
+        areaResumo.appendChild(C.esqueleto(3, 'card'));
+        return;
+      }
+      if (estado.erro) return;
+
+      var total = estado.pendencias.length;
+      var deDia = estado.pendencias.filter(ehPendenciaDeDia).length;
+      var decidiveis = total - deDia;
+
+      var tudoEmDia = total === 0;
+
+      areaResumo.appendChild(cardResumo({
+        icone: 'documento',
+        corIcone: tudoEmDia ? 'cinza' : 'verde',
+        rotulo: 'PendÃªncias abertas',
+        valor: tudoEmDia ? 'Tudo em dia' : total,
+        valorTexto: tudoEmDia,
+        legenda: 'Total no perÃ­odo selecionado',
+        destaque: tudoEmDia,
+      }));
+
+      areaResumo.appendChild(cardResumo({
+        icone: 'check-circulo',
+        corIcone: 'verde',
+        rotulo: 'DecidÃ­veis',
+        valor: decidiveis,
+        legenda: 'Com aÃ§Ãµes disponÃ­veis',
+      }));
+
+      areaResumo.appendChild(cardResumo({
+        icone: 'info',
+        corIcone: 'cinza',
+        rotulo: 'Informativas',
+        valor: deDia,
+        legenda: 'Apenas para acompanhamento',
+      }));
+    }
+
+    // =========================================================================
+    // FILTRO COMBINADO
+    // =========================================================================
+
+    function pendenciasFiltradas() {
+      var filtroColab = estado.filtroColaborador;
+      var filtroTipo = estado.filtroTipo;
+
+      return estado.pendencias.filter(function (p) {
+        // Filtro por colaborador: pendencia de dia nao tem colaborador, entao
+        // sai da lista quando ha filtro. Comportamento da v5, preservado.
+        if (filtroColab) {
+          if (ehPendenciaDeDia(p)) return false;
+          if (String(p.colaboradorId) !== filtroColab) return false;
+        }
+
+        // Filtro por tipo (novo na v6).
+        if (filtroTipo) {
+          if ((p.tipo || '') !== filtroTipo) return false;
+        }
+
+        return true;
+      });
+    }
+
+    // =========================================================================
+    // CARD DE PENDENCIA
+    // =========================================================================
+
+    var areaLista = C.el('div');
+
+    function seloDeTipo(p) {
+      var visual = VISUAL_TIPO[p.tipo] || { variante: 'cinza' };
+      return C.el('span', {
+        classe: 'selo-ponto ' + visual.variante,
+        texto: rotuloTipo(p.tipo),
+      });
+    }
+
+    function linhaPendencia(p) {
+      var deDia = ehPendenciaDeDia(p);
+      var nome = nomeDoColaborador(p);
+      var visual = VISUAL_TIPO[p.tipo] || { cor: 'cinza' };
+
+      var classeLinha = 'triagem-linha triagem-linha--' + (p.tipo || 'outro');
+
+      // --- coluna 1: avatar ------------------------------------------------
+      var avatar = C.el('div', {
+        classe: 'triagem-avatar',
+        'aria-hidden': 'true',
+        texto: C.iniciais(nome),
+      });
+
+      // --- coluna 2: corpo -------------------------------------------------
+      var titulo = C.el('div', { classe: 'triagem-linha-titulo' }, [
+        C.el('span', { classe: 'triagem-linha-nome', texto: nome }),
+        C.el('span', {
+          classe: 'triagem-linha-data',
+          texto: C.dataBr(p.data) +
+            (C.diaSemana(p.data) ? ' Â· ' + C.diaSemana(p.data) : ''),
+        }),
+      ]);
+
+      var corpo = C.el('div', { classe: 'triagem-corpo' }, [titulo]);
+
+      if (AJUDA_TIPO[p.tipo]) {
+        corpo.appendChild(C.el('p', {
+          classe: 'triagem-linha-ajuda',
+          texto: AJUDA_TIPO[p.tipo],
+        }));
+      }
+
+      // Timeline do ciclo, ou nota informativa.
+      var registrados = registradosOrdenados(p);
+      var faltando = faltandoOrdenado(p);
+
+      if (deDia) {
+        // Pendencia de dia: nao ha ciclo individual para desenhar.
+        var nota = C.el('p', { classe: 'triagem-linha-nota' });
+        var icInfo = C.icone('info', 16);
+        if (icInfo) nota.appendChild(icInfo);
+        nota.appendChild(C.el('span', {
+          texto: 'PendÃªncia do dia. Sem decisÃ£o individual nesta tela.',
+        }));
+        corpo.appendChild(nota);
+      } else if (registrados.length === 0 && p.tipo === 'colaborador_sem_marcacao') {
+        // Nada registrado: a timeline de quatro circulos todos vazios nao
+        // informa nada que a ajuda acima ja nao diga. O mockup do Bruno
+        // tambem nao mostra timeline nesse caso.
+      } else if (registrados.length > 0 || faltando.length > 0) {
+        corpo.appendChild(C.timelineCiclo(registrados, faltando, horariosDoDia(p)));
+      }
+
+      // --- coluna 3: selos -------------------------------------------------
+      var selos = C.el('div', { classe: 'triagem-linha-selos' }, [seloDeTipo(p)]);
+
+      if (p.severidade === 'alta') {
+        selos.appendChild(C.el('span', {
+          classe: 'selo-ponto vermelho',
+          texto: 'Severidade alta',
+        }));
+      }
+
+      // --- coluna 4: acoes -------------------------------------------------
+      var acoes = null;
+
+      if (!deDia) {
+        acoes = C.el('div', { classe: 'triagem-acoes' });
+
+        var decidir = C.el('button', {
+          classe: 'botao',
+          type: 'button',
+        }, [
+          C.icone('check-circulo', 18),
+          C.el('span', { texto: 'Decidir' }),
+        ]);
+        decidir.addEventListener('click', function () { abrirDecisao(p); });
+        acoes.appendChild(decidir);
+
+        var lancar = C.el('button', {
+          classe: 'botao botao-secundario',
+          type: 'button',
+        }, [
+          C.icone('alvo', 18),
+          C.el('span', { texto: 'LanÃ§ar batida' }),
+        ]);
+        lancar.addEventListener('click', function () { abrirAjuste(p); });
+        acoes.appendChild(lancar);
+      }
+
+      // deDia nao tem coluna de acoes. O grid do CSS tem quatro colunas; sem o
+      // quarto filho, o navegador simplesmente nao renderiza a celula.
+      var filhos = [avatar, corpo, selos];
+      if (acoes) filhos.push(acoes);
+
+      return C.el('div', { classe: classeLinha }, filhos);
+    }
+
+    function redesenharLista() {
+      C.limpar(areaLista);
+
+      if (estado.carregando) {
+        areaLista.appendChild(C.esqueleto(3, 'linha'));
+        return;
+      }
+
+      if (estado.erro) {
+        var tentar = C.el('button', {
+          classe: 'botao botao-secundario',
+          type: 'button',
+          texto: 'Tentar de novo',
+        });
+        tentar.addEventListener('click', carregar);
+
+        areaLista.appendChild(C.el('div', null, [
+          C.aviso('erro', 'Falha ao carregar pendÃªncias', estado.erro),
+          C.el('div', { classe: 'margem-topo' }, [tentar]),
+        ]));
+        return;
+      }
+
+      var lista = pendenciasFiltradas();
+
+      if (lista.length === 0) {
+        var temFiltro = Boolean(estado.filtroColaborador || estado.filtroTipo);
+        areaLista.appendChild(C.estadoVazio(
+          estado.pendencias.length === 0
+            ? 'Nenhuma pendÃªncia neste mÃªs'
+            : 'Nenhuma pendÃªncia para o filtro selecionado',
+          estado.pendencias.length === 0
+            ? 'Tudo decidido atÃ© aqui. As novas pendÃªncias aparecem quando houver dia Ãºtil sem batida.'
+            : 'Ajuste o filtro de colaborador ou de tipo para ver as demais.',
+        ));
+        return;
+      }
+
+      // Ordem: data decrescente, depois nome. Igual a v5.
+      lista.slice().sort(function (a, b) {
+        if (a.data !== b.data) return a.data < b.data ? 1 : -1;
+        return String(nomeDoColaborador(a)).localeCompare(String(nomeDoColaborador(b)));
+      }).forEach(function (p) {
+        areaLista.appendChild(linhaPendencia(p));
+      });
+    }
+
+    // =========================================================================
+    // SECAO: DECIDIDOS
+    // =========================================================================
+
+    var areaDecididos = C.el('div');
+
+    function decisoesFiltradas() {
+      var filtro = estado.filtroColaborador;
+      if (!filtro) return estado.decisoes;
+      return estado.decisoes.filter(function (d) {
+        return String(d.colaboradorId) === filtro;
+      });
+    }
+
+    /**
+     * Linha de decidido. Usa a MESMA classe de card, com o modificador
+     * --decidida. O CSS da a esse modificador um grid de duas colunas, porque
+     * aqui nao ha selo lateral nem coluna de acoes separada.
+     */
+    function linhaDecidido(d) {
+      var nome = d.colaboradorNome || ('Colaborador ' + d.colaboradorId);
+
+      var avatar = C.el('div', {
+        classe: 'triagem-avatar',
+        'aria-hidden': 'true',
+        texto: C.iniciais(nome),
+      });
+
+      var titulo = C.el('div', { classe: 'triagem-linha-titulo' }, [
+        C.el('span', { classe: 'triagem-linha-nome', texto: nome }),
+        C.el('span', {
+          classe: 'triagem-linha-data',
+          texto: C.dataBr(d.data) +
+            (C.diaSemana(d.data) ? ' Â· ' + C.diaSemana(d.data) : ''),
+        }),
+      ]);
+
+      var selos = C.el('div', { classe: 'triagem-linha-selos' }, [
+        C.el('span', {
+          classe: 'selo-ponto verde',
+          texto: rotuloStatus(d.status),
+        }),
+      ]);
+      // O selo fica na linha do titulo, a direita, como no mockup.
+      titulo.appendChild(selos);
+
+      var corpo = C.el('div', { classe: 'triagem-corpo' }, [titulo]);
+
+      if (d.motivo) {
+        corpo.appendChild(C.el('p', {
+          classe: 'triagem-linha-ajuda',
+          texto: d.motivo,
+        }));
+      }
+
+      var meta = [];
+      if (d.decidido_em) meta.push('decidido em ' + C.dataHoraBr(d.decidido_em));
+      if (d.decidido_por) meta.push('por colaborador #' + d.decidido_por);
+
+      if (meta.length > 0) {
+        corpo.appendChild(C.el('p', {
+          classe: 'triagem-linha-detalhe',
+          texto: meta.join(' Â· '),
+        }));
+      }
+
+      var reverter = C.el('button', {
+        classe: 'botao botao-secundario botao-pequeno',
+        type: 'button',
+        texto: 'Reverter decisÃ£o',
+      });
+      reverter.addEventListener('click', function () { abrirReversao(d); });
+
+      corpo.appendChild(C.el('div', { classe: 'triagem-acoes' }, [reverter]));
+
+      return C.el('div', {
+        classe: 'triagem-linha triagem-linha--decidida',
+      }, [avatar, corpo]);
+    }
+
+    function redesenharDecididos() {
+      C.limpar(areaDecididos);
+      if (estado.carregando) return;
+
+      var lista = decisoesFiltradas();
+
+      if (lista.length === 0) {
+        areaDecididos.appendChild(C.estadoVazio(
+          estado.filtroColaborador
+            ? 'Nenhuma decisÃ£o registrada para este colaborador no perÃ­odo'
+            : 'Nenhuma decisÃ£o registrada no perÃ­odo',
+          'As aprovaÃ§Ãµes, ajustes e lanÃ§amentos aparecerÃ£o aqui.',
+        ));
+        return;
+      }
+
+      lista.forEach(function (d) {
+        areaDecididos.appendChild(linhaDecidido(d));
+      });
+    }
+
+    // =========================================================================
+    // SECAO: AJUSTES
+    // =========================================================================
+
+    var areaAjustes = C.el('div');
+
+    function ajustesFiltrados() {
+      var filtro = estado.filtroColaborador;
+      if (!filtro) return estado.ajustes;
+      return estado.ajustes.filter(function (a) {
+        return String(a.colaboradorId) === filtro;
+      });
+    }
+
+    function linhaAjuste(a) {
+      var cancelada = Boolean(a.canceladaEm);
+      var nome = a.colaboradorNome || ('Colaborador ' + a.colaboradorId);
+
+      var avatar = C.el('div', {
+        classe: 'triagem-avatar',
+        'aria-hidden': 'true',
+        texto: C.iniciais(nome),
+      });
+
+      var dataBase = a.timestamp ? a.timestamp.slice(0, 10) : a.criadoEm;
+      var hora = a.timestamp ? String(a.timestamp).slice(11, 16) : '';
+
+      var titulo = C.el('div', { classe: 'triagem-linha-titulo' }, [
+        C.el('span', { classe: 'triagem-linha-nome', texto: nome }),
+        C.el('span', {
+          classe: 'triagem-linha-data',
+          texto: C.dataBr(dataBase) + (hora ? ' ' + hora : ''),
+        }),
+      ]);
+
+      var selos = C.el('div', { classe: 'triagem-linha-selos' }, [
+        C.el('span', {
+          classe: 'selo-ponto ' + (cancelada ? 'cinza' : 'azul'),
+          texto: rotuloMarcacao(a.tipo),
+        }),
+      ]);
+
+      if (cancelada) {
+        selos.appendChild(C.el('span', {
+          classe: 'selo-ponto vermelho',
+          texto: 'Cancelada',
+        }));
+      }
+
+      titulo.appendChild(selos);
+
+      var corpo = C.el('div', { classe: 'triagem-corpo' }, [titulo]);
+
+      corpo.appendChild(C.el('p', {
+        classe: 'triagem-linha-ajuda',
+        texto: 'Motivo: ' + (a.motivo || '--'),
+      }));
+
+      var meta = [];
+      if (a.autorNome) meta.push('lanÃ§ado por ' + a.autorNome);
+      if (a.criadoEm) meta.push('em ' + C.dataHoraBr(a.criadoEm));
+      if (cancelada) {
+        if (a.canceladaPorNome) meta.push('cancelado por ' + a.canceladaPorNome);
+        meta.push('em ' + C.dataHoraBr(a.canceladaEm));
+        if (a.motivoCancelamento) meta.push('motivo: ' + a.motivoCancelamento);
+      }
+
+      if (meta.length > 0) {
+        corpo.appendChild(C.el('p', {
+          classe: 'triagem-linha-detalhe',
+          texto: meta.join(' Â· '),
+        }));
+      }
+
+      if (!cancelada) {
+        var cancelar = C.el('button', {
+          classe: 'botao botao-secundario botao-pequeno botao-perigo-texto',
+          type: 'button',
+          texto: 'Cancelar batida',
+        });
+        cancelar.addEventListener('click', function () {
+          abrirCancelamentoAjuste(a);
+        });
+        corpo.appendChild(C.el('div', { classe: 'triagem-acoes' }, [cancelar]));
+      }
+
+      return C.el('div', {
+        classe: 'triagem-linha triagem-linha--ajuste' + (cancelada ? ' triagem-linha--cancelada' : ''),
+      }, [avatar, corpo]);
+    }
+
+    function redesenharAjustes() {
+      C.limpar(areaAjustes);
+      if (estado.carregando) return;
+
+      var lista = ajustesFiltrados();
+
+      if (lista.length === 0) {
+        areaAjustes.appendChild(C.estadoVazio(
+          estado.filtroColaborador
+            ? 'Nenhuma batida lanÃ§ada para este colaborador no perÃ­odo'
+            : 'Nenhuma batida lanÃ§ada no perÃ­odo',
+          'Batidas criadas pela triagem aparecem aqui, com autor e motivo.',
+        ));
+        return;
+      }
+
+      lista.forEach(function (a) {
+        areaAjustes.appendChild(linhaAjuste(a));
+      });
+    }
+
+    // =========================================================================
+    // MODAL DE DECISAO â€” regra de negocio identica a v5
+    // =========================================================================
+
+    function abrirDecisao(p) {
+      if (ehPendenciaDeDia(p)) {
+        C.toast('PendÃªncia de dia nÃ£o Ã© decidida individualmente.', 'erro');
+        return;
+      }
+
+      var selectStatus = C.el('select', { id: 'dec-status' },
+        STATUS_DECISAO.map(function (s) {
+          return C.el('option', { value: s.valor, texto: s.rotulo });
+        })
+      );
+
+      var campoMotivo = C.el('textarea', {
+        id: 'dec-motivo',
+        rows: 3,
+        placeholder: 'ObrigatÃ³rio para falta justificada e ajustado.',
+        'aria-label': 'Motivo da decisÃ£o',
+      });
+
+      var dicaStatus = C.el('span', { classe: 'campo-dica' });
+      var erroGeral = C.el('div');
+
+      var rotuloMotivo = C.el('label', {
+        classe: 'campo-rotulo',
+        for: 'dec-motivo',
+        texto: 'Motivo',
+      });
+
+      function atualizarRegraMotivo() {
+        var cfg = statusPorValor(selectStatus.value);
+        var exige = Boolean(cfg && cfg.exigemMotivo);
+
+        dicaStatus.textContent = cfg
+          ? cfg.descricao + (exige ? ' Motivo obrigatÃ³rio.' : ' Motivo opcional.')
+          : '';
+
+        campoMotivo.required = exige;
+        campoMotivo.setAttribute('aria-required', exige ? 'true' : 'false');
+        rotuloMotivo.classList.toggle('campo-obrigatorio', exige);
+      }
+
+      var corpoForm = C.el('div', null, [
+        erroGeral,
+        C.el('div', { classe: 'campo' }, [
+          C.el('label', { classe: 'campo-rotulo', for: 'dec-status', texto: 'Status' }),
+          selectStatus,
+          dicaStatus,
+        ]),
+        C.el('div', { classe: 'campo' }, [
+          rotuloMotivo,
+          campoMotivo,
+        ]),
+      ]);
+
+      selectStatus.addEventListener('change', atualizarRegraMotivo);
+      atualizarRegraMotivo();
+
+      var fundo = document.getElementById('modal-fundo');
+      var titulo = document.getElementById('modal-titulo');
+      var corpoEl = document.getElementById('modal-corpo');
+      var acoesEl = document.getElementById('modal-acoes');
+      if (!fundo) return;
+
+      titulo.textContent = 'Decidir ' + nomeDoColaborador(p) + ' em ' + C.dataBr(p.data);
+
+      C.limpar(corpoEl);
+      corpoEl.appendChild(corpoForm);
+
+      C.limpar(acoesEl);
+
+      var cancelar = C.el('button', {
+        classe: 'botao botao-secundario',
+        type: 'button',
+        texto: 'Cancelar',
+      });
+
+      var confirmar = C.el('button', {
+        classe: 'botao',
+        type: 'button',
+        texto: 'Registrar decisÃ£o',
+      });
+
+      cancelar.addEventListener('click', function () {
+        C.fecharModal(false);
+      });
+
+      confirmar.addEventListener('click', async function () {
+        if (estado.enviando) return;
+
+        var cfg = statusPorValor(selectStatus.value);
+        var motivo = campoMotivo.value.trim();
+        C.limpar(erroGeral);
+
+        if (cfg && cfg.exigemMotivo && motivo.length === 0) {
+          campoMotivo.setAttribute('aria-invalid', 'true');
+          erroGeral.appendChild(C.aviso(
+            'erro',
+            'Motivo obrigatÃ³rio',
+            'O status "' + cfg.rotulo + '" exige que o motivo seja informado.'
+          ));
+          campoMotivo.focus();
+          return;
+        }
+        campoMotivo.removeAttribute('aria-invalid');
+
+        estado.enviando = true;
+        confirmar.disabled = true;
+        confirmar.textContent = 'Salvando...';
+
+        try {
+          await Api.decidir(
+            p.colaboradorId,
+            p.data,
+            selectStatus.value,
+            motivo || null,
+            idAdmin,
+            token
+          );
+          C.fecharModal(true);
+          C.toast('DecisÃ£o registrada.', 'sucesso');
+          await carregar();
+        } catch (e) {
+          C.limpar(erroGeral);
+          erroGeral.appendChild(C.aviso(
+            'erro',
+            'NÃ£o foi possÃ­vel decidir',
+            e.mensagem || 'Falha ao registrar a decisÃ£o.'
+          ));
+        } finally {
+          estado.enviando = false;
+          confirmar.disabled = false;
+          confirmar.textContent = 'Registrar decisÃ£o';
+        }
+      });
+
+      acoesEl.appendChild(cancelar);
+      acoesEl.appendChild(confirmar);
+
+      fundo.hidden = false;
+      selectStatus.focus();
+    }
+
+    // =========================================================================
+    // MODAL DE AJUSTE â€” regra de negocio identica a v5
+    // =========================================================================
+
+    function abrirAjuste(p) {
+      if (ehPendenciaDeDia(p)) {
+        C.toast('PendÃªncia de dia nÃ£o recebe batida individual.', 'erro');
+        return;
+      }
+
+      var faltando = faltandoOrdenado(p);
+
+      if (faltando.length === 0) {
+        // Acontece em dois casos, e os dois merecem explicacao:
+        //
+        // 1. DIA COM HORARIO INVALIDO (divida 38). O motor devolve
+        //    ciclo_quebrado porque alguma batida esta fora de ordem, nao porque
+        //    falte uma. 'faltando' vem vazio. O caminho de correcao e cancelar
+        //    a batida errada em "Ajustes do periodo" e relancar.
+        //
+        // 2. DIA SEM NENHUMA PENDENCIA DE CICLO. Nao deveria estar na lista.
+        C.toast(
+          'O dia tem todas as batidas, mas alguma estÃ¡ com horÃ¡rio fora de ordem. ' +
+          'Corrija cancelando a batida errada em "Ajustes do perÃ­odo" e lanÃ§ando de novo.',
+          'erro'
+        );
+        return;
+      }
+
+      // Tipo pre-selecionado = primeiro que falta. Continua editavel.
+      var selectTipo = C.el('select', { id: 'aj-tipo' },
+        ORDEM_CICLO.map(function (t) {
+          return C.el('option', { value: t, texto: rotuloMarcacao(t) });
+        })
+      );
+      selectTipo.value = faltando[0];
+
+      var campoHora = C.el('input', {
+        type: 'time',
+        id: 'aj-hora',
+        value: '08:00',
+        'aria-label': 'Hora da batida',
+      });
+
+      var campoMotivo = C.el('textarea', {
+        id: 'aj-motivo',
+        rows: 3,
+        placeholder: 'ObrigatÃ³rio. Ex.: Esqueceu de bater a saÃ­da, confirmado com o colaborador.',
+        'aria-label': 'Motivo do ajuste',
+      });
+
+      var erroGeral = C.el('div');
+
+      var corpoForm = C.el('div', null, [
+        erroGeral,
+        C.el('p', {
+          classe: 'texto-pequeno margem-baixo',
+          texto: 'Faltando agora: ' + faltando.map(rotuloMarcacao).join(', ') +
+            '. A batida entra no cÃ¡lculo imediatamente.',
+        }),
+        C.el('div', { classe: 'formulario-grade' }, [
+          C.el('div', { classe: 'campo' }, [
+            C.el('label', {
+              classe: 'campo-rotulo campo-obrigatorio',
+              for: 'aj-tipo',
+              texto: 'Tipo de batida',
+            }),
+            selectTipo,
+          ]),
+          C.el('div', { classe: 'campo' }, [
+            C.el('label', {
+              classe: 'campo-rotulo campo-obrigatorio',
+              for: 'aj-hora',
+              texto: 'Hora',
+            }),
+            campoHora,
+          ]),
+        ]),
+        C.el('div', { classe: 'campo' }, [
+          C.el('label', {
+            classe: 'campo-rotulo campo-obrigatorio',
+            for: 'aj-motivo',
+            texto: 'Motivo',
+          }),
+          campoMotivo,
+          C.el('span', {
+            classe: 'campo-dica',
+            texto: 'Fica registrado na auditoria com o seu nome.',
+          }),
+        ]),
+      ]);
+
+      var fundo = document.getElementById('modal-fundo');
+      var titulo = document.getElementById('modal-titulo');
+      var corpoEl = document.getElementById('modal-corpo');
+      var acoesEl = document.getElementById('modal-acoes');
+      if (!fundo) return;
+
+      titulo.textContent = 'LanÃ§ar batida de ' + nomeDoColaborador(p) +
+        ' em ' + C.dataBr(p.data);
+
+      C.limpar(corpoEl);
+      corpoEl.appendChild(corpoForm);
+
+      C.limpar(acoesEl);
+
+      var cancelar = C.el('button', {
+        classe: 'botao botao-secundario',
+        type: 'button',
+        texto: 'Cancelar',
+      });
+
+      var salvar = C.el('button', {
+        classe: 'botao',
+        type: 'button',
+        texto: 'LanÃ§ar batida',
+      });
+
+      cancelar.addEventListener('click', function () {
+        C.fecharModal(false);
+      });
+
+      salvar.addEventListener('click', async function () {
+        if (estado.enviando) return;
+
+        var motivo = campoMotivo.value.trim();
+        C.limpar(erroGeral);
+
+        if (!campoHora.value) {
+          campoHora.setAttribute('aria-invalid', 'true');
+          erroGeral.appendChild(C.aviso('erro', 'Hora obrigatÃ³ria', 'Informe a hora da batida.'));
+          campoHora.focus();
+          return;
+        }
+        campoHora.removeAttribute('aria-invalid');
+
+        if (motivo.length === 0) {
+          campoMotivo.setAttribute('aria-invalid', 'true');
+          erroGeral.appendChild(C.aviso(
+            'erro',
+            'Motivo obrigatÃ³rio',
+            'O ajuste exige motivo: ele fica na auditoria com o seu nome.'
+          ));
+          campoMotivo.focus();
+          return;
+        }
+        campoMotivo.removeAttribute('aria-invalid');
+
+        estado.enviando = true;
+        salvar.disabled = true;
+        salvar.textContent = 'LanÃ§ando...';
+
+        try {
+          var r = await Api.criarAjuste({
+            colaboradorId: p.colaboradorId,
+            data: p.data,
+            tipo: selectTipo.value,
+            hora: campoHora.value,
+            motivo: motivo,
+            autorId: idAdmin,
+          }, token);
+
+          C.fecharModal(true);
+
+          if (r.pendencia_resolvida) {
+            C.toast('Batida lanÃ§ada. O dia foi fechado.', 'sucesso');
+          } else {
+            var ainda = (r.calculo_atualizado && r.calculo_atualizado.detalhe &&
+              r.calculo_atualizado.detalhe.faltando) || [];
+            C.toast(
+              'Batida lanÃ§ada. Ainda falta: ' + ainda.map(rotuloMarcacao).join(', ') + '.',
+              'sucesso'
+            );
+          }
+
+          await carregar();
+        } catch (e) {
+          C.limpar(erroGeral);
+
+          if (e.codigo === 'DIA_JA_DECIDIDO') {
+            erroGeral.appendChild(C.aviso(
+              'alerta',
+              'Dia jÃ¡ decidido',
+              'O dia tem decisÃ£o registrada (' + e.status_atual + ') e ela prevalece. ' +
+              'Reverta a decisÃ£o na lista acima antes de lanÃ§ar a batida.'
+            ));
+          } else if (e.codigo === 'MARCACAO_JA_EXISTE') {
+            erroGeral.appendChild(C.aviso(
+              'alerta',
+              'Batida jÃ¡ existe',
+              'JÃ¡ hÃ¡ uma batida deste tipo em ' + e.marcacao_existente + '.'
+            ));
+          } else {
+            erroGeral.appendChild(C.aviso(
+              'erro',
+              'NÃ£o foi possÃ­vel lanÃ§ar',
+              e.mensagem || 'Falha ao lanÃ§ar a batida.'
+            ));
+          }
+        } finally {
+          estado.enviando = false;
+          salvar.disabled = false;
+          salvar.textContent = 'LanÃ§ar batida';
+        }
+      });
+
+      acoesEl.appendChild(cancelar);
+      acoesEl.appendChild(salvar);
+
+      fundo.hidden = false;
+      selectTipo.focus();
+    }
+
+    // =========================================================================
+    // MODAL DE CANCELAMENTO DE AJUSTE â€” identico a v5
+    // =========================================================================
+
+    function abrirCancelamentoAjuste(a) {
+      var campoMotivo = C.el('textarea', {
+        id: 'can-motivo',
+        rows: 3,
+        placeholder: 'ObrigatÃ³rio. Ex.: HorÃ¡rio errado, o correto era 11:30.',
+        'aria-label': 'Motivo do cancelamento',
+      });
+
+      var erroGeral = C.el('div');
+
+      var corpoForm = C.el('div', null, [
+        erroGeral,
+        C.el('p', {
+          classe: 'texto-pequeno margem-baixo',
+          texto: 'A batida de ' + rotuloMarcacao(a.tipo) + ' em ' +
+            C.dataBr(a.timestamp ? a.timestamp.slice(0, 10) : a.criadoEm) +
+            ' serÃ¡ cancelada. Ela NÃƒO Ã© apagada: fica registrada com o motivo do ' +
+            'cancelamento e volta a contar como pendÃªncia no cÃ¡lculo.',
+        }),
+        C.el('div', { classe: 'campo' }, [
+          C.el('label', {
+            classe: 'campo-rotulo campo-obrigatorio',
+            for: 'can-motivo',
+            texto: 'Motivo do cancelamento',
+          }),
+          campoMotivo,
+        ]),
+      ]);
+
+      var fundo = document.getElementById('modal-fundo');
+      var titulo = document.getElementById('modal-titulo');
+      var corpoEl = document.getElementById('modal-corpo');
+      var acoesEl = document.getElementById('modal-acoes');
+      if (!fundo) return;
+
+      titulo.textContent = 'Cancelar batida de ' +
+        (a.colaboradorNome || ('Colaborador ' + a.colaboradorId));
+
+      C.limpar(corpoEl);
+      corpoEl.appendChild(corpoForm);
+
+      C.limpar(acoesEl);
+
+      var voltar = C.el('button', {
+        classe: 'botao botao-secundario',
+        type: 'button',
+        texto: 'Manter batida',
+      });
+
+      var confirmar = C.el('button', {
+        classe: 'botao botao-perigo',
+        type: 'button',
+        texto: 'Cancelar batida',
+      });
+
+      voltar.addEventListener('click', function () {
+        C.fecharModal(false);
+      });
+
+      confirmar.addEventListener('click', async function () {
+        if (estado.enviando) return;
+
+        var motivo = campoMotivo.value.trim();
+        C.limpar(erroGeral);
+
+        if (motivo.length === 0) {
+          campoMotivo.setAttribute('aria-invalid', 'true');
+          erroGeral.appendChild(C.aviso(
+            'erro',
+            'Motivo obrigatÃ³rio',
+            'O cancelamento exige motivo: ele fica na auditoria com o seu nome.'
+          ));
+          campoMotivo.focus();
+          return;
+        }
+        campoMotivo.removeAttribute('aria-invalid');
+
+        estado.enviando = true;
+        confirmar.disabled = true;
+        confirmar.textContent = 'Cancelando...';
+
+        try {
+          await Api.cancelarAjuste(a.marcacaoId, motivo, idAdmin, token);
+          C.fecharModal(true);
+          C.toast('Batida cancelada. O dia voltou a pendÃªncia se faltar batida.', 'sucesso');
+          await carregar();
+        } catch (e) {
+          C.limpar(erroGeral);
+
+          if (e.codigo === 'JA_CANCELADA') {
+            erroGeral.appendChild(C.aviso(
+              'alerta',
+              'JÃ¡ cancelada',
+              'Esta batida foi cancelada em ' + e.cancelada_em + '.'
+            ));
+          } else if (e.codigo === 'NAO_E_AJUSTE') {
+            erroGeral.appendChild(C.aviso(
+              'alerta',
+              'Batida do colaborador',
+              'Esta batida nÃ£o foi criada pela triagem e nÃ£o pode ser cancelada por aqui.'
+            ));
+          } else {
+            erroGeral.appendChild(C.aviso(
+              'erro',
+              'NÃ£o foi possÃ­vel cancelar',
+              e.mensagem || 'Falha ao cancelar a batida.'
+            ));
+          }
+        } finally {
+          estado.enviando = false;
+          confirmar.disabled = false;
+          confirmar.textContent = 'Cancelar batida';
+        }
+      });
+
+      acoesEl.appendChild(voltar);
+      acoesEl.appendChild(confirmar);
+
+      fundo.hidden = false;
+      campoMotivo.focus();
+    }
+
+    // =========================================================================
+    // MODAL DE REVERSAO â€” identico a v5
+    // =========================================================================
+
+    async function abrirReversao(d) {
+      var nome = d.colaboradorNome || ('Colaborador ' + d.colaboradorId);
+
+      var confirmado = await C.confirmarModal({
+        titulo: 'Reverter decisÃ£o',
+        mensagem: 'A decisÃ£o de ' + nome + ' em ' + C.dataBr(d.data) +
+          ' serÃ¡ removida e a pendÃªncia volta ao backlog.',
+        confirmar: 'Reverter',
+        cancelar: 'Manter',
+        perigo: true,
+      });
+
+      if (!confirmado) return;
+
+      try {
+        await Api.reverterDecisao(d.colaboradorId, d.data, token);
+        C.toast('DecisÃ£o revertida.', 'sucesso');
+        await carregar();
+      } catch (e) {
+        C.toast(e.mensagem || 'Falha ao reverter.', 'erro');
+      }
+    }
+
+    // =========================================================================
+    // MODAL DE FERIADO â€” identico a v5
+    // =========================================================================
+
+    function abrirFeriado() {
+      var campoData = C.el('input', {
+        type: 'date',
+        id: 'feriado-data',
+        'aria-label': 'Data do feriado',
+      });
+
+      var campoDescricao = C.el('input', {
+        type: 'text',
+        id: 'feriado-descricao',
+        placeholder: 'Ex.: Natal, Corpus Christi, aniversÃ¡rio da cidade',
+        'aria-label': 'DescriÃ§Ã£o do feriado',
+      });
+
+      var erroGeral = C.el('div');
+
+      var corpoForm = C.el('div', null, [
+        erroGeral,
+        C.el('p', {
+          classe: 'texto-pequeno margem-baixo',
+          texto: 'Dia com feriado cadastrado nÃ£o gera pendÃªncia na triagem.',
+        }),
+        C.el('div', { classe: 'campo' }, [
+          C.el('label', {
+            classe: 'campo-rotulo campo-obrigatorio',
+            for: 'feriado-data',
+            texto: 'Data',
+          }),
+          campoData,
+        ]),
+        C.el('div', { classe: 'campo' }, [
+          C.el('label', {
+            classe: 'campo-rotulo',
+            for: 'feriado-descricao',
+            texto: 'DescriÃ§Ã£o',
+          }),
+          campoDescricao,
+        ]),
+      ]);
+
+      var fundo = document.getElementById('modal-fundo');
+      var titulo = document.getElementById('modal-titulo');
+      var corpoEl = document.getElementById('modal-corpo');
+      var acoesEl = document.getElementById('modal-acoes');
+      if (!fundo) return;
+
+      titulo.textContent = 'Cadastrar feriado';
+
+      C.limpar(corpoEl);
+      corpoEl.appendChild(corpoForm);
+
+      C.limpar(acoesEl);
+
+      var cancelar = C.el('button', {
+        classe: 'botao botao-secundario',
+        type: 'button',
+        texto: 'Cancelar',
+      });
+
+      var salvar = C.el('button', {
+        classe: 'botao',
+        type: 'button',
+        texto: 'Cadastrar',
+      });
+
+      cancelar.addEventListener('click', function () {
+        C.fecharModal(false);
+      });
+
+      salvar.addEventListener('click', async function () {
+        if (estado.enviando) return;
+
+        C.limpar(erroGeral);
+
+        if (!campoData.value) {
+          campoData.setAttribute('aria-invalid', 'true');
+          erroGeral.appendChild(C.aviso(
+            'erro',
+            'Data obrigatÃ³ria',
+            'Informe a data do feriado em YYYY-MM-DD.'
+          ));
+          return;
+        }
+        campoData.removeAttribute('aria-invalid');
+
+        estado.enviando = true;
+        salvar.disabled = true;
+        salvar.textContent = 'Cadastrando...';
+
+        try {
+          await Api.criarFeriado(
+            campoData.value,
+            campoDescricao.value.trim() || null,
+            idAdmin,
+            token
+          );
+          C.fecharModal(true);
+          C.toast('Feriado cadastrado.', 'sucesso');
+          await carregar();
+        } catch (e) {
+          C.limpar(erroGeral);
+          erroGeral.appendChild(C.aviso(
+            'erro',
+            'NÃ£o foi possÃ­vel cadastrar',
+            e.mensagem || 'Falha ao cadastrar o feriado.'
+          ));
+        } finally {
+          estado.enviando = false;
+          salvar.disabled = false;
+          salvar.textContent = 'Cadastrar';
+        }
+      });
+
+      acoesEl.appendChild(cancelar);
+      acoesEl.appendChild(salvar);
+
+      fundo.hidden = false;
+      campoData.focus();
+    }
+
+    // =========================================================================
+    // CARREGAR â€” identico a v5
+    // =========================================================================
+
+    async function carregar() {
+      estado.carregando = true;
+      estado.erro = null;
+      redesenharTudo();
+
+      try {
+        var resultados = await Promise.all([
+          Api.pendencias({ mes: estado.mes, incluirHoje: true }),
+          Api.decididos({ mes: estado.mes }),
+          Api.listarAjustes({ mes: estado.mes, incluirCancelados: true }),
+        ]);
+
+        var dadosPendencias = resultados[0] || {};
+        var dadosDecididos = resultados[1] || {};
+        var dadosAjustes = resultados[2] || {};
+
+        estado.pendencias = dadosPendencias.pendencias || [];
+        estado.decisoes = dadosDecididos.decisoes || [];
+        estado.ajustes = dadosAjustes.ajustes || [];
+      } catch (e) {
+        if (e.codigo === 'NAO_AUTENTICADO') {
+          voltarAoLogin('SessÃ£o administrativa expirada. Entre novamente.');
+          return;
+        }
+        estado.erro = e.mensagem || 'Falha ao carregar pendÃªncias.';
+      } finally {
+        estado.carregando = false;
+      }
+
+      redesenharTudo();
+    }
+
+    // =========================================================================
+    // REDESENHO E MONTAGEM
+    // =========================================================================
+
+    function redesenharTudo() {
+      // O filtro por tipo nao pode apontar para um tipo que sumiu da lista.
+      // Se o administrador filtrou "DivergÃªncia", decidiu todas, e recarregou,
+      // o chip nao existe mais e a lista ficaria vazia por um filtro invisivel.
+      if (estado.filtroTipo) {
+        var aindaExiste = estado.pendencias.some(function (p) {
+          return (p.tipo || '') === estado.filtroTipo;
+        });
+        if (!aindaExiste) estado.filtroTipo = '';
+      }
+
+      // O filtro por colaborador segue a mesma regra.
+      if (estado.filtroColaborador) {
+        var colabAindaExiste = estado.pendencias.concat(estado.decisoes)
+          .some(function (item) {
+            return !ehPendenciaDeDia(item) &&
+              String(item.colaboradorId) === estado.filtroColaborador;
+          });
+        if (!colabAindaExiste) estado.filtroColaborador = '';
+      }
+
+      redesenharResumo();
+
+      C.limpar(areaFiltro);
+      areaFiltro.appendChild(barraFiltro());
+
+      redesenharLista();
+      redesenharDecididos();
+      redesenharAjustes();
+
+      // Contadores da navegacao. O badge de Colaboradores vem do filtro de
+      // colaborador, que e a unica lista de nomes que esta tela ja carregou.
+      atualizarNav();
+    }
+
+    var areaNav = C.el('div');
+
+    function atualizarNav() {
+      C.limpar(areaNav);
+      areaNav.appendChild(C.navAdmin('triagem', {
+        triagem: estado.pendencias.length,
+        colaboradores: contarColaboradoresConhecidos(),
+      }));
+    }
+
+    function contarColaboradoresConhecidos() {
+      var vistos = {};
+      var n = 0;
+      estado.pendencias.concat(estado.decisoes).forEach(function (item) {
+        if (ehPendenciaDeDia(item)) return;
+        var chave = String(item.colaboradorId);
+        if (vistos[chave]) return;
+        vistos[chave] = true;
+        n++;
+      });
+      return n;
+    }
+
+    function tituloSecao(titulo, descricao) {
+      return C.el('div', { classe: 'triagem-secao-cabecalho' }, [
+        C.el('div', { classe: 'triagem-secao-texto' }, [
+          C.el('h2', { classe: 'triagem-secao-titulo', texto: titulo }),
+          C.el('p', { classe: 'triagem-secao-descricao', texto: descricao }),
+        ]),
+        C.el('span', {
+          classe: 'triagem-secao-periodo',
+          texto: C.mesExtensoLongo(estado.mes),
+        }),
+      ]);
+    }
+
+    // --- montagem estatica ---------------------------------------------------
+    // O que nao depende de dados entra uma vez. O que depende de dados entra em
+    // areas que sao limpas e redesenhadas.
+
+    area.appendChild(cabecalhoTela());
+    area.appendChild(areaNav);
+    area.appendChild(areaFiltro);
+    area.appendChild(areaResumo);
+    area.appendChild(areaLista);
+
+    area.appendChild(C.el('div', { classe: 'triagem-secao' }, [
+      tituloSecao(
+        'Decididos no perÃ­odo',
+        'DecisÃµes jÃ¡ registradas neste mÃªs. Cada uma pode ser revertida.'
+      ),
+      areaDecididos,
+    ]));
+
+    area.appendChild(C.el('div', { classe: 'triagem-secao' }, [
+      tituloSecao(
+        'Ajustes do perÃ­odo',
+        'Batidas criadas pela triagem. Cancelar nÃ£o apaga: registra o motivo e devolve o dia Ã  pendÃªncia.'
+      ),
+      areaAjustes,
+    ]));
+
+    container.appendChild(area);
+
+    // Primeiro desenho: esqueleto imediato, antes da rede responder.
+    redesenharTudo();
+
+    carregar();
+
+    return {
+      destruir: function () {
+        // Nenhum timer nesta tela. O contador de sessao da barra superior
+        // pertence ao app.js e e limpo no destruir DELE, nao aqui.
+      },
+    };
+  }
+
+  global.Telas = global.Telas || {};
+  global.Telas.triagem = montar;
+
+})(window);
+
+---------------- FIM: js\telas\triagem.js ----------------
+

@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light">
+  <title>Controle de Ponto</title>
+<link rel="stylesheet" href="/css/base.css">
+<link rel="stylesheet" href="/css/login.css">
+<link rel="stylesheet" href="/css/marcacao.css">
+<link rel="stylesheet" href="/css/admin.css">
+<link rel="stylesheet" href="/css/triagem.css">
+<!-- v2: adicionar DEPOIS das anteriores -->
+<link rel="stylesheet" href="/css/design-v2.css">
+<link rel="stylesheet" href="/css/marca-v2.css">
+<link rel="stylesheet" href="/css/admin-v2.css">
+<link rel="stylesheet" href="/css/colaboradores-v2.css">
+<link rel="stylesheet" href="/css/dashboard-v2.css">
+<link rel="stylesheet" href="/css/triagem-v2.css">
+<!-- v8 (Etapa 17): fechamento, relatorios e ciencia -->
+<link rel="stylesheet" href="/css/fechamento-v2.css">
+<link rel="stylesheet" href="/css/relatorios-v2.css">
+<link rel="stylesheet" href="/css/ciencia-v2.css">
+<!-- v9 (Etapa 17): auditoria -->
+<link rel="stylesheet" href="/css/auditoria-v2.css">
+</head>
+<body>
+  <div id="app">
+    <header class="topo" id="topo">
+      <div class="topo-marca">
+        <span class="topo-logo">
+          <img src="/img/logo-nanosi.png" alt="NANOSI" width="36" height="36">
+        </span>
+        <span class="topo-nome">Controle de Ponto</span>
+      </div>
+      <div class="topo-direita" id="topo-direita"></div>
+    </header>
+    <main class="conteudo" id="conteudo">
+      <div class="carregando">
+        <div class="spinner" aria-hidden="true"></div>
+        <p>Carregando.</p>
+      </div>
+    </main>
+    <footer class="rodape" id="rodape">
+      <span id="rodape-esquerda">Controle de Ponto</span>
+      <span id="rodape-direita"></span>
+    </footer>
+  </div>
+  <div class="toast-area" id="toast-area" aria-live="polite"></div>
+  <div class="modal-fundo" id="modal-fundo" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-titulo">
+      <h2 class="modal-titulo" id="modal-titulo"></h2>
+      <div class="modal-corpo" id="modal-corpo"></div>
+      <div class="modal-acoes" id="modal-acoes"></div>
+    </div>
+  </div>
+  <!--
+    ORDEM DOS SCRIPTS IMPORTA. Sem bundler e sem modulo ES, cada arquivo
+    depende do anterior ja estar carregado:
+      1. api.js         -> cria window.Api
+      2. componentes.js -> cria window.Componentes
+      3. roteador.js    -> cria window.Roteador
+      4. telas/*.js     -> cada tela cria window.Telas.<nome>
+      5. app.js         -> registra as telas e inicia o roteador
+    As telas vem ANTES do app.js.
+
+    ORDEM DO CSS NA CAMADA v2 (obrigatoria):
+      design-v2.css       -> tokens. precisa vir antes de todas as v2.
+      marca-v2.css        -> tile do logo. depois de design-v2.
+      admin-v2.css        -> area administrativa. define .cartao e .selo.
+      colaboradores-v2.css-> tabela de colaboradores.
+      dashboard-v2.css    -> painel.
+      triagem-v2.css      -> triagem.
+      fechamento-v2.css   -> fechamento (Etapa 17).
+      relatorios-v2.css   -> relatorios (Etapa 17).
+      ciencia-v2.css      -> ciencia (Etapa 17).
+      auditoria-v2.css    -> auditoria (Etapa 17, v9).
+
+    NOTA: dashboard.css foi removido. As 253 linhas dele declaram classes
+    .painel-* que nenhum JS emite (dashboard.js usa .dash-*) e referenciam
+    tokens inexistentes (--t-32, --t-40, --ambar-200). Era codigo morto.
+    NOTA: login.css e marcacao.css continuam ativos sem camada v2.
+    NOTA (v9): auditoria-v2.css depende dos tokens de design-v2.css. Se a
+    tag do design-v2.css for movida para depois, as cores e a escala da
+    tela de auditoria caem nos fallbacks do proprio arquivo e a tela
+    diverge do resto do sistema sem quebrar.
+  -->
+<script src="/js/api.js"></script>
+<script src="/js/componentes.js"></script>
+<!-- v2: DEPOIS de componentes.js e ANTES de roteador.js -->
+<script src="/js/componentes-v2.js"></script>
+<script src="/js/roteador.js"></script>
+<!-- telas -->
+<script src="/js/telas/verificacao.js"></script>
+<script src="/js/telas/login.js"></script>
+<script src="/js/telas/marcacao.js"></script>
+<script src="/js/telas/admin.js"></script>
+<script src="/js/telas/colaboradores.js"></script>
+<script src="/js/telas/escala.js"></script>
+<script src="/js/telas/dashboard.js"></script>
+<script src="/js/telas/triagem.js"></script>
+<!-- Etapa 17: fechamento, relatorios, ciencia e auditoria. ANTES de app.js -->
+<script src="/js/telas/fechamento.js"></script>
+<script src="/js/telas/relatorios.js"></script>
+<script src="/js/telas/ciencia.js"></script>
+<script src="/js/telas/auditoria.js"></script>
+<script src="/js/app.js"></script>
+</body>
+</html>

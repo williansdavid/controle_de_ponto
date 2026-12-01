@@ -1,0 +1,752 @@
+/* ==========================================================================
+   Area administrativa, folha v2, v2
+   --------------------------------------------------------------------------
+   ESCOPO: telas #/admin, #/colaboradores e #/escala.
+
+   MUDANCA DA v2 (17/11/2026), GRADE DE METRICAS E BARRA SUPERIOR
+
+   1. GRADE DE METRICAS. Novo bloco .metricas com quatro cartoes, usado pela
+      tela #/admin. Cada cartao tem icone em quadrado tingido, rotulo, valor
+      numerico e linha de apoio. Estrutura identica ao mockup aprovado.
+
+   2. BARRA SUPERIOR. .topo-sessao, .topo-usuario, .topo-avatar e .topo-divisor
+      ja existiam em design-v2.css v3/v4, mas nenhum arquivo montava o DOM.
+      O CSS daqui completa o que faltava: alinhamento do botao Sair e
+      comportamento em tela estreita. O DOM passa a ser montado em app.js.
+
+   O QUE JA VALIA NA v1 E SE MANTEM
+     - .admin-topo h1 em --txt-titulo: base.css fixa h1 em 24px e a triagem
+       usa 32px. Sem este override o titulo da area administrativa fica menor
+       que o da triagem.
+     - .cartao plano com uma camada de sombra, no lugar das cinco do base.css.
+     - .selo em caixa normal, alinhado a .selo-ponto.
+     - Tabela com cabecalho discreto, sem caixa alta de 11px.
+
+   Consome apenas tokens de design-v2.css.
+   ========================================================================== */
+
+/* ==========================================================================
+   CABECALHO DA AREA
+   ========================================================================== */
+.admin-topo {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--esp-4);
+  flex-wrap: wrap;
+  margin-bottom: var(--esp-4);
+  padding-bottom: var(--esp-4);
+  border-bottom: 1px solid var(--cor-borda);
+}
+
+.admin-topo-titulo {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.admin-topo-rotulo {
+  font-size: var(--txt-micro);
+  font-weight: var(--peso-forte);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--cor-primaria);
+}
+
+/* Sem esta regra, h1 herda 24px do base.css e fica menor que a triagem. */
+.admin-topo h1 {
+  margin: 0;
+  font-size: var(--txt-titulo);
+  font-weight: var(--peso-titulo);
+  letter-spacing: -0.02em;
+  line-height: var(--lh-titulo);
+  color: var(--cor-texto);
+}
+
+.admin-topo-descricao {
+  margin: 0;
+  font-size: var(--txt-corpo-forte);
+  line-height: var(--lh-corpo);
+  color: var(--cor-texto-suave-aa);
+}
+
+.admin-topo-acoes {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+  flex-wrap: wrap;
+}
+
+/* ==========================================================================
+   GRADE DE METRICAS
+   Quatro cartoes em linha. Abaixo de 1100px viram dois por linha, abaixo de
+   768px um por linha.
+   ========================================================================== */
+.metricas {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--esp-4);
+  margin-bottom: var(--esp-4);
+}
+
+.metrica-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: var(--esp-4) var(--esp-5);
+  background: var(--cor-superficie);
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-md);
+  box-shadow: var(--sombra-card);
+  transition: box-shadow var(--trans-rapida), transform var(--trans-rapida);
+}
+
+.metrica-card:hover {
+  box-shadow: var(--sombra-card-hover);
+  transform: translateY(-1px);
+}
+
+/* Icone em quadrado tingido. A cor vem da variante, nao do elemento. */
+.metrica-icone {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  margin-bottom: var(--esp-2);
+  border-radius: var(--raio-sm);
+  color: var(--cor-texto-suave);
+  background: var(--cor-cinza-suave);
+}
+
+.metrica-icone svg {
+  width: 17px;
+  height: 17px;
+}
+
+.metrica-icone--vermelho { color: var(--cor-vermelho); background: var(--cor-vermelho-suave); }
+.metrica-icone--azul     { color: var(--cor-azul); background: var(--cor-azul-suave); }
+.metrica-icone--verde    { color: var(--cor-primaria); background: var(--cor-primaria-suave); }
+.metrica-icone--ambar    { color: var(--cor-ambar-texto); background: var(--cor-ambar-suave); }
+
+.metrica-rotulo {
+  font-size: var(--txt-meta);
+  font-weight: var(--peso-medio);
+  line-height: 1.35;
+  color: var(--cor-texto-suave-aa);
+}
+
+.metrica-valor {
+  font-size: var(--txt-titulo);
+  font-weight: var(--peso-titulo);
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  color: var(--cor-texto);
+}
+
+.metrica-valor--vazio {
+  color: var(--cor-texto-suave);
+}
+
+.metrica-delta {
+  margin-top: 2px;
+  font-size: var(--txt-micro);
+  line-height: var(--lh-micro);
+  color: var(--cor-texto-suave-aa);
+}
+
+/* Reservado para a serie temporal. Sem dado do backend, o JS nao emite o
+   elemento. A regra fica pronta para quando existir historico. */
+.metrica-spark {
+  width: 100%;
+  height: 28px;
+  margin-top: var(--esp-2);
+  color: var(--cor-primaria);
+}
+
+/* ==========================================================================
+   CARTAO, SELO, AVISO, CARREGANDO
+   Tokens do base.css em escala antiga, alinhados aqui.
+   ========================================================================== */
+.cartao {
+  position: relative;
+  padding: var(--esp-5);
+  margin-bottom: var(--esp-4);
+  background: var(--cor-superficie);
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-md);
+  box-shadow: var(--sombra-card);
+  transition: box-shadow var(--trans-rapida);
+}
+
+.cartao:hover {
+  transform: none;
+  box-shadow: var(--sombra-card-hover);
+}
+
+.cartao-titulo {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+  margin: 0 0 var(--esp-4);
+  padding-bottom: var(--esp-3);
+  border-bottom: 1px solid var(--cor-borda);
+  font-size: var(--txt-meta);
+  font-weight: var(--peso-forte);
+  letter-spacing: 0.02em;
+  text-transform: none;
+  color: var(--cor-texto-suave-aa);
+}
+
+.cartao-destaque {
+  padding-left: calc(var(--esp-5) + 3px);
+}
+
+.cartao-destaque::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: var(--esp-4);
+  bottom: var(--esp-4);
+  width: 3px;
+  border-radius: 0 2px 2px 0;
+  background: var(--cor-primaria);
+}
+
+/* C.selo() emite .selo. Alinhado ao vocabulario de .selo-ponto. */
+.selo {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  font-size: var(--txt-micro);
+  font-weight: var(--peso-forte);
+  letter-spacing: 0;
+  text-transform: none;
+  line-height: 1.3;
+  border-radius: var(--raio-pill);
+  white-space: nowrap;
+  box-shadow: none;
+}
+
+.selo-verde    { color: var(--cor-primaria); background: var(--cor-primaria-suave); }
+.selo-cinza    { color: var(--cor-texto-suave-aa); background: var(--cor-cinza-suave); }
+.selo-vermelho { color: var(--cor-vermelho); background: var(--cor-vermelho-suave); }
+.selo-ambar    { color: var(--cor-ambar-texto); background: var(--cor-ambar-suave); }
+.selo-azul     { color: var(--cor-azul); background: var(--cor-azul-suave); }
+
+.aviso {
+  position: relative;
+  padding: var(--esp-3) var(--esp-4);
+  margin-bottom: var(--esp-3);
+  font-size: var(--txt-corpo);
+  line-height: var(--lh-corpo);
+  border-radius: var(--raio-sm);
+  border-left: 3px solid var(--cor-texto-suave);
+  box-shadow: none;
+}
+
+.aviso-erro   { color: #b91c1c; background: var(--cor-vermelho-suave); border-left-color: var(--cor-vermelho); }
+.aviso-alerta { color: var(--cor-ambar-texto); background: var(--cor-ambar-suave); border-left-color: var(--cor-ambar); }
+.aviso-info   { color: var(--cor-primaria-escura); background: var(--cor-primaria-suave); border-left-color: var(--cor-primaria); }
+
+.aviso-titulo {
+  display: block;
+  margin-bottom: 2px;
+  font-weight: var(--peso-forte);
+}
+
+.carregando {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--esp-3);
+  padding: var(--esp-10) var(--esp-5);
+  font-size: var(--txt-meta);
+  color: var(--cor-texto-suave-aa);
+}
+
+.spinner {
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--cor-borda);
+  border-top-color: var(--cor-primaria);
+  border-radius: 50%;
+  animation: admin-girar 0.7s linear infinite;
+}
+
+@keyframes admin-girar {
+  to { transform: rotate(360deg); }
+}
+
+/* ==========================================================================
+   HUB (#/admin)
+   ========================================================================== */
+.admin-hub-grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: var(--esp-4);
+  margin-bottom: var(--esp-5);
+}
+
+.admin-hub-cartao {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-2);
+  padding: var(--esp-5);
+  text-decoration: none;
+  color: inherit;
+  background: var(--cor-superficie);
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-md);
+  box-shadow: var(--sombra-card);
+  transition: box-shadow var(--trans-rapida), transform var(--trans-rapida),
+              border-color var(--trans-rapida);
+}
+
+.admin-hub-cartao:hover {
+  text-decoration: none;
+  color: inherit;
+  border-color: var(--cor-borda-forte);
+  box-shadow: var(--sombra-card-hover);
+  transform: translateY(-1px);
+}
+
+.admin-hub-cartao:focus-visible {
+  outline: 3px solid rgba(21, 115, 71, 0.2);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+/* Aceita glifo de texto e svg. admin.js passa a emitir svg via C.icone. */
+.admin-hub-icone {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  font-size: var(--txt-destaque);
+  font-weight: var(--peso-forte);
+  line-height: 1;
+  color: var(--cor-primaria);
+  background: var(--cor-primaria-suave);
+  border-radius: var(--raio-sm);
+}
+
+.admin-hub-icone svg {
+  width: 18px;
+  height: 18px;
+}
+
+.admin-hub-titulo {
+  margin: 0;
+  font-size: var(--txt-destaque);
+  font-weight: var(--peso-forte);
+  letter-spacing: -0.008em;
+  line-height: 1.3;
+  color: var(--cor-texto);
+}
+
+.admin-hub-texto {
+  margin: 0;
+  font-size: var(--txt-corpo);
+  line-height: var(--lh-corpo);
+  color: var(--cor-texto-suave-aa);
+}
+
+.admin-hub-rodape {
+  margin-top: auto;
+  padding-top: var(--esp-3);
+  font-size: var(--txt-micro);
+  font-weight: var(--peso-forte);
+  color: var(--cor-primaria);
+}
+
+/* ==========================================================================
+   BARRA SUPERIOR GLOBAL, complemento
+   As classes de estrutura vem de design-v2.css. Aqui so o que faltava:
+   alinhamento do botao Sair e comportamento em tela estreita.
+   ========================================================================== */
+.topo-direita .botao {
+  height: 34px;
+  padding: 0 12px;
+  font-size: var(--txt-meta);
+}
+
+.topo-direita .botao svg {
+  width: 15px;
+  height: 15px;
+}
+
+/* ==========================================================================
+   BARRA DE BUSCA E FILTRO
+   ========================================================================== */
+.admin-barra {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-3);
+  flex-wrap: wrap;
+  margin-bottom: var(--esp-4);
+}
+
+.admin-busca {
+  position: relative;
+  flex: 1 1 280px;
+  min-width: 200px;
+}
+
+.admin-busca input {
+  padding-left: 34px;
+}
+
+.admin-busca::before {
+  content: "";
+  position: absolute;
+  left: 11px;
+  top: 50%;
+  width: 11px;
+  height: 11px;
+  margin-top: -7px;
+  border: 2px solid var(--cor-texto-suave);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.admin-busca::after {
+  content: "";
+  position: absolute;
+  left: 21px;
+  top: 50%;
+  width: 6px;
+  height: 2px;
+  margin-top: 3px;
+  background: var(--cor-texto-suave);
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+
+.admin-filtro {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+  flex: 0 0 auto;
+}
+
+.admin-filtro label {
+  font-size: var(--txt-meta);
+  font-weight: var(--peso-forte);
+  color: var(--cor-texto-suave-aa);
+  white-space: nowrap;
+}
+
+.admin-filtro select {
+  width: auto;
+  min-width: 140px;
+}
+
+/* ==========================================================================
+   TABELA
+   ========================================================================== */
+.tabela-area {
+  overflow-x: auto;
+  margin: var(--esp-2) 0 var(--esp-3);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--txt-meta);
+}
+
+thead th {
+  position: static;
+  padding: var(--esp-2) var(--esp-3);
+  text-align: left;
+  font-size: var(--txt-micro);
+  font-weight: var(--peso-forte);
+  letter-spacing: 0.04em;
+  text-transform: none;
+  color: var(--cor-texto-suave-aa);
+  background: var(--cor-cinza-suave);
+  border-bottom: 1px solid var(--cor-borda);
+  white-space: nowrap;
+}
+
+tbody td {
+  padding: var(--esp-3);
+  border-bottom: 1px solid var(--cor-borda);
+  vertical-align: middle;
+  font-variant-numeric: tabular-nums;
+  color: var(--cor-texto);
+}
+
+tbody tr:last-child td {
+  border-bottom: none;
+}
+
+tbody tr:hover td {
+  background: var(--cor-cinza-suave);
+}
+
+.tabela-clicavel tbody tr {
+  cursor: pointer;
+}
+
+.tabela-clicavel tbody tr:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--cor-primaria);
+}
+
+.tabela-nome {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.tabela-nome-forte {
+  font-weight: var(--peso-forte);
+  color: var(--cor-texto);
+}
+
+.tabela-nome-fraco {
+  font-family: var(--fonte-mono);
+  font-size: var(--txt-micro);
+  color: var(--cor-texto-suave);
+}
+
+/* ==========================================================================
+   FORMULARIO
+   ========================================================================== */
+.formulario-grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--esp-3) var(--esp-4);
+}
+
+.formulario-grade .campo-largo {
+  grid-column: 1 / -1;
+}
+
+.formulario-acoes {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--esp-2);
+  flex-wrap: wrap;
+  margin-top: var(--esp-5);
+  padding-top: var(--esp-4);
+  border-top: 1px solid var(--cor-borda);
+}
+
+.formulario-acoes .espaco-auto {
+  margin-right: auto;
+}
+
+/* ==========================================================================
+   ESCALA
+   ========================================================================== */
+.escala-vigencia {
+  position: relative;
+  padding: var(--esp-4);
+  margin-bottom: var(--esp-3);
+  background: var(--cor-superficie);
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-md);
+  box-shadow: var(--sombra-card);
+}
+
+.escala-vigencia.vigente {
+  border-left: 3px solid var(--cor-primaria);
+  padding-left: calc(var(--esp-4) + 2px);
+}
+
+.escala-vigencia.vigente::before {
+  content: none;
+}
+
+.escala-vigencia-cabecalho {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-3);
+  flex-wrap: wrap;
+  margin-bottom: var(--esp-3);
+}
+
+.escala-vigencia-titulo {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+  font-size: var(--txt-corpo);
+  font-weight: var(--peso-forte);
+  color: var(--cor-texto);
+}
+
+.escala-vigencia-periodo {
+  font-family: var(--fonte-mono);
+  font-size: var(--txt-micro);
+  font-variant-numeric: tabular-nums;
+  color: var(--cor-texto-suave-aa);
+}
+
+.escala-horarios {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: var(--esp-2);
+}
+
+.escala-horario {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: var(--esp-2) var(--esp-3);
+  background: var(--cor-cinza-suave);
+  border-radius: var(--raio-sm);
+}
+
+.escala-horario-rotulo {
+  font-size: var(--txt-micro);
+  font-weight: var(--peso-forte);
+  color: var(--cor-texto-suave-aa);
+}
+
+.escala-horario-valor {
+  font-family: var(--fonte-mono);
+  font-size: var(--txt-corpo);
+  font-weight: var(--peso-forte);
+  font-variant-numeric: tabular-nums;
+  color: var(--cor-texto);
+}
+
+.escala-horario-valor.vazio {
+  color: var(--cor-texto-suave);
+  font-weight: var(--peso-normal);
+}
+
+.escala-carga {
+  margin-top: var(--esp-3);
+  padding-top: var(--esp-3);
+  border-top: 1px dashed var(--cor-borda);
+  font-size: var(--txt-micro);
+  color: var(--cor-texto-suave-aa);
+}
+
+.escala-carga strong {
+  font-variant-numeric: tabular-nums;
+  color: var(--cor-texto);
+}
+
+.escala-dias {
+  display: flex;
+  gap: var(--esp-1);
+  flex-wrap: wrap;
+  margin-top: var(--esp-2);
+}
+
+.escala-dia {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  font-size: var(--txt-micro);
+  font-weight: var(--peso-forte);
+  color: var(--cor-texto-suave-aa);
+  background: var(--cor-cinza-suave);
+  border-radius: var(--raio-sm);
+}
+
+.escala-dia.marcado {
+  color: var(--cor-primaria);
+  background: var(--cor-primaria-suave);
+}
+
+/* ==========================================================================
+   SOBREPOSICAO E SESSAO
+   ========================================================================== */
+.sobreposicao {
+  padding: var(--esp-3) var(--esp-4);
+  margin-bottom: var(--esp-3);
+  font-size: var(--txt-meta);
+  line-height: var(--lh-meta);
+  color: #b91c1c;
+  background: var(--cor-vermelho-suave);
+  border-left: 3px solid var(--cor-vermelho);
+  border-radius: var(--raio-sm);
+}
+
+.sobreposicao strong {
+  font-family: var(--fonte-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-sessao {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-2);
+  padding: 4px var(--esp-3);
+  font-size: var(--txt-micro);
+  font-variant-numeric: tabular-nums;
+  color: var(--cor-texto-suave-aa);
+  background: var(--cor-cinza-suave);
+  border-radius: var(--raio-pill);
+}
+
+.admin-sessao-tempo {
+  font-weight: var(--peso-forte);
+  color: var(--cor-primaria);
+}
+
+.admin-sessao-tempo.alerta {
+  color: var(--cor-ambar-texto);
+}
+
+/* ==========================================================================
+   RESPONSIVO
+   ========================================================================== */
+@media (max-width: 1100px) {
+  .metricas {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 768px) {
+  .admin-topo {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .admin-topo-acoes .botao {
+    flex: 1;
+  }
+  .metricas {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .metrica-card {
+    padding: var(--esp-3) var(--esp-4);
+  }
+  .metrica-valor {
+    font-size: var(--txt-secao);
+  }
+  .admin-hub-grade {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .escala-horarios {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .formulario-acoes {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+  .formulario-acoes .botao {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner { animation: none; }
+}

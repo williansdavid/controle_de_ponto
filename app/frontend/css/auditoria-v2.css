@@ -1,0 +1,635 @@
+/* ============================================================================
+   Auditoria v2 — estilos da tela de integridade da cadeia de ajuste
+   Etapa 17 — v2 (25/11/2026)
+   ---------------------------------------------------------------------------
+   MUDANCA DA v2 — TOKENS REAIS
+
+   A v1 foi escrita antes de o design-v2.css v4 estar disponivel, e usou doze
+   nomes de token supostos (--cor-verde, --espaco-N, --raio, --sombra-suave,
+   --cor-texto-fraco...). Todos caíram em fallback: a tela renderizava, mas
+   fora do sistema — H1 em 28px onde a escala usa 22px, raio 8 onde usa 10,
+   verde generico no lugar de --cor-primaria #157347.
+
+   Esta versao usa os tokens reais declarados em design-v2.css v4, sem fallback.
+   Consequencia: SEM design-v2.css carregado nao ha cor nem espaco. E o mesmo
+   contrato das demais folhas -v2 e e proposital — folha que inventa fallback
+   esconde a tag <link> faltando.
+
+   ---------------------------------------------------------------------------
+   ESCOPO: somente #/auditoria. Nao redefine nada de design-v2.css, base.css,
+   admin-v2.css nem das outras -v2. Os componentes genericos que a tela
+   reaproveita (botao, botao-secundario, botao-pequeno, selo-ponto nas cinco
+   variantes, aviso, esqueleto, estado-vazio, campo-dica, margem-topo,
+   texto-pequeno) continuam vindo das folhas anteriores.
+
+   Os icones `.esqueleto` e os keyframes de shimmer tambem ja existem la. Esta
+   folha nao os redefine.
+
+   ORDEM DE CARGA (index.html): depois de ciencia-v2.css. design-v2.css antes
+   desta, obrigatoriamente.
+   ========================================================================== */
+
+
+/* ============================================================================
+   1. RAIZ DA TELA
+   ========================================================================== */
+
+.auditoria-pagina {
+  display: block;
+  max-width: var(--largura-conteudo);
+  margin: 0 auto;
+  color: var(--cor-texto);
+}
+
+
+/* ============================================================================
+   2. CABECALHO
+   Mesma estrutura das outras tres telas da etapa: sobrelinha em micro, H1 em
+   --txt-titulo, descricao em --txt-corpo-forte.
+   ========================================================================== */
+
+.auditoria-cabecalho {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--esp-6);
+  padding-bottom: var(--esp-5);
+  margin-bottom: var(--esp-5);
+  border-bottom: 1px solid var(--cor-borda);
+}
+
+.auditoria-cabecalho-texto {
+  min-width: 0;
+  /* min-width zero impede titulo longo de empurrar o botao para fora. */
+}
+
+.auditoria-sobrelinha {
+  display: block;
+  margin-bottom: var(--esp-1);
+  font-size: var(--txt-micro);
+  font-weight: var(--peso-forte);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--cor-texto-suave-aa);
+}
+
+.auditoria-titulo {
+  margin: 0 0 var(--esp-2);
+  font-size: var(--txt-titulo);
+  font-weight: var(--peso-titulo);
+  line-height: var(--lh-titulo);
+  letter-spacing: -0.018em;
+  color: var(--cor-texto);
+}
+
+.auditoria-descricao {
+  margin: 0;
+  max-width: 62ch;
+  font-size: var(--txt-corpo-forte);
+  line-height: var(--lh-corpo);
+  color: var(--cor-texto-suave-aa);
+}
+
+.auditoria-cabecalho-acoes {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--esp-3);
+}
+
+
+/* ============================================================================
+   3. BARRA DE FILTROS
+   ========================================================================== */
+
+.auditoria-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-3) var(--esp-4);
+  padding: var(--esp-3) var(--esp-4);
+  margin-bottom: var(--esp-5);
+  background: var(--cor-superficie);
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-md);
+}
+
+.auditoria-filtro-colaborador {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+  min-width: 260px;
+  color: var(--cor-texto-suave);
+}
+
+.auditoria-filtro-colaborador select {
+  flex: 1 1 auto;
+  min-width: 0;
+  /* A altura, a borda e o foco do select ja vem de design-v2.css. */
+}
+
+.auditoria-filtro-nota {
+  font-size: var(--txt-meta);
+  line-height: var(--lh-meta);
+  color: var(--cor-texto-suave-aa);
+}
+
+.auditoria-carregando {
+  margin-left: auto;
+  font-size: var(--txt-meta);
+  color: var(--cor-texto-suave-aa);
+}
+
+
+/* ============================================================================
+   4. FAIXA DE VEREDITO
+   Tres variantes. A ORDEM DE GRAVIDADE E DELIBERADA: quebra tem fundo e borda
+   mais fortes que ok. Quando as duas aparecem, o olho precisa cair na quebra
+   primeiro — e o que exige acao fora do sistema.
+   ========================================================================== */
+
+.auditoria-faixa {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--esp-3);
+  padding: var(--esp-3) var(--esp-4);
+  margin-bottom: var(--esp-4);
+  border: 1px solid var(--cor-borda);
+  border-left-width: 4px;
+  border-radius: var(--raio-sm);
+  font-size: var(--txt-corpo);
+  line-height: var(--lh-corpo);
+}
+
+.auditoria-faixa-icone {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  padding-top: 1px;
+}
+
+.auditoria-faixa-texto {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.auditoria-faixa-texto strong {
+  font-weight: var(--peso-forte);
+}
+
+.auditoria-faixa-texto span {
+  color: var(--cor-texto-suave-aa);
+}
+
+/* --- tudo integro -------------------------------------------------------- */
+.auditoria-faixa--ok {
+  background: var(--cor-primaria-suave);
+  border-color: var(--cor-primaria);
+  border-left-color: var(--cor-primaria);
+  color: var(--cor-primaria-escura);
+}
+
+.auditoria-faixa--ok .auditoria-faixa-icone {
+  color: var(--cor-primaria);
+}
+
+.auditoria-faixa--ok .auditoria-faixa-texto span {
+  color: var(--cor-texto-suave-aa);
+}
+
+/* --- cadeia quebrada ----------------------------------------------------- */
+.auditoria-faixa--quebra {
+  background: var(--cor-vermelho-suave);
+  border-color: var(--cor-vermelho);
+  border-left-color: var(--cor-vermelho);
+  color: var(--cor-vermelho);
+}
+
+.auditoria-faixa--quebra .auditoria-faixa-icone {
+  color: var(--cor-vermelho);
+}
+
+.auditoria-faixa--quebra .auditoria-faixa-texto span {
+  color: var(--cor-texto-suave-aa);
+}
+
+/* --- trilha vazia -------------------------------------------------------- */
+.auditoria-faixa--neutra {
+  background: var(--cor-cinza-suave);
+  border-color: var(--cor-borda);
+  border-left-color: var(--cor-borda-forte);
+  color: var(--cor-texto);
+}
+
+.auditoria-faixa--neutra .auditoria-faixa-icone {
+  color: var(--cor-texto-suave);
+}
+
+
+/* ============================================================================
+   5. CARTOES DE RESUMO
+   Quatro em grade. Numero com tabular-nums para alinhar entre vizinhos.
+   ========================================================================== */
+
+.auditoria-resumo {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--esp-3);
+  margin-bottom: var(--esp-5);
+}
+
+.auditoria-card {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--esp-3);
+  min-width: 0;
+  padding: var(--esp-4);
+  background: var(--cor-superficie);
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-md);
+  box-shadow: var(--sombra-card);
+}
+
+.auditoria-card-icone {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--cor-cinza-suave);
+  color: var(--cor-texto-suave);
+}
+
+.auditoria-card-icone.azul {
+  background: var(--cor-azul-suave);
+  color: var(--cor-azul);
+}
+
+.auditoria-card-icone.verde {
+  background: var(--cor-primaria-suave);
+  color: var(--cor-primaria);
+}
+
+.auditoria-card-icone.vermelho {
+  background: var(--cor-vermelho-suave);
+  color: var(--cor-vermelho);
+}
+
+.auditoria-card-icone.cinza {
+  background: var(--cor-cinza-suave);
+  color: var(--cor-texto-suave-aa);
+}
+
+.auditoria-card-corpo {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.auditoria-card-rotulo {
+  font-size: var(--txt-micro);
+  font-weight: var(--peso-forte);
+  line-height: var(--lh-micro);
+  color: var(--cor-texto-suave-aa);
+}
+
+.auditoria-card-valor {
+  font-size: var(--txt-metrica);
+  font-weight: var(--peso-titulo);
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  color: var(--cor-texto);
+}
+
+.auditoria-card-legenda {
+  font-size: var(--txt-micro);
+  line-height: var(--lh-micro);
+  color: var(--cor-texto-suave-aa);
+}
+
+
+/* ============================================================================
+   6. CARTAO DA TABELA
+   ========================================================================== */
+
+.auditoria-cartao {
+  padding: var(--esp-5);
+  background: var(--cor-superficie);
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-md);
+  box-shadow: var(--sombra-card);
+}
+
+.auditoria-cartao-titulo {
+  margin: 0 0 var(--esp-2);
+  font-size: var(--txt-secao);
+  font-weight: var(--peso-forte);
+  line-height: 1.3;
+  color: var(--cor-texto);
+}
+
+.auditoria-cartao-texto {
+  margin: 0 0 var(--esp-4);
+  max-width: 78ch;
+  font-size: var(--txt-meta);
+  line-height: var(--lh-meta);
+  color: var(--cor-texto-suave-aa);
+}
+
+
+/* ============================================================================
+   7. TABELA DE CADEIAS — cinco colunas
+   ========================================================================== */
+
+.auditoria-tabela-area {
+  overflow-x: auto;
+  /* Preventivo: nome muito longo forca a tabela a rolar em vez de estourar
+     o cartao. A tabela de cadeias cabe em 1280px, mas o padding do cartao
+     nao e previsivel. */
+}
+
+.auditoria-tabela {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--txt-corpo);
+  line-height: var(--lh-corpo);
+}
+
+.auditoria-tabela thead th {
+  padding: 10px var(--esp-3);
+  font-size: var(--txt-micro);
+  font-weight: var(--peso-forte);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-align: left;
+  white-space: nowrap;
+  color: var(--cor-texto-suave-aa);
+  background: var(--cor-cinza-suave);
+  border-bottom: 1px solid var(--cor-borda-forte);
+}
+
+.auditoria-tabela thead th.numero {
+  text-align: right;
+}
+
+.auditoria-tabela tbody td {
+  padding: var(--esp-3);
+  vertical-align: middle;
+  border-bottom: 1px solid var(--cor-borda);
+}
+
+.auditoria-tabela tbody td.numero {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.auditoria-tabela tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.auditoria-tabela tbody tr:hover {
+  background: var(--cor-fundo);
+}
+
+/* Linha quebrada: borda esquerda vermelha. O selo "Quebrada" ja diz o estado;
+   a borda serve para localizar a linha na varredura vertical, que e o que o
+   olho faz primeiro numa tabela longa. */
+.auditoria-linha-quebrada {
+  background: var(--cor-vermelho-suave);
+}
+
+.auditoria-linha-quebrada td:first-child {
+  box-shadow: inset 3px 0 0 var(--cor-vermelho);
+}
+
+
+/* ============================================================================
+   8. IDENTIDADE DO COLABORADOR NA LINHA
+   ========================================================================== */
+
+.auditoria-ident {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+  min-width: 0;
+}
+
+.auditoria-avatar {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  font-size: var(--txt-micro);
+  font-weight: var(--peso-forte);
+  letter-spacing: 0.02em;
+  color: var(--cor-primaria);
+  background: var(--cor-primaria-suave);
+  border-radius: 50%;
+}
+
+.auditoria-nome {
+  font-weight: var(--peso-medio);
+  color: var(--cor-texto);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.auditoria-matricula {
+  flex-shrink: 0;
+  font-size: var(--txt-micro);
+  font-variant-numeric: tabular-nums;
+  color: var(--cor-texto-suave-aa);
+}
+
+.auditoria-quebra-nota {
+  display: block;
+  margin-top: var(--esp-1);
+  font-size: var(--txt-micro);
+  line-height: var(--lh-micro);
+  color: var(--cor-vermelho);
+}
+
+
+/* ============================================================================
+   9. EXPANSAO DOS ELOS — o ponto fragil da tela
+
+   Dez colunas. Em 14px nao cabe em 1280px. A decisao foi rolagem horizontal
+   CONTIDA nesta celula, com nowrap nas colunas de hash.
+
+   POR QUE NAO REDUZIR A FONTE PARA 12PX: a leitura desta tabela e comparacao
+   entre hash_anterior e hash_atual. Fonte menor quebra a comparacao caracter
+   a caracter, que e o que denuncia elo adulterado. Rolagem e pior de operar e
+   melhor de ler — e esta tela existe para ser lida.
+   ========================================================================== */
+
+.auditoria-linha-expansao > td {
+  padding: 0;
+  background: var(--cor-fundo);
+  border-bottom: 1px solid var(--cor-borda-forte);
+}
+
+.auditoria-elos {
+  padding: var(--esp-4);
+  overflow-x: auto;
+}
+
+.auditoria-tabela-elos {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--txt-meta);
+  line-height: var(--lh-meta);
+  background: var(--cor-superficie);
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-sm);
+}
+
+.auditoria-tabela-elos thead th {
+  padding: var(--esp-2) 10px;
+  font-size: 10px;
+  font-weight: var(--peso-forte);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  text-align: left;
+  white-space: nowrap;
+  color: var(--cor-texto-suave-aa);
+  background: var(--cor-cinza-suave);
+  border-bottom: 1px solid var(--cor-borda-forte);
+}
+
+.auditoria-tabela-elos thead th.numero {
+  text-align: right;
+}
+
+.auditoria-tabela-elos tbody td {
+  padding: var(--esp-2) 10px;
+  vertical-align: top;
+  border-bottom: 1px solid var(--cor-borda);
+}
+
+.auditoria-tabela-elos tbody td.numero {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.auditoria-tabela-elos tbody tr:last-child td {
+  border-bottom: none;
+}
+
+/* Elo quebrado: duas marcas. Fundo tenue mais borda esquerda. O elo quebrado
+   e o unico item desta tela que exige acao humana fora dela. */
+.auditoria-elo-quebrado {
+  background: var(--cor-vermelho-suave);
+}
+
+.auditoria-elo-quebrado td:first-child {
+  box-shadow: inset 3px 0 0 var(--cor-vermelho);
+}
+
+/* Hash: monoespacado e nowrap. A comparacao visual entre colunas depende de
+   alinhamento de caractere, e a fonte do corpo nao preserva isso. */
+.auditoria-hash {
+  display: inline-block;
+  font-family: var(--fonte-mono);
+  font-size: var(--txt-micro);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+  white-space: nowrap;
+  color: var(--cor-texto-suave);
+  cursor: help;
+  /* O title carrega o hash completo; o cursor ajuda a descobrir. */
+}
+
+
+/* ============================================================================
+   10. RESPONSIVIDADE
+   ========================================================================== */
+
+@media (max-width: 1100px) {
+  .auditoria-resumo {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .auditoria-cabecalho {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--esp-4);
+  }
+
+  .auditoria-cabecalho-acoes {
+    justify-content: flex-start;
+  }
+
+  .auditoria-resumo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .auditoria-filtros {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .auditoria-filtro-colaborador {
+    min-width: 0;
+  }
+
+  .auditoria-carregando {
+    margin-left: 0;
+  }
+
+  .auditoria-cartao {
+    padding: var(--esp-4);
+  }
+}
+
+
+/* ============================================================================
+   11. IMPRESSAO
+   Auditoria impressa e plausivel: o administrador tira print ou imprime o
+   panorama para anexar a um processo. Em papel nao existe rolagem, e fundo
+   colorido economiza tinta — por isso o selo "Quebrada" precisa continuar
+   legivel sozinho.
+   ========================================================================== */
+
+@media print {
+  .auditoria-cabecalho-acoes,
+  .auditoria-filtros {
+    display: none;
+  }
+
+  .auditoria-cartao,
+  .auditoria-card {
+    border: 1px solid #999999;
+    box-shadow: none;
+  }
+
+  .auditoria-tabela-area,
+  .auditoria-elos {
+    overflow: visible;
+  }
+
+  .auditoria-tabela-elos {
+    font-size: 10px;
+  }
+
+  .auditoria-hash {
+    font-size: 9px;
+  }
+
+  .auditoria-faixa--ok,
+  .auditoria-faixa--quebra,
+  .auditoria-linha-quebrada,
+  .auditoria-elo-quebrado {
+    background: transparent;
+  }
+}

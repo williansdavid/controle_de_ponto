@@ -1,0 +1,577 @@
+/* ==========================================================================
+   Telas administrativas — Etapa 9
+   MUDANCA (06/11/2026): folha nova para as telas de colaborador, escala e
+   a area administrativa inicial.
+   REGRA DE OURO: este arquivo NAO redefine variaveis de base.css. Ele so
+   CONSOME. O sistema de elevacao de quatro niveis, o fundo com halo e malha,
+   a paleta e a escala tipografica vem de la. Duplicar variavel aqui quebra
+   a consistencia visual que a Etapa 7 consolidou.
+   O que este arquivo adiciona:
+   - Cabecalho de area administrativa com navegacao entre secoes
+   - Grade de cartoes de navegacao (hub #/admin)
+   - Barra de busca e filtro da listagem de colaboradores
+   - Linha de tabela clicavel, com estado de hover discreto
+   - Badge de papel (admin / colaborador)
+   - Grade de horarios da escala
+   - Bloco de vigencia, com destaque para a vigente
+   - Aviso de sobreposicao em vermelho
+   - Formulario em duas colunas em tela larga, uma em tela estreita
+   ========================================================================== */
+
+/* ========================================================================
+   CABECALHO DE AREA ADMINISTRATIVA
+   ======================================================================== */
+.admin-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--e-4);
+  flex-wrap: wrap;
+  margin-bottom: var(--e-5);
+  padding-bottom: var(--e-4);
+  border-bottom: 1px solid var(--linha-fraca);
+}
+
+.admin-topo-titulo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-1);
+}
+
+.admin-topo-rotulo {
+  font-size: var(--t-11);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.075em;
+  color: var(--verde-700);
+}
+
+.admin-topo h1 {
+  margin: 0;
+  font-size: var(--t-24);
+  letter-spacing: -0.024em;
+}
+
+.admin-topo-descricao {
+  margin: 0;
+  font-size: var(--t-13);
+  color: var(--texto-fraco);
+}
+
+.admin-topo-acoes {
+  display: flex;
+  align-items: center;
+  gap: var(--e-2);
+  flex-wrap: wrap;
+}
+
+/* ========================================================================
+   NAVEGACAO ENTRE SECOES ADMINISTRATIVAS
+   ======================================================================== */
+.admin-nav {
+  display: flex;
+  align-items: center;
+  gap: var(--e-1);
+  margin-bottom: var(--e-5);
+  padding: var(--e-1);
+  background: var(--plano-sutil);
+  border-radius: var(--r-2);
+  box-shadow: inset 0 0 0 1px var(--linha-fraca);
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.admin-nav-item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--e-2);
+  padding: 8px var(--e-3);
+  font-size: var(--t-13);
+  font-weight: 600;
+  color: var(--texto-medio);
+  text-decoration: none;
+  white-space: nowrap;
+  border-radius: var(--r-1);
+  transition:
+    background var(--t-rapida),
+    color var(--t-rapida),
+    box-shadow var(--t-rapida);
+}
+
+.admin-nav-item:hover {
+  background: var(--plano-superficie);
+  color: var(--texto-forte);
+  box-shadow: 0 1px 2px rgba(10, 14, 19, 0.05);
+}
+
+.admin-nav-item.ativo {
+  color: var(--verde-800);
+  background: var(--plano-superficie);
+  box-shadow:
+    0 1px 2px rgba(10, 14, 19, 0.06),
+    0 0 0 1px var(--verde-100);
+}
+
+.admin-nav-item .contagem {
+  padding: 1px 6px;
+  font-size: var(--t-11);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--texto-fraco);
+  background: var(--plano-sutil-2);
+  border-radius: var(--r-pleno);
+}
+
+.admin-nav-item.ativo .contagem {
+  color: var(--verde-700);
+  background: var(--verde-50);
+}
+
+/* ========================================================================
+   HUB (#/admin) — grade de cartoes de navegacao
+   ======================================================================== */
+.admin-hub-grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--e-4);
+}
+
+.admin-hub-cartao {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-2);
+  padding: var(--e-5);
+  text-decoration: none;
+  color: inherit;
+  background: var(--plano-superficie);
+  border-radius: var(--r-3);
+  box-shadow: var(--s-raised);
+  transition:
+    box-shadow var(--t-media),
+    transform var(--t-media);
+}
+
+.admin-hub-cartao:hover {
+  text-decoration: none;
+  color: inherit;
+  box-shadow: var(--s-raised-hover);
+  transform: translateY(-2px);
+}
+
+.admin-hub-cartao:focus-visible {
+  outline: none;
+  box-shadow: var(--s-foco), var(--s-raised);
+}
+
+.admin-hub-icone {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  margin-bottom: var(--e-1);
+  font-size: var(--t-16);
+  font-weight: 700;
+  color: var(--verde-800);
+  background: var(--verde-50);
+  border-radius: var(--r-2);
+  box-shadow: inset 0 0 0 1px var(--verde-100);
+}
+
+.admin-hub-titulo {
+  margin: 0;
+  font-size: var(--t-16);
+  font-weight: 650;
+  letter-spacing: -0.014em;
+  color: var(--texto-forte);
+}
+
+.admin-hub-texto {
+  margin: 0;
+  font-size: var(--t-13);
+  line-height: 1.5;
+  color: var(--texto-fraco);
+}
+
+.admin-hub-rodape {
+  margin-top: auto;
+  padding-top: var(--e-3);
+  font-size: var(--t-12);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--verde-700);
+}
+
+/* ========================================================================
+   BARRA DE BUSCA E FILTRO
+   ======================================================================== */
+.admin-barra {
+  display: flex;
+  align-items: center;
+  gap: var(--e-3);
+  flex-wrap: wrap;
+  margin-bottom: var(--e-4);
+}
+
+.admin-busca {
+  position: relative;
+  flex: 1 1 260px;
+  min-width: 200px;
+}
+
+.admin-busca input {
+  padding-left: 34px;
+}
+
+.admin-busca::before {
+  content: '';
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  width: 12px;
+  height: 12px;
+  margin-top: -6px;
+  border: 2px solid var(--texto-tenue);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.admin-busca::after {
+  content: '';
+  position: absolute;
+  left: 22px;
+  top: 50%;
+  width: 6px;
+  height: 2px;
+  margin-top: 4px;
+  background: var(--texto-tenue);
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+
+.admin-filtro {
+  display: flex;
+  align-items: center;
+  gap: var(--e-2);
+  flex: 0 0 auto;
+}
+
+.admin-filtro label {
+  font-size: var(--t-12);
+  font-weight: 600;
+  color: var(--texto-fraco);
+  white-space: nowrap;
+}
+
+.admin-filtro select {
+  width: auto;
+  min-width: 130px;
+}
+
+/* ========================================================================
+   TABELA ADMINISTRATIVA
+   ======================================================================== */
+.tabela-clicavel tbody tr {
+  cursor: pointer;
+}
+
+.tabela-clicavel tbody tr:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--verde-500);
+}
+
+.tabela-clicavel tbody tr:focus-visible td {
+  background: var(--verde-50);
+}
+
+.tabela-nome {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.tabela-nome-forte {
+  font-weight: 600;
+  color: var(--texto-forte);
+}
+
+.tabela-nome-fraco {
+  font-family: var(--fonte-mono);
+  font-size: var(--t-11);
+  color: var(--texto-tenue);
+}
+
+/* ========================================================================
+   BADGE DE PAPEL
+   ======================================================================== */
+.papel-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--e-1);
+  padding: 2px 8px;
+  font-size: var(--t-11);
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  border-radius: var(--r-pleno);
+  white-space: nowrap;
+}
+
+.papel-badge.admin {
+  color: var(--verde-800);
+  background: var(--verde-50);
+  box-shadow: inset 0 0 0 1px var(--verde-100);
+}
+
+.papel-badge.colaborador {
+  color: var(--texto-fraco);
+  background: var(--plano-sutil);
+  box-shadow: inset 0 0 0 1px var(--linha-media);
+}
+
+/* ========================================================================
+   FORMULARIO EM DUAS COLUNAS
+   ======================================================================== */
+.formulario-grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--e-4);
+}
+
+.formulario-grade .campo-largo {
+  grid-column: 1 / -1;
+}
+
+.formulario-acoes {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--e-2);
+  flex-wrap: wrap;
+  margin-top: var(--e-5);
+  padding-top: var(--e-4);
+  border-top: 1px solid var(--linha-fraca);
+}
+
+.formulario-acoes .espaco-auto {
+  margin-right: auto;
+}
+
+/* ========================================================================
+   ESCALA — bloco de vigencia
+   ======================================================================== */
+.escala-vigencia {
+  position: relative;
+  padding: var(--e-4);
+  margin-bottom: var(--e-3);
+  background: var(--plano-superficie);
+  border-radius: var(--r-2);
+  box-shadow:
+    0 1px 2px rgba(10, 14, 19, 0.05),
+    0 4px 12px -2px rgba(10, 14, 19, 0.07),
+    0 0 0 1px rgba(10, 14, 19, 0.04);
+}
+
+.escala-vigencia.vigente {
+  padding-left: calc(var(--e-4) + 3px);
+  box-shadow:
+    0 1px 2px rgba(10, 14, 19, 0.06),
+    0 6px 16px -4px rgba(10, 14, 19, 0.09),
+    0 0 0 1px var(--verde-100);
+}
+
+.escala-vigencia.vigente::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: var(--e-3);
+  bottom: var(--e-3);
+  width: 3px;
+  border-radius: 0 2px 2px 0;
+  background: linear-gradient(180deg, var(--verde-400), var(--verde-700));
+}
+
+.escala-vigencia-cabecalho {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--e-3);
+  flex-wrap: wrap;
+  margin-bottom: var(--e-3);
+}
+
+.escala-vigencia-titulo {
+  display: flex;
+  align-items: center;
+  gap: var(--e-2);
+  font-size: var(--t-13);
+  font-weight: 650;
+  color: var(--texto-forte);
+}
+
+.escala-vigencia-periodo {
+  font-family: var(--fonte-mono);
+  font-size: var(--t-12);
+  font-variant-numeric: tabular-nums;
+  color: var(--texto-fraco);
+}
+
+/* --- grade de horarios --- */
+.escala-horarios {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: var(--e-3);
+  margin-top: var(--e-2);
+}
+
+.escala-horario {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--e-2) var(--e-3);
+  background: var(--plano-sutil);
+  border-radius: var(--r-1);
+  box-shadow: inset 0 0 0 1px var(--linha-fraca);
+}
+
+.escala-horario-rotulo {
+  font-size: var(--t-11);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--texto-tenue);
+}
+
+.escala-horario-valor {
+  font-family: var(--fonte-mono);
+  font-size: var(--t-14);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--texto-forte);
+}
+
+.escala-horario-valor.vazio {
+  color: var(--texto-tenue);
+  font-weight: 400;
+}
+
+.escala-carga {
+  margin-top: var(--e-3);
+  padding-top: var(--e-3);
+  border-top: 1px dashed var(--linha-media);
+  font-size: var(--t-12);
+  color: var(--texto-fraco);
+}
+
+.escala-carga strong {
+  font-variant-numeric: tabular-nums;
+  color: var(--texto-medio);
+}
+
+/* --- dias da semana --- */
+.escala-dias {
+  display: flex;
+  gap: var(--e-1);
+  flex-wrap: wrap;
+  margin-top: var(--e-2);
+}
+
+.escala-dia {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  font-size: var(--t-12);
+  font-weight: 700;
+  color: var(--texto-tenue);
+  background: var(--plano-sutil);
+  border-radius: var(--r-1);
+  box-shadow: inset 0 0 0 1px var(--linha-fraca);
+}
+
+.escala-dia.marcado {
+  color: var(--verde-800);
+  background: var(--verde-50);
+  box-shadow: inset 0 0 0 1px var(--verde-100);
+}
+
+/* ========================================================================
+   AVISO DE SOBREPOSICAO
+   ======================================================================== */
+.sobreposicao {
+  padding: var(--e-3) var(--e-4);
+  margin-bottom: var(--e-3);
+  font-size: var(--t-12);
+  line-height: 1.55;
+  color: var(--vermelho-700);
+  background: var(--vermelho-50);
+  border-left: 3px solid var(--vermelho-600);
+  border-radius: var(--r-2);
+}
+
+.sobreposicao strong {
+  font-family: var(--fonte-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ========================================================================
+   ESTADO DE SESSAO ADMIN
+   ======================================================================== */
+.admin-sessao {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--e-2);
+  padding: 4px var(--e-3);
+  font-size: var(--t-12);
+  font-variant-numeric: tabular-nums;
+  color: var(--texto-fraco);
+  background: var(--plano-sutil);
+  border-radius: var(--r-pleno);
+  box-shadow: inset 0 0 0 1px var(--linha-fraca);
+}
+
+.admin-sessao-tempo {
+  font-weight: 700;
+  color: var(--verde-700);
+}
+
+.admin-sessao-tempo.alerta {
+  color: var(--ambar-600);
+}
+
+/* ========================================================================
+   RESPONSIVO
+   ======================================================================== */
+@media (max-width: 720px) {
+  .admin-topo {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .admin-topo-acoes {
+    justify-content: stretch;
+  }
+
+  .admin-topo-acoes .botao {
+    flex: 1;
+  }
+
+  .admin-hub-grade {
+    grid-template-columns: 1fr;
+  }
+
+  .escala-horarios {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .formulario-acoes {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .formulario-acoes .botao {
+    width: 100%;
+  }
+}

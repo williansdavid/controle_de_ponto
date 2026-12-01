@@ -1,0 +1,17 @@
+{
+  "name": "controle-de-ponto-backend",
+  "version": "1.0.0",
+  "description": "Backend do sistema de controle de ponto",
+  "main": "src/servidor.js",
+  "type": "commonjs",
+  "private": true,
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "start": "node src/servidor.js",
+    "migrar": "node ../scripts/migrar.js",
+    "migrar:seed": "node ../scripts/migrar.js --seed",
+    "migrar:reset": "node ../scripts/migrar.js --reset"
+  }
+}
