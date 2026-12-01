@@ -86,7 +86,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 
-const BASE = 'http://127.0.0.1:3000';
+const BASE = process.env.PONTO_URL || 'http://127.0.0.1:3000';
 const ADMIN = 6;
 const TIMEOUT_MS = 15000;
 
@@ -461,11 +461,29 @@ async function main() {
     const mesRuim = await pedir('POST', '/api/relatorio/gerar', { mes: '2026-13', emitidoPor: ADMIN });
     verificar('mes 13 retorna 400', mesRuim.status === 400, 'veio ' + mesRuim.status);
 
-    const semAutor = await pedir('POST', '/api/relatorio/gerar', { mes, escopo: 'consolidado' });
-    verificar('POST sem emitidoPor retorna 400', semAutor.status === 400, 'veio ' + semAutor.status);
+    // v2 (01/12/2026) — O EMITENTE PASSOU A VIR DA SESSAO.
+    //
+    // Os dois casos abaixo verificavam 400 "sem emitidoPor" e 404 "emitidoPor
+    // inexistente". Nenhum dos dois e possivel agora: o campo do corpo e
+    // ignorado e o autor e sempre o dono da sessao. Pior: cada chamada
+    // GERAVA UMA EMISSAO, quebrando as contagens de ciencia no fim da suite.
+    //
+    // O que passou a valer: o corpo nao escolhe o emitente. Verificado pelo
+    // que a propria emissao devolve.
+    const autorFalsificado = await pedir('POST', '/api/relatorio/gerar',
+      { mes, escopo: 'consolidado', emitidoPor: 9999 });
+    // Esta chamada CRIA uma emissao. Ela e removida logo abaixo para nao
+    // alterar a contagem final de emissoes e vias de ciencia.
+    const idAutorFalsificado = autorFalsificado.corpo &&
+      autorFalsificado.corpo.emissao && autorFalsificado.corpo.emissao.id;
 
-    const autorRuim = await pedir('POST', '/api/relatorio/gerar', { mes, escopo: 'consolidado', emitidoPor: 9999 });
-    verificar('emitidoPor inexistente retorna 404', autorRuim.status === 404, 'veio ' + autorRuim.status);
+    verificar('emitidoPor do corpo e ignorado (autor vem da sessao)',
+      autorFalsificado.status === 201 &&
+      autorFalsificado.corpo && autorFalsificado.corpo.emissao &&
+      autorFalsificado.corpo.emissao.emitido_por === ADMIN,
+      'status ' + autorFalsificado.status + ' emitidoPor ' +
+      (autorFalsificado.corpo && autorFalsificado.corpo.emissao &&
+       autorFalsificado.corpo.emissao.emitidoPor));
 
     const escopoRuim = await pedir('POST', '/api/relatorio/gerar', { mes, escopo: 'invalido', emitidoPor: ADMIN });
     verificar('escopo invalido retorna 400', escopoRuim.status === 400, 'veio ' + escopoRuim.status);
@@ -910,6 +928,13 @@ async function main() {
     verificar('Backlog final igual ao inicial',
       backlogFinal !== null && backlogInicial !== null && backlogFinal === backlogInicial,
       backlogInicial + ' -> ' + backlogFinal);
+
+    // Remove a emissao criada pelo teste do autor falsificado (v2, 01/12/2026)
+    // e as vias de ciencia que ela gerou, para nao sujar as contagens finais.
+    if (idAutorFalsificado) {
+      banco.prepare('DELETE FROM ciencia_espelho WHERE relatorio_emissao_id = ?').run(idAutorFalsificado);
+      banco.prepare('DELETE FROM relatorio_emissao WHERE id = ?').run(idAutorFalsificado);
+    }
 
     const emissoesDepois = banco
       .prepare('SELECT COUNT(*) AS n FROM relatorio_emissao WHERE mes_referencia = ?')

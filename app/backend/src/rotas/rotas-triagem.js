@@ -870,13 +870,19 @@ function registrarRotasTriagem(roteador, obterBancoFn) {
   // ------------------------------------------------------------------------
   // POST /api/triagem/decidir
   // ------------------------------------------------------------------------
-  roteador.post('/api/triagem/decidir', exigirAberto, async (req, res) => {
+  roteador.post('/api/triagem/decidir', sessaoAdmin, exigirAberto, async (req, res) => {
     const corpo = req.body || {};
     const colaboradorId = Number(corpo.colaboradorId);
     const data = corpo.data;
     const status = typeof corpo.status === 'string' ? corpo.status.trim() : '';
     const motivo = typeof corpo.motivo === 'string' ? corpo.motivo.trim() : '';
-    const decididoPor = corpo.decididoPor ? Number(corpo.decididoPor) : null;
+    // O AUTOR VEM DA SESSAO, NUNCA DO CORPO.
+    //
+    // Antes esta linha lia corpo.decididoPor: com uma sessao valida dava para
+    // registrar uma decisao em nome de outra pessoa, e a auditoria passava a
+    // atestar autoria falsa. A sessao ja foi validada pelo exigirSessaoAdmin,
+    // entao req.sessao.colaboradorId e o unico autor confiavel.
+    const decididoPor = (req.sessao && req.sessao.colaboradorId) || null;
 
     if (!Number.isInteger(colaboradorId) || colaboradorId <= 0) {
       erro(res, 400, 'DADOS_INVALIDOS', 'colaboradorId invalido.');
@@ -978,14 +984,15 @@ function registrarRotasTriagem(roteador, obterBancoFn) {
   //
   // V10: a transacao ganhou o quarto passo — gravarElo em ajuste_hash.
   // ------------------------------------------------------------------------
-  roteador.post('/api/triagem/ajuste', exigirAberto, async (req, res) => {
+  roteador.post('/api/triagem/ajuste', sessaoAdmin, exigirAberto, async (req, res) => {
     const corpo = req.body || {};
     const colaboradorId = Number(corpo.colaboradorId);
     const data = corpo.data;
     const tipo = typeof corpo.tipo === 'string' ? corpo.tipo.trim() : '';
     const hora = typeof corpo.hora === 'string' ? corpo.hora.trim() : '';
     const motivo = typeof corpo.motivo === 'string' ? corpo.motivo.trim() : '';
-    const autorId = corpo.autorId ? Number(corpo.autorId) : null;
+    // O AUTOR VEM DA SESSAO, NUNCA DO CORPO (ver POST /api/triagem/decidir).
+    const autorId = (req.sessao && req.sessao.colaboradorId) || null;
 
     if (!Number.isInteger(colaboradorId) || colaboradorId <= 0) {
       erro(res, 400, 'DADOS_INVALIDOS', 'colaboradorId invalido.');
@@ -1168,12 +1175,13 @@ function registrarRotasTriagem(roteador, obterBancoFn) {
   // e a data vem da marcacao, nao do corpo. O bloqueio de periodo fechado
   // acontece dentro do handler, depois do SELECT.
   // ------------------------------------------------------------------------
-  roteador.post('/api/triagem/ajuste-horario', async (req, res) => {
+  roteador.post('/api/triagem/ajuste-horario', sessaoAdmin, async (req, res) => {
     const corpo = req.body || {};
     const marcacaoId = Number(corpo.marcacaoId);
     const horario = typeof corpo.horario === 'string' ? corpo.horario.trim() : '';
     const motivo = typeof corpo.motivo === 'string' ? corpo.motivo.trim() : '';
-    const autorId = corpo.autorId ? Number(corpo.autorId) : null;
+    // O AUTOR VEM DA SESSAO, NUNCA DO CORPO (ver POST /api/triagem/decidir).
+    const autorId = (req.sessao && req.sessao.colaboradorId) || null;
 
     // --- validacoes de entrada ------------------------------------------
     if (!Number.isInteger(marcacaoId) || marcacaoId <= 0) {
@@ -1402,7 +1410,7 @@ function registrarRotasTriagem(roteador, obterBancoFn) {
   // representando o CANCELAMENTO como fato novo. O elo da criacao NAO e
   // tocado: cancelar nao apaga a historia, acrescenta um capitulo.
   // ------------------------------------------------------------------------
-  roteador.delete('/api/triagem/ajuste', async (req, res) => {
+  roteador.delete('/api/triagem/ajuste', sessaoAdmin, async (req, res) => {
     const q = req.query || {};
     const marcacaoId = Number(q.marcacaoId);
     const motivo = typeof q.motivo === 'string' ? q.motivo.trim() : '';
@@ -1552,7 +1560,7 @@ function registrarRotasTriagem(roteador, obterBancoFn) {
   // ------------------------------------------------------------------------
   // DELETE /api/triagem/decidir
   // ------------------------------------------------------------------------
-  roteador.delete('/api/triagem/decidir', exigirAberto, async (req, res) => {
+  roteador.delete('/api/triagem/decidir', sessaoAdmin, exigirAberto, async (req, res) => {
     const q = req.query || {};
     const colaboradorId = Number(q.colaboradorId);
     const data = q.data;
@@ -1594,7 +1602,7 @@ function registrarRotasTriagem(roteador, obterBancoFn) {
   // ------------------------------------------------------------------------
   // POST /api/triagem/feriado
   // ------------------------------------------------------------------------
-  roteador.post('/api/triagem/feriado', exigirAberto, async (req, res) => {
+  roteador.post('/api/triagem/feriado', sessaoAdmin, exigirAberto, async (req, res) => {
     const corpo = req.body || {};
     const data = corpo.data;
     const descricao = typeof corpo.descricao === 'string' ? corpo.descricao.trim() : '';
@@ -1651,7 +1659,7 @@ function registrarRotasTriagem(roteador, obterBancoFn) {
   // ------------------------------------------------------------------------
   // DELETE /api/triagem/feriado?data=YYYY-MM-DD
   // ------------------------------------------------------------------------
-  roteador.delete('/api/triagem/feriado', exigirAberto, async (req, res) => {
+  roteador.delete('/api/triagem/feriado', sessaoAdmin, exigirAberto, async (req, res) => {
     const q = req.query || {};
     const data = q.data;
 

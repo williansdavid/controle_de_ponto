@@ -460,7 +460,7 @@ function registrarRotasRelatorio(roteador, obterBancoFn) {
   // ------------------------------------------------------------------------
   // POST /api/relatorio/gerar
   // ------------------------------------------------------------------------
-  roteador.post('/api/relatorio/gerar', async (req, res) => {
+  roteador.post('/api/relatorio/gerar', sessaoAdmin, async (req, res) => {
     // v3 — req.body vem do roteador. Sem lerCorpo: o stream ja foi consumido.
     const corpo = req.body;
 
@@ -472,7 +472,8 @@ function registrarRotasRelatorio(roteador, obterBancoFn) {
 
     const mes = corpo.mes;
     const escopo = typeof corpo.escopo === 'string' ? corpo.escopo : 'consolidado';
-    const emitidoPor = Number(corpo.emitidoPor);
+    // O EMITENTE VEM DA SESSAO, NUNCA DO CORPO (ver rotas-triagem.js).
+    const emitidoPor = req.sessao ? Number(req.sessao.colaboradorId) : NaN;
 
     if (!mesValido(mes)) {
       erro(res, 400, 'DADOS_INVALIDOS', 'mes deve estar em YYYY-MM, com mes entre 01 e 12.');
@@ -759,7 +760,7 @@ function registrarRotasRelatorio(roteador, obterBancoFn) {
   // NAO aplica exigirPeriodoAberto: o recebimento da via e POSTERIOR ao
   // fechamento por natureza (decisao H de 17/11/2026).
   // ------------------------------------------------------------------------
-  roteador.post('/api/relatorio/:id/ciencia', async (req, res) => {
+  roteador.post('/api/relatorio/:id/ciencia', sessaoAdmin, async (req, res) => {
     const id = Number(req.params && req.params.id);
     const corpo = req.body;
 

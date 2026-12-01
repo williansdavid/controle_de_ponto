@@ -67,7 +67,7 @@
 // Uso: node testar-calculo.js
 // ============================================================================
 
-const BASE = 'http://127.0.0.1:3000';
+const BASE = process.env.PONTO_URL || 'http://127.0.0.1:3000';
 const calculo = require('../backend/src/dominio/calculo.js');
 const { obterBanco, fecharBanco } = require('../backend/src/config/banco.js');
 

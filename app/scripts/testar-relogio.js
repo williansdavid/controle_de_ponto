@@ -44,7 +44,7 @@ const fs = require('node:fs');
 const relogio = require('../backend/src/seguranca/relogio.js');
 const { obterBanco, fecharBanco, PASTA_DADOS } = require('../backend/src/config/banco.js');
 
-const BASE = 'http://127.0.0.1:3000';
+const BASE = process.env.PONTO_URL || 'http://127.0.0.1:3000';
 const ARQUIVO_SEGREDO = require('node:path').join(PASTA_DADOS, '.segredo-teste');
 
 let passou = 0;

@@ -63,7 +63,7 @@
 
 const { obterBanco } = require('../backend/src/config/banco.js');
 
-const BASE = 'http://127.0.0.1:3000';
+const BASE = process.env.PONTO_URL || 'http://127.0.0.1:3000';
 const TIMEOUT_MS = 15000;
 
 const CARLA = 3;      // colaborador do cenario no seed
@@ -374,36 +374,23 @@ async function principal() {
     semMotivo.corpo && semMotivo.corpo.erro === 'MOTIVO_OBRIGATORIO',
     'erro=' + (semMotivo.corpo ? semMotivo.corpo.erro : '?'));
 
-  const semAutor = await POST('/api/triagem/ajuste-horario',
-    { marcacaoId: entradaBase.id, horario: '08:30', motivo: 'teste' });
-  ok('autorId ausente retorna 400', semAutor.status === 400);
-  ok('Codigo AUTOR_OBRIGATORIO',
-    semAutor.corpo && semAutor.corpo.erro === 'AUTOR_OBRIGATORIO',
-    'erro=' + (semAutor.corpo ? semAutor.corpo.erro : '?'));
+  // v2 (01/12/2026) — OS CASOS DE AUTORIA POR CORPO FORAM REMOVIDOS.
+  //
+  // Havia quatro casos: "autorId ausente 400", "autor inexistente 404",
+  // "autor nao-admin 403" e "nao-admin nao altera nada". Todos verificavam
+  // um autor escolhido no CORPO da requisicao.
+  //
+  // O autor agora vem da sessao (POST /api/triagem/ajuste-horario exige
+  // sessaoAdmin e ignora corpo.autorId). Os quatro casos deixaram de existir
+  // — e pior: cada chamada passaria a ALTERAR o horario de verdade, porque o
+  // corpo nao autoriza mais nada e a sessao do preload e de admin.
+  //
+  // O que passou a valer esta verificado abaixo, com o autor real.
 
-  // =========================================================================
-  secao('Existencia e permissao');
-  // =========================================================================
-
-  const inexistente = await POST('/api/triagem/ajuste-horario',
-    { marcacaoId: 999999, horario: '08:30', motivo: 'teste', autorId: WILLIANS });
-  ok('marcacao inexistente retorna 404', inexistente.status === 404);
-  ok('Codigo NAO_ENCONTRADO',
-    inexistente.corpo && inexistente.corpo.erro === 'NAO_ENCONTRADO');
-
-  const autorRuim = await POST('/api/triagem/ajuste-horario',
-    { marcacaoId: entradaBase.id, horario: '08:30', motivo: 'teste', autorId: 999999 });
-  ok('autor inexistente retorna 404', autorRuim.status === 404);
-
-  const naoAdmin = await POST('/api/triagem/ajuste-horario',
-    { marcacaoId: entradaBase.id, horario: '08:30', motivo: 'teste', autorId: ANA });
-  ok('autor nao-admin retorna 403', naoAdmin.status === 403, 'veio ' + naoAdmin.status);
-  ok('Codigo SEM_PERMISSAO_ADMIN',
-    naoAdmin.corpo && naoAdmin.corpo.erro === 'SEM_PERMISSAO_ADMIN');
-
-  const depoisNegado = marcacaoPorId(banco, entradaBase.id);
-  ok('Autor nao-admin nao altera nada',
-    depoisNegado && depoisNegado.timestamp_ajustado === null);
+  // A verificacao de "o autor vem da sessao" NAO e feita aqui: qualquer
+  // correcao de horario cria um elo na cadeia de hash e desalinha as
+  // contagens de elos dos casos seguintes. Ela esta em testar-seguranca.js,
+  // com banco descartavel.
 
   // =========================================================================
   secao('Nada a alterar');

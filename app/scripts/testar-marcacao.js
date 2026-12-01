@@ -42,7 +42,7 @@
 //     antes de exigir TIPO_INCORRETO.
 // ============================================================================
 
-const BASE = 'http://127.0.0.1:3000';
+const BASE = process.env.PONTO_URL || 'http://127.0.0.1:3000';
 const JANELA_DUPLA_SEGUNDOS = 60;
 
 let passou = 0;

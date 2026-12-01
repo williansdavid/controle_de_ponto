@@ -107,19 +107,25 @@ function lerMes(req) {
 }
 
 /**
- * Le o autorId do corpo ou da query, com fallback.
+ * Devolve o id de quem esta executando a operacao, lido da SESSAO.
  *
- * O projeto nao expoe o colaborador logado universalmente; a Etapa 10
- * resolveu o autor por id passado no corpo. Mantemos o mesmo padrao para
- * nao criar um segundo mecanismo de identidade.
+ * A Etapa 10 resolvia o autor por id passado no corpo, porque o projeto nao
+ * expunha o colaborador logado universalmente. Isso deixou de valer quando as
+ * rotas de fechamento passaram a exigir sessao administrativa: agora existe um
+ * mecanismo de identidade, e ele e a sessao. Confiar no corpo ao lado de uma
+ * sessao validada apenas reintroduz a possibilidade de falsificar o autor.
  */
 function lerAutorId(req) {
-  if (req.body && Number.isInteger(req.body.autorId)) return req.body.autorId;
-  if (req.query && req.query.autorId) {
-    const n = Number(req.query.autorId);
-    if (Number.isInteger(n) && n > 0) return n;
-  }
-  return null;
+  // O AUTOR VEM DA SESSAO, NUNCA DO CORPO OU DA QUERY.
+  //
+  // Antes esta funcao aceitava req.body.autorId e req.query.autorId, com
+  // fallback. Combinado com a ausencia de sessao nas rotas de fechamento,
+  // permitia FECHAR UM MES sem nenhum login e gravar outra pessoa como
+  // responsavel — testado e reproduzido em 01/12/2026: POST /api/fechamento
+  // sem token gravou "Willians David" como fechadoPor.
+  //
+  // Agora a rota exige sessaoAdmin, e este e o unico autor possivel.
+  return req.sessao ? Number(req.sessao.colaboradorId) : NaN;
 }
 
 /**
@@ -347,7 +353,7 @@ function registrarRotasFechamento(roteador, obterBanco) {
    *
    * corpo: { mes: 'YYYY-MM', autorId: <int>, observacao?: string }
    */
-  roteador.post('/api/fechamento', async (req, res) => {
+  roteador.post('/api/fechamento', sessaoAdmin, async (req, res) => {
     const banco = obterBanco();
 
     const mes = lerMes(req);
@@ -581,7 +587,7 @@ function registrarRotasFechamento(roteador, obterBanco) {
    * Reabre o mes. Nao apaga o fechamento: preenche reaberto_em.
    * O snapshot permanece intacto como prova do que foi fechado.
    */
-  roteador.delete('/api/fechamento/:mes', async (req, res) => {
+  roteador.delete('/api/fechamento/:mes', sessaoAdmin, async (req, res) => {
     const banco = obterBanco();
 
     const mes = lerMes(req);

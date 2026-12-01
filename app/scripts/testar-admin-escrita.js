@@ -25,7 +25,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-const BASE = 'http://127.0.0.1:3000';
+const BASE = process.env.PONTO_URL || 'http://127.0.0.1:3000';
 const BACKEND_SRC = path.resolve(__dirname, '..', 'backend', 'src');
 
 let passou = 0;

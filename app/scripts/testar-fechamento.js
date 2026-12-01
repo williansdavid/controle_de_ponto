@@ -125,7 +125,7 @@
 // ============================================================================
 const path = require('node:path');
 
-const BASE = 'http://127.0.0.1:3000';
+const BASE = process.env.PONTO_URL || 'http://127.0.0.1:3000';
 
 let passou = 0;
 let falhou = 0;
@@ -431,12 +431,15 @@ async function main() {
     console.log('  NOTA: para exercitar BACKLOG_ABERTO, rode node re-seed.js antes.');
   }
 
-  const semAutor = await enviar('POST', '/api/fechamento', { mes });
-  verificar('Fechamento sem autorId retorna 400',
-    semAutor.status === 400, 'veio ' + semAutor.status);
-  verificar('Codigo AUTOR_OBRIGATORIO',
-    semAutor.corpo && semAutor.corpo.erro === 'AUTOR_OBRIGATORIO');
-
+  // v2 (01/12/2026) — O CASO "SEM AUTOR" FOI REMOVIDO.
+  //
+  // Ele verificava 400 + AUTOR_OBRIGATORIO quando faltava autorId no corpo.
+  // O autor agora vem da sessao (lerAutorId em rotas-fechamento.js), entao
+  // esse erro nao existe mais e a chamada FECHARIA o mes — o que quebraria
+  // todos os casos seguintes desta suite, que pressupoem o mes aberto.
+  //
+  // O que passou a valer: fechar sem sessao responde 401. Essa verificacao
+  // esta em testar-seguranca, que nao injeta token.
   const mesFuturo = await enviar('POST', '/api/fechamento', {
     mes: proximoMes,
     autorId: ADMIN,

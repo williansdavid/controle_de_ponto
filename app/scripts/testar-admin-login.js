@@ -27,7 +27,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-const BASE = 'http://127.0.0.1:3000';
+const BASE = process.env.PONTO_URL || 'http://127.0.0.1:3000';
 const BACKEND_SRC = path.resolve(__dirname, '..', 'backend', 'src');
 
 const ADMIN_USUARIO = 'willians.david';
@@ -199,9 +199,15 @@ async function main() {
   // =========================================================================
   console.log('\nMigration 002 aplicada');
 
+  // v2 (01/12/2026) — ESTE CASO VALIDAVA UMA FALHA DE SEGURANCA.
+  //
+  // Ele exigia 200 em GET /api/colaboradores SEM TOKEN. Aquela rota devolvia
+  // nome, matricula, usuario e cargo de todo mundo para quem alcancasse a
+  // porta (dívida 76, corrigida em 6103dd2). O caso passou a verificar o
+  // contrario: sem token tem de dar 401, e com token de admin, 200.
   const lista = await pegar('/api/colaboradores');
-  verificar('GET /api/colaboradores responde 200', lista.status === 200,
-    'status ' + lista.status);
+  verificar('GET /api/colaboradores SEM token responde 401',
+    lista.status === 401, 'status ' + lista.status);
 
   // =========================================================================
   // 3. Senha errada -> 401
@@ -324,9 +330,12 @@ async function main() {
           conexao.prepare('DELETE FROM sessao WHERE colaborador_id = ?').run(id);
           conexao.prepare('DELETE FROM colaborador WHERE id = ?').run(id);
 
-          const depois = await pegar('/api/colaboradores');
-          const total = depois.corpo && depois.corpo.colaboradores
-            ? depois.corpo.colaboradores.length : -1;
+          // Lido direto do banco: a rota agora exige token (ver acima) e
+          // este ponto da suite nao tem sessao admin em escopo.
+          const total = conexao
+            .prepare('SELECT COUNT(*) AS n FROM colaborador')
+            .get().n;
+          const depois = { corpo: { colaboradores: new Array(total) } };
           verificar('ambiente limpo: lista voltou a 6 colaboradores',
             total === 6, 'total: ' + total);
         }

@@ -47,7 +47,7 @@
 // Uso: node testar-api.js
 // ============================================================================
 
-const BASE = 'http://127.0.0.1:3000';
+const BASE = process.env.PONTO_URL || 'http://127.0.0.1:3000';
 
 /** Janela de dupla marcacao do backend, em segundos.                    */
 const JANELA_DUPLA_MARCACAO = 60;

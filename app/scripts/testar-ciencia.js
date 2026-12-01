@@ -72,7 +72,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
-const BASE = 'http://127.0.0.1:3000';
+const BASE = process.env.PONTO_URL || 'http://127.0.0.1:3000';
 const ADMIN = 6;
 const NAO_ADMIN = 1;
 const TIMEOUT_MS = 15000;
