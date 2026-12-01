@@ -23,6 +23,18 @@
 <link rel="stylesheet" href="/css/ciencia-v2.css">
 <!-- v9 (Etapa 17): auditoria -->
 <link rel="stylesheet" href="/css/auditoria-v2.css">
+  <!--
+    PROFUNDIDADE POR ULTIMO, SEMPRE.
+
+    Esta folha define os quatro planos de elevacao (fundo, superficie,
+    elevado, flutuante) e as sombras de verdade. Ela precisa vencer
+    design-v2.css, que trazia --sombra-card com 4% de opacidade — invisivel,
+    e a causa do visual "chapado".
+
+    Ordem importa: qualquer folha carregada depois dela sobrescreve as
+    sombras. Se um dia entrar uma folha nova, ela vai ANTES desta linha.
+  -->
+  <link rel="stylesheet" href="/css/profundidade.css">
 </head>
 <body>
   <div id="app">

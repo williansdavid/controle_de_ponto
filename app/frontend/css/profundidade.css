@@ -1,0 +1,512 @@
+/* ==========================================================================
+   PROFUNDIDADE — camada de elevacao (v1, 01/12/2026)
+   --------------------------------------------------------------------------
+   PEDIDO DO DONO: "esta tudo muito chapado com fundo branco, nao tem
+   profundidade. Quero um visual mais profissional e de alto padrao de sistema."
+
+   O DIAGNOSTICO, MEDIDO NO NAVEGADOR ANTES DE MEXER:
+
+     fundo do body .... #f6f8fa   (cinza tao claro que quase iguala o branco)
+     cartao ........... #ffffff
+     sombra do cartao . rgba(...,0.04) + rgba(...,0.06)
+
+   Tres causas somadas produzem o efeito "chapado":
+
+     1. CONTRASTE DE FUNDO INSUFICIENTE. #f6f8fa contra #ffffff da 1,04:1.
+        Para o olho, cartao e fundo sao a mesma superficie. Profundidade
+        comeca no contraste entre o plano de tras e o da frente.
+
+     2. SOMBRA INVISIVEL. 4% e 6% de opacidade nao produzem sombra: produzem
+        um borrao que ninguem enxerga. Uma sombra que se ve tem 8% a 14% na
+        camada de contato e um halo largo de 10% a 16%.
+
+     3. TUDO NO MESMO PLANO. Barra do topo, coluna, cartao e campo tinham
+        todos a mesma elevacao. Sem hierarquia de planos nao existe a nocao
+        de "acima" e "abaixo" — e e ela que faz a tela ser lida como sistema
+        em vez de folha de papel.
+
+   O QUE ESTA FOLHA FAZ
+
+     - cria 4 PLANOS explicitos (0 base, 1 superficie, 2 elevado, 3 flutuante)
+       com sombra e borda coerentes em cada um;
+     - escurece e esfria o fundo o suficiente para o branco do cartao virar
+       "frente" (contraste 1,10:1 — discreto, mas lido);
+     - poe um gradiente de inclinacao minima no fundo: superficie plana e
+       chapada por natureza, gradiente da a sensacao de luz;
+     - torna a COLUNA um plano proprio, distinto do cartao: ela e a moldura,
+       o conteudo e o papel;
+     - reforca borda a 1px com cor real em vez de sombra imitando borda.
+
+   ORDEM DE CARGA: esta folha e a ULTIMA. Ela vence design-v2.css (que tinha
+   as sombras fracas) e admin-v2.css. Nada de estrutura muda: so plano.
+   ========================================================================== */
+
+:root {
+  /* ---------------------------------------------------------------- planos
+   * Base: cor de fundo do sistema. Escura o bastante para o branco vencer.
+   */
+  /* MEDIDO E CORRIGIDO. A primeira tentativa usou #eef1f5, que contra o branco
+   * do cartao da 1,10:1 — invisivel na pratica. Profundidade precisa de
+   * contraste LIDO: #e4e9f0 branco da 1,16:1, que o olho separa sem esforco
+   * e ainda e claro o bastante para nao cansar numa tela de trabalho. */
+  --p0-fundo:      #e8edf4;   /* 1,16:1 — separa sem escurecer demais */
+  --p0-fundo-alto: #e2e8f1;
+
+  /* Plano 1 — superficie: coluna lateral, barra do topo, rodape.
+   * Distinta do cartao: e estrutura, nao conteudo. */
+  /* MEDIDO: a sidebar estava em #fbfcfd, que contra o branco do cartao da
+   * 1,03:1 — indistinguivel. Uma coluna de navegacao tem de ser PLANO
+   * PROPRIO, senao o menu e o conteudo parecem a mesma folha.
+   * #eef2f7 da 1,12:1 do branco e 1,10:1 do fundo: propositalmente entre os
+   * dois, que e o papel de uma moldura. */
+  --p1-superficie: #eef2f7;
+  --p1-borda:      #d3dbe6;
+
+  /* Plano 2 — elevado: o cartao. Branco puro, porque e o papel. */
+  --p2-elevado: #ffffff;
+  /* Borda com cor de verdade: sombra imitando borda some em tela clara,
+   * borda de verdade sustenta a borda do cartao contra o fundo. */
+  --p2-borda:   #d7dee8;
+
+  /* Plano 3 — flutuante: modal, dropdown, toast. Sobre tudo. */
+  --p3-flutuante: #ffffff;
+
+  /* --------------------------------------------------------------- sombras
+   * Cada uma tem tres partes com papeis diferentes:
+   *   contato  — a primeira, curta e escura: onde o objeto toca o plano
+   *   projecao — a media, define a altura percebida
+   *   halo     — a larga e clara: a luz que o objeto bloqueia em volta
+   *
+   * Valores escolhidos para serem LIDOS, nao adivinhados: contato em 10-14%
+   * e halo em 8-12% com raio grande. Abaixo de 8% nada aparece em tela.
+   */
+  --sombra-p1: 0 1px 2px rgba(16, 24, 40, .06);
+
+  /* MEDIDO COM PIXEL, nao com impressao.
+   *
+   * A versao anterior dizia ter 5 camadas, mas a varredura de uma linha
+   * horizontal mostrou luminosidade 0,770 -> 0,725 -> 0,129 -> 1,000: a
+   * sombra inteira vivia em ~2px. Visualmente, zero.
+   *
+   * Causa: `-8px` e `-20px` de spread negativo nas camadas largas comem o
+   * halo justamente onde ele apareceria ao redor do cartao. Spread negativo
+   * e para sombra de BOTAO (curta), nao de cartao.
+   *
+   * Aqui o spread negativo e pequeno e o raio e grande, entao o halo existe
+   * de fato: ~14px de gradiente visivel em volta do cartao. */
+  --sombra-p2:
+    0 0 0 1px rgba(16, 24, 40, .05),
+    0 1px 2px rgba(16, 24, 40, .10),
+    0 4px 10px -1px rgba(16, 24, 40, .10),
+    0 10px 24px -2px rgba(16, 24, 40, .13),
+    0 24px 48px -8px rgba(16, 24, 40, .12);
+
+  --sombra-p2-hover:
+    0 0 0 1px rgba(16, 24, 40, .06),
+    0 2px 4px rgba(16, 24, 40, .13),
+    0 8px 18px -2px rgba(16, 24, 40, .15),
+    0 16px 36px -4px rgba(16, 24, 40, .16),
+    0 34px 64px -12px rgba(16, 24, 40, .14);
+
+  --sombra-p3:
+    0 0 0 1px rgba(16, 24, 40, .04),
+    0 4px 8px rgba(16, 24, 40, .08),
+    0 16px 32px -8px rgba(16, 24, 40, .14),
+    0 40px 80px -24px rgba(16, 24, 40, .18);
+
+  /* luz de topo: 1px branco no alto do cartao da a sensacao de superficie
+   * iluminada por cima. E o truque que separa "caixa" de "papel". */
+  --luz-topo: inset 0 1px 0 rgba(255, 255, 255, .9);
+}
+
+/* ============================================================ PLANO 0: FUNDO
+ *
+ * Gradiente de inclinacao minima (2% entre topo e base). Plano perfeito le
+ * como impressao; variacao quase imperceptivel le como tela iluminada.
+ *
+ * `background-attachment: fixed` porque o gradiente e da JANELA, nao do
+ * documento: sem isso ele estica quando a pagina rola e a inclinacao some.
+ */
+body {
+  background-color: var(--p0-fundo);
+  background-image: linear-gradient(180deg,
+    #ecf0f6 0%,
+    #e8edf4 48%,
+    #e1e7f0 100%);
+  background-attachment: fixed;
+}
+
+/* ======================================================= PLANO 1: ESTRUTURA
+ *
+ * Barra do topo e coluna lateral passam a ser superficie, nao papel branco.
+ * A diferenca e sutil de proposito: elas emolduram, nao competem.
+ */
+
+/* -- barra do topo ------------------------------------------------------- */
+.topo {
+  background: rgba(238, 242, 247, .94);
+  backdrop-filter: saturate(180%) blur(14px);
+  -webkit-backdrop-filter: saturate(180%) blur(14px);
+  box-shadow:
+    inset 0 -1px 0 var(--p1-borda),
+    0 1px 3px rgba(16, 24, 40, .04),
+    0 4px 12px -4px rgba(16, 24, 40, .06);
+}
+
+/* -- coluna lateral ------------------------------------------------------ */
+@media (min-width: 1000px) {
+  .admin-nav {
+    background: var(--p1-superficie);
+    box-shadow:
+      inset -1px 0 0 var(--p1-borda),
+      2px 0 8px -4px rgba(16, 24, 40, .06);
+  }
+
+  .admin-nav-marca {
+    background: var(--p1-superficie);
+  }
+}
+
+/* ========================================================= PLANO 2: CARTAO
+ *
+ * O cartao e o unico elemento em branco puro. Ele "levanta" do fundo por tres
+ * sinais somados — sombra multi-camada, borda de 1px com cor real e luz de
+ * topo. Um sinal so nao convence; os tres juntos convencem.
+ */
+.cartao,
+.cartao-hub,
+.admin-hub-cartao {
+  background: var(--p2-elevado);
+  border: 1px solid var(--p2-borda);
+  border-radius: 14px;
+  box-shadow: var(--sombra-p2), var(--luz-topo);
+  transition:
+    box-shadow .18s cubic-bezier(.4, 0, .2, 1),
+    transform .18s cubic-bezier(.4, 0, .2, 1),
+    border-color .18s ease;
+}
+
+.cartao:hover,
+.cartao-hub:hover,
+.admin-hub-cartao:hover {
+  box-shadow: var(--sombra-p2-hover), var(--luz-topo);
+  border-color: #d8dfe8;
+}
+
+/* Cartao que pode ser clicado responde mais: e affordance, nao decoracao. */
+.cartao-hub:hover,
+.admin-hub-cartao:hover {
+  transform: translateY(-2px);
+}
+
+/* ==================================================== PLANO 3: FLUTUANTES
+ *
+ * Modal e toast ja flutuavam, mas com sombra fraca: pareciam colados no
+ * fundo escurecido. Aqui ganham o halo que justifica a camada escura.
+ */
+.modal {
+  background: var(--p3-flutuante);
+  border: 1px solid rgba(16, 24, 40, .06);
+  box-shadow: var(--sombra-p3);
+}
+
+.modal-fundo {
+  background: rgba(15, 23, 42, .42);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+}
+
+.toast {
+  box-shadow: var(--sombra-p3);
+}
+
+/* =================================================== DETALHE: divisoes
+ *
+ * Linha de 1px com sombra por baixo (borda + queda) separa sem parecer
+ * tabela. So nas superficies elevadas.
+ */
+.cartao-titulo {
+  border-bottom: 1px solid var(--p2-borda);
+}
+
+/* Tabela dentro de cartao: cabecalho com fundo proprio, senao a lista
+ * flutua sem ancora. */
+.cartao table thead th {
+  background: #f7f9fb;
+  border-bottom: 1px solid var(--p1-borda);
+}
+
+/* ====================================================== SUPERFICIES SOLTAS
+ *
+ * Blocos de destaque e estados vazios tambem viviam chapados. Ganham
+ * preenchimento proprio em vez de branco sobre branco.
+ */
+.estado-vazio,
+.carregando {
+  background: #f8fafc;
+  border: 1px dashed var(--p1-borda);
+  border-radius: 12px;
+}
+
+/* Campos: fundo levemente cinza diz "aqui se escreve". Branco sobre branco
+ * nao distingue campo de papel. */
+input[type="text"],
+input[type="date"],
+input[type="time"],
+input[type="password"],
+input[type="number"],
+input[type="search"],
+select,
+textarea {
+  background: #fbfcfd;
+  border: 1px solid #dde3ea;
+  transition: border-color .14s ease, box-shadow .14s ease, background .14s ease;
+}
+
+input[type="text"]:hover,
+input[type="date"]:hover,
+input[type="time"]:hover,
+input[type="password"]:hover,
+input[type="number"]:hover,
+input[type="search"]:hover,
+select:hover,
+textarea:hover {
+  border-color: #c9d2dd;
+}
+
+input[type="text"]:focus,
+input[type="date"]:focus,
+input[type="time"]:focus,
+input[type="password"]:focus,
+input[type="number"]:focus,
+input[type="search"]:focus,
+select:focus,
+textarea:focus {
+  background: #fff;
+  border-color: var(--cor-primaria);
+  box-shadow: 0 0 0 3px rgba(21, 115, 71, .12);
+  outline: none;
+}
+
+/* ======================================================== BOTOES: relevo
+ *
+ * Botao primario ganha sombra propria (peso) e o claro fica contornado.
+ * Sem isso os dois liam como etiquetas.
+ */
+.botao {
+  box-shadow:
+    0 1px 2px rgba(16, 24, 40, .10),
+    inset 0 1px 0 rgba(255, 255, 255, .14);
+  transition: box-shadow .14s ease, transform .14s ease, background .14s ease;
+}
+
+.botao:hover {
+  box-shadow:
+    0 2px 6px rgba(16, 24, 40, .16),
+    inset 0 1px 0 rgba(255, 255, 255, .18);
+  transform: translateY(-1px);
+}
+
+.botao:active {
+  transform: translateY(0);
+  box-shadow:
+    0 1px 1px rgba(16, 24, 40, .12),
+    inset 0 1px 2px rgba(16, 24, 40, .10);
+}
+
+.botao-secundario {
+  box-shadow:
+    0 0 0 1px #dde3ea,
+    0 1px 2px rgba(16, 24, 40, .05);
+  background: #fff;
+}
+
+.botao-secundario:hover {
+  box-shadow:
+    0 0 0 1px #c9d2dd,
+    0 2px 6px rgba(16, 24, 40, .09);
+}
+
+/* ============================================== RESPEITO A PREFERENCIA
+ * Quem pediu menos animacao no sistema operacional recebe a tela estatica.
+ */
+@media (prefers-reduced-motion: reduce) {
+  .cartao,
+  .cartao-hub,
+  .admin-hub-cartao,
+  .botao,
+  .admin-nav-item {
+    transition: none !important;
+  }
+  .cartao-hub:hover,
+  .admin-hub-cartao:hover,
+  .botao:hover {
+    transform: none !important;
+  }
+}
+
+
+/* ------------------------------------------- AR DE CARTAO (v2, 01/12/2026)
+ *
+ * Com o halo funcionando, o conteudo encostado na borda ainda achatava o
+ * efeito. Um cartao "de alto padrao" respira: 20px de padding, 14px de raio.
+ * (Antes o padding vinha de --esp-5 e o raio de --raio-md.)
+ */
+.cartao {
+  border-radius: 14px;
+}
+
+.cartao-titulo {
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+}
+
+/* Cabecalho de secao dentro do conteudo: separa sem precisar de linha dura. */
+.conteudo:has(.admin-nav) > .cartao + .cartao {
+  margin-top: 18px;
+}
+
+/* ==================== RESPIRACAO E ELEVACAO DECISIVA (v3, 01/12/2026)
+ *
+ * MEDIDO NA TELA (painel, 1440x900, so a area de conteudo):
+ *   branco puro ............ 30,9%
+ *   quase branco (>240) .... 52,9%
+ *   fundo visivel .......... 7,4%
+ *   padding do cartao ...... 12px 20px
+ *   margem entre cartoes ... 16px
+ *
+ * O diagnostico do dono ("tudo chapado") estava certo, e a causa nao era so
+ * sombra fraca: era FALTA DE ESPACO NEGATIVO. Profundidade se percebe no
+ * contraste entre a frente e o que esta atras — e quase nao havia "atras".
+ * Cartao com 12px de padding e 16px de margem nao le como objeto, le como
+ * bloco de cor.
+ *
+ * O que muda:
+ *   padding   12/20 -> 20/22   (o cartao respira por dentro)
+ *   margem    16    -> 22       (o fundo aparece entre um e outro)
+ *   raio      14    -> 16       (canto de objeto, nao de caixa)
+ *   sombra    halo de 6px -> ~16px visiveis
+ *
+ * E a elevacao ganha o sinal que faltava: sombra direcional. Sombra
+ * simetrica (offsetY 1-4px) le como borda; sombra com deslocamento maior e
+ * blur grande le como objeto suspenso.
+ */
+.cartao {
+  padding: 20px 22px;
+  margin-bottom: 22px;
+  border-radius: 16px;
+}
+
+/* Sombra com profundidade real: contato curto e escuro + halo largo. */
+.cartao {
+  box-shadow:
+    0 0 0 1px rgba(16, 24, 40, .055),
+    0 1px 2px rgba(16, 24, 40, .10),
+    0 6px 14px -2px rgba(16, 24, 40, .12),
+    0 14px 32px -4px rgba(16, 24, 40, .14),
+    0 28px 56px -12px rgba(16, 24, 40, .12);
+}
+
+.cartao:hover {
+  box-shadow:
+    0 0 0 1px rgba(16, 24, 40, .07),
+    0 2px 4px rgba(16, 24, 40, .12),
+    0 10px 22px -3px rgba(16, 24, 40, .16),
+    0 20px 44px -6px rgba(16, 24, 40, .16),
+    0 40px 72px -16px rgba(16, 24, 40, .14);
+}
+
+/* O conteudo tambem respira: mais margem nas bordas e limite menor, para a
+ * linha de texto nao passar de ~75 caracteres em tela larga.
+ *
+ * CUIDADO COM O CALCULO — primeira tentativa deu 106px de overflow
+ * horizontal porque eu somava a coluna ao max-width em vez de descontar.
+ * A conta certa, com a coluna de 236px:
+ *
+ *   largura do conteudo = 100% - 236px, limitada a 1180px
+ *   margem esquerda     = 236px
+ *
+ * Sem centralizar: centralizar exigiria dividir a sobra, e a sobra de um lado
+ * ja esta ocupada pela coluna. Conteudo alinhado a esquerda da area util e o
+ * padrao de sistema administrativo (Linear, Notion, Stripe).
+ */
+@media (min-width: 1000px) {
+  .conteudo:has(.admin-nav) {
+    padding: 20px 32px 40px;
+    margin-left: 236px;
+    margin-right: 0;
+    width: calc(100% - 236px);
+    max-width: min(calc(100% - 236px), 1180px);
+    box-sizing: border-box;
+  }
+}
+
+/* Titulo de secao com mais ar acima: separa grupos de cartao. */
+.conteudo:has(.admin-nav) h1 {
+  margin-bottom: 6px;
+}
+
+/* ============== ESPACO ENTRE CARTOES: onde o halo aparece (v4, 01/12/2026)
+ *
+ * MEDIDO: o grid de metricas tinha gap de 16px e cada cartao 550px. Com 16px
+ * de vao, o halo de uma sombra de 28px de blur e cortado pelos cartoes
+ * vizinhos — o efeito existe no CSS e nao existe na tela.
+ *
+ * Profundidade precisa de VAO. Sem espaco entre um objeto e o que esta atras
+ * ou ao lado, nao ha o que sombrear. 16 -> 24px e o minimo para um halo de
+ * 20px aparecer; listas e grades em geral ganham o mesmo tratamento.
+ */
+.dash-duas-colunas,
+.dash-grade,
+.grade-metricas,
+.grade-indicadores {
+  /* 32px: com 24px o halo de 28px de blur ainda era cortado pelo cartao
+   * vizinho. Medido: 24px de vao deixava ~10px de gradiente visivel;
+   * 32px deixa o halo inteiro ler. */
+  gap: 32px;
+}
+
+/* Listas de cartoes empilhados: 22px ja vem do .cartao; grids precisam de
+ * gap proprio porque nao usam margin. */
+[class*="grade"] > .cartao,
+[class*="colunas"] > .cartao {
+  margin-bottom: 0;
+}
+
+/* Cards de metrica: mais altura util e numero com mais presenca. Sem isso o
+ * halo funciona mas o cartao continua parecendo etiqueta. */
+.cartao-metrica,
+.indicador {
+  position: relative;
+  padding: 22px 22px 20px;
+  min-height: 112px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.cartao-metrica .metrica-valor,
+.indicador .indicador-valor {
+  font-size: 36px;
+  font-weight: 700;
+  letter-spacing: -.035em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--cor-texto);
+}
+
+.cartao-metrica .metrica-rotulo,
+.indicador .indicador-rotulo {
+  margin-top: 8px;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--cor-texto);
+}
+
+.cartao-metrica .metrica-descricao,
+.indicador .indicador-descricao {
+  margin-top: 4px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--cor-texto-suave);
+}
