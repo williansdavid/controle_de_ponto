@@ -1166,3 +1166,29 @@ pre.retorno {
     transition-duration: 0.01ms !important;
   }
 }
+/* --------------------------------------------------- tamanho do modal (v2)
+ *
+ * v2 (01/12/2026) — o modal era sempre 500px. O cadastro de colaborador tem
+ * 7 campos e ficava alto demais, exigindo rolagem para ver o botao de salvar.
+ * Quem abre o modal marca `data-tamanho` no #modal-fundo:
+ *
+ *   estreito  400px — formularios curtos, cadastro de colaborador
+ *   padrao    500px — sem marca
+ *   largo     760px — formularios com varias colunas (escala)
+ *
+ * A altura maxima deixa o botao de acao sempre visivel, sem rolar a pagina.
+ */
+.modal-fundo[data-tamanho="estreito"] .modal {
+  max-width: 400px;
+}
+
+.modal-fundo[data-tamanho="largo"] .modal {
+  max-width: 760px;
+}
+
+/* corpo com rolagem propria: o titulo e os botoes ficam fixos */
+.modal .modal-corpo {
+  max-height: min(62vh, 520px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}

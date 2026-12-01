@@ -191,24 +191,43 @@
 
   function fecharModal(resultado) {
     var fundo = document.getElementById('modal-fundo');
-    if (fundo) fundo.hidden = true;
+    if (fundo) {
+      fundo.hidden = true;
+      // Nao deixa a marca de "nao fecha no fundo" vazar para o proximo modal.
+      delete fundo.dataset.fundoFecha;
+      delete fundo.dataset.tamanho;
+    }
     if (modalResolve) {
       modalResolve(Boolean(resultado));
       modalResolve = null;
     }
   }
 
-  // Fecha o modal com ESC e clique no fundo
+  // Fecha o modal com ESC e clique no fundo — QUANDO O MODAL PERMITE.
+  //
+  // v2 (01/12/2026) — o modal de formulario (cadastro/edicao de colaborador)
+  // nao deve fechar por clique acidental no fundo: a pessoa perde tudo o que
+  // digitou por um clique fora. Quem abre pode marcar `fundoFecha = false`
+  // no elemento #modal-fundo; nesse caso so os botoes fecham.
+  //
+  // O padrao continua true para os dialogos de confirmacao, que nao tem
+  // nada a perder.
+  function fundoFecha() {
+    var fundo = document.getElementById('modal-fundo');
+    if (!fundo) return false;
+    return fundo.dataset.fundoFecha !== 'nao';
+  }
+
   document.addEventListener('keydown', function (e) {
     var fundo = document.getElementById('modal-fundo');
-    if (fundo && !fundo.hidden && e.key === 'Escape') {
+    if (fundo && !fundo.hidden && e.key === 'Escape' && fundoFecha()) {
       fecharModal(false);
     }
   });
 
   document.addEventListener('click', function (e) {
     var fundo = document.getElementById('modal-fundo');
-    if (fundo && e.target === fundo) {
+    if (fundo && e.target === fundo && fundoFecha()) {
       fecharModal(false);
     }
   });

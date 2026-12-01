@@ -781,6 +781,12 @@
 
       acoesEl.appendChild(cancelar);
       acoesEl.appendChild(salvar);
+
+      // v8 (01/12/2026) — o cadastro NAO fecha por clique fora nem por ESC.
+      // Sao 7 campos; um clique acidental no fundo apagava o formulario
+      // inteiro. Para sair, so o botao Cancelar.
+      fundo.dataset.fundoFecha = 'nao';
+      fundo.dataset.tamanho = 'estreito';
       fundo.hidden = false;
       salvar.focus();
     }

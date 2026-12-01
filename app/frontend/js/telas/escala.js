@@ -301,13 +301,46 @@
       ]),
     ]);
 
-    var elemento = C.el('div', null, [
+    // v5 (01/12/2026) — MODAL REESTRUTURADO EM TRES BLOCOS.
+    //
+    // Antes era uma pilha de 10 campos soltos: quem abria nao sabia onde
+    // terminava "quando vale" e comecava "que horario". Agora tem tres
+    // secoes nomeadas, na ordem em que a pessoa pensa o problema:
+    //   1. Quando esta escala vale
+    //   2. Que dias ela cobre
+    //   3. Qual e a jornada
+    // A jornada ganhou uma legenda propria com os quatro horarios juntos,
+    // separados do bloco de vigencia.
+    function blocoSecao(numero, titulo, filhos) {
+      return C.el('section', { classe: 'form-secao' }, [
+        C.el('h3', { classe: 'form-secao-titulo' }, [
+          C.el('span', { classe: 'form-secao-num', texto: String(numero) }),
+          C.el('span', { texto: titulo }),
+        ]),
+        C.el('div', { classe: 'form-secao-corpo' }, filhos),
+      ]);
+    }
+
+    var legendaJornada = C.el('p', {
+      classe: 'form-legenda',
+      texto: 'Os quatro horarios do dia. O intervalo entre a saída e o retorno ' +
+             'do almoço não conta como horas trabalhadas.',
+    });
+
+    var elemento = C.el('div', { classe: 'form-escala' }, [
       erroGeral,
-      campoTipo,
-      C.el('div', { classe: 'formulario-grade' }, [campoDiaSemana, campoData]),
-      campoTipoDia,
-      grupoHorarios,
-      grupoVigencia,
+      blocoSecao(1, 'Quando esta escala vale', [
+        campoTipo,
+        C.el('div', { classe: 'formulario-grade' }, [campoDiaSemana, campoData]),
+        grupoVigencia,
+      ]),
+      blocoSecao(2, 'Que dias ela cobre', [
+        campoTipoDia,
+      ]),
+      blocoSecao(3, 'Qual é a jornada', [
+        legendaJornada,
+        grupoHorarios,
+      ]),
     ]);
 
     function atualizarTipo() {
@@ -551,7 +584,7 @@
           var botao = C.el('button', {
             classe: 'botao',
             type: 'button',
-            texto: 'Nova vigência',
+            texto: 'Nova escala',
           });
           botao.addEventListener('click', abrirFormulario);
           return C.el('div', { classe: 'margem-baixo' }, [botao]);
@@ -571,7 +604,11 @@
       var acoesEl = document.getElementById('modal-acoes');
       if (!fundo) return;
 
-      titulo.textContent = 'Nova vigência';
+      titulo.textContent = 'Nova escala';
+      // Modal largo: a jornada tem 4 horarios lado a lado.
+      fundo.dataset.tamanho = 'largo';
+      // Nao fecha por clique fora nem ESC: sao 10 campos preenchidos.
+      fundo.dataset.fundoFecha = 'nao';
       C.limpar(corpoEl);
       corpoEl.appendChild(form.elemento);
 
