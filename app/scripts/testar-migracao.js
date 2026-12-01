@@ -141,5 +141,8 @@ chk('rota PUT .../senha marca redefinirPorTerceiro: true',
 chk('rota continua protegida por sessaoAdmin',
   /roteador\.put\('\/api\/colaboradores\/:id\/senha', sessaoAdmin/.test(rota));
 
-console.log('\n' + ok + ' OK, ' + falhas.length + ' falha(s)');
+// Formato compativel com ferramentas/rodar-suites.sh, que le
+// "N passaram, N falharam". Antes esta suite imprimia "N OK, N falha(s)" e a
+// bateria a reportava como SEM RESULTADO — falso alarme que eu caçaria toda vez.
+console.log('\n' + ok + ' passaram, ' + falhas.length + ' falharam');
 if (falhas.length) { falhas.forEach((f) => console.log('  - ' + f)); process.exitCode = 1; }

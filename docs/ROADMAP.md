@@ -612,3 +612,72 @@ Restam **6 falhas pré-existentes**, nenhuma ligada a esta entrega:
 procura no `app.js` a string `addEventListener('hashchange', atualizarRodape)`,
 que não existe mais com esse texto. Não mexi: o teste de `vigente` precisa
 decidir se a rota é pública, e isso é decisão de produto.
+
+---
+
+# Capítulo 10 — Pente fino para produção (01/12/2026)
+
+## 10.1 Achados e correções
+
+### Dívida 63 — FECHADA (era a maior, reproduzida em produção)
+
+Instalar a versão de hoje sobre um banco de ontem quebrava a tela de senha:
+
+```
+PUT /api/colaboradores/1/senha -> 500 ERRO_INTERNO "no such column: senha_flexivel"
+```
+
+Causa: `CREATE TABLE IF NOT EXISTS` não cria coluna em tabela existente.
+Em instalação limpa nunca aparece — por isso passou tanto tempo invisível.
+
+**Solução:** `app/backend/src/banco/migracoes.js`. Carrega o schema num banco
+em memória, compara com o banco real, extrai a definição da coluna do próprio
+`CREATE TABLE` e aplica `ALTER TABLE ADD COLUMN` com tipo, `NOT NULL`,
+`DEFAULT` e `CHECK`. Roda no boot e por CLI (`app/scripts/migrar-banco.js`).
+
+**Armadilha que eu mesmo criei e corrigi:** o parser lia os comentários do
+`CREATE TABLE` como colunas — nasceram 5 "colunas" fantasma (`colaborador.e`,
+`marcacao.que`...). `semComentarios()` remove `--` antes de segmentar.
+O teste `testar-migracao.js` cobre exatamente isso.
+
+Medido: 1 coluna criada, 0 falhas, dados preservados, idempotente,
+`NOT NULL`/`DEFAULT 0`/`CHECK` preservados, erro 500 sumiu.
+
+### Senha do admin — FECHADA
+
+A rota conferia `senhaAtual` contra o hash **do alvo**: o admin precisava
+saber a senha do colaborador, o contrário do que o manual promete.
+Agora `redefinirPorTerceiro: true` na rota de admin; a via do próprio
+usuário continua exigindo a senha atual. Tela: "Senha atual (deixe vazio
+para redefinir)" e o campo deixou de bloquear o envio.
+
+### Rota de teste em produção — FECHADA
+
+`iniciar-servidor.cmd` não definia `NODE_ENV=production`; a rota
+`/_teste/relogio` subia ligada na máquina do cliente. Agora define.
+
+## 10.2 Verdade sobre a bateria
+
+**As suítes consomem estado.** Rodar a bateria inteira duas vezes seguidas
+sem re-semear produz falha falsa — foi o que aconteceu com
+`testar-ajuste-horario` ("as duas edições aparecem :: edicoes=6") e com
+`testar-frontend-marcacao` (janela de 60 s entre batidas). Em banco
+recém-semeado, ambas passam (77/77 e 49/49).
+
+Regra: **bateria oficial = banco limpo + servidor recém-subido.** Sem isso o
+número não vale, nem para cima nem para baixo.
+
+## 10.3 Estado final medido (banco limpo)
+
+| Bloco | Asserções | Falhas |
+|---|---|---|
+| Backend oficial (14 suítes, inclui `testar-migracao`) | 703 | 0 |
+| Frontend (login 43 · base 49 · marcação 49 · admin 70) | 211 | 0 |
+| `testar-manual-admin` | 12 passos | 0 |
+| `testar-api`/`marcacao`/`relogio` com preload | 93 | 0 |
+
+## 10.4 O que continua bloqueando produção
+
+**Um item só, e não é código:** rodar `INSTALAR.bat` numa máquina Windows
+real (dívidas 52 e 54). Os `.ps1` não executam neste sandbox — PowerShell
+quebra na inicialização do runspace. Tudo o mais já foi exercitado aqui.
