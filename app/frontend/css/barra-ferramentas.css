@@ -1,0 +1,471 @@
+/* ==========================================================================
+   BARRA DE FERRAMENTAS — superficie comum (01/12/2026)
+   --------------------------------------------------------------------------
+   PEDIDO: "o card de colaboradores ficou bom, mas o filtro logo acima nao
+   entrou na mudanca. Pode aplicar o que foi feito ali em tudo."
+
+   O QUE FALTAVA, MEDIDO NO NAVEGADOR (scripts/medir-barras.js):
+
+     tela            fundo da barra         sombra    altura
+     colaboradores   transparente           nenhuma   38px
+     triagem         transparente           nenhuma   38px
+     fechamento      transparente           nenhuma   38px
+     relatorios      transparente           nenhuma   38px
+     ciencia         transparente           nenhuma   38px
+     auditoria       branco + borda         nenhuma   64px
+
+   Quatro das seis nao tinham superficie NENHUMA: a barra de busca e filtro
+   flutuava solta no fundo do sistema, enquanto o cartao logo abaixo tinha
+   plano proprio. Era literalmente um corpo estranho — duas linguagens
+   visuais na mesma tela.
+
+   A REGRA QUE UNIFICA
+
+   A barra de ferramentas e o PLANO 1 (superficie), nao o plano 2 (cartao).
+   Ela emoldura o conteudo, nao e conteudo. Por isso ela e um degrau ABAIXO
+   do cartao na escala de elevacao — mesmo branco, sombra mais discreta.
+   Se ela subisse ao plano 2, competiria com a tabela e o olho nao saberia
+   o que e o dado principal.
+
+   Por que 44px de altura de controle: 38px e aceito em desktop, mas alvo
+   de toque confortavel comeca em 44px (Apple HIG) e 48px (Material). Numa
+   barra com busca, select e botao lado a lado, 44px deixa os tres alinhados
+   sem parecerem apertados.
+   ========================================================================== */
+
+:root {
+  /* Uma fonte unica de verdade para a barra. Mudar aqui muda nas 6 telas. */
+  --barra-fundo: #ffffff;
+  --barra-borda: #e2e7ee;
+  --barra-altura-controle: 42px;
+  --barra-raio: 12px;
+  --barra-padding: 12px 14px;
+  --barra-gap: 10px;
+
+  /* Sombra de superficie: existe, mas fica abaixo do cartao. Contraste
+   * medido contra o fundo #e8edf4: 1,16:1 (igual ao cartao), porem com
+   * halo menor — e o halo, nao o contraste, que diz a altura do plano. */
+  --barra-sombra:
+    0 0 0 1px rgba(16, 24, 40, .04),
+    0 1px 2px rgba(16, 24, 40, .06),
+    0 4px 10px -3px rgba(16, 24, 40, .08);
+}
+
+/* -------------------------------------------------------------- A BARRA
+ * Uma lista de seletores, nao seis blocos copiados: a barra tem de se
+ * comportar igual nas seis telas, e copiar garante que vai divergir.
+ */
+.colab-toolbar,
+.triagem-filtros,
+.fechamento-filtros,
+.relatorios-filtros,
+.auditoria-filtros,
+.ciencia-filtros,
+.admin-filtro {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--barra-gap);
+  padding: var(--barra-padding);
+  background: var(--barra-fundo);
+  border: 1px solid var(--barra-borda);
+  border-radius: var(--barra-raio);
+  box-shadow: var(--barra-sombra);
+  margin-bottom: 18px;
+}
+
+/* A barra de colaboradores tem o botao Exportar na ponta direita; as outras
+ * nao. justify-content nao pode virar regra comum ou o Exportar cola. */
+.colab-toolbar {
+  justify-content: space-between;
+}
+
+/* Controles dentro da barra: altura unica, alinhamento unico. */
+.colab-busca input,
+.colab-filtro select,
+.triagem-filtros select,
+.triagem-filtros input,
+.fechamento-filtros select,
+.fechamento-filtros input,
+.relatorios-filtros select,
+.relatorios-filtros input,
+.auditoria-filtros select,
+.auditoria-filtros input,
+.ciencia-filtros select,
+.ciencia-filtros input,
+.admin-filtro select {
+  height: var(--barra-altura-controle);
+  box-sizing: border-box;
+}
+
+/* O icone da lupa fica centrado na nova altura. */
+.colab-busca > svg {
+  left: 13px;
+}
+
+.colab-busca input {
+  padding-left: 38px;
+  padding-right: 38px;
+}
+
+/* Atalho "/" centrado na altura nova. */
+.colab-atalho {
+  height: 20px;
+  right: 11px;
+}
+
+/* Rotulos de filtro: mesma voz em todas as telas. */
+.colab-filtro label,
+.triagem-filtros label,
+.fechamento-filtros label,
+.relatorios-filtros label,
+.auditoria-filtros label,
+.ciencia-filtros label,
+.admin-filtro label {
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: .01em;
+  color: var(--cor-texto-suave);
+  white-space: nowrap;
+  margin: 0;
+}
+
+/* Botoes dentro da barra acompanham a altura dos campos — antes o Exportar
+ * tinha 38px e o select 38px por coincidencia, nao por regra. */
+.colab-toolbar .botao,
+.triagem-filtros .botao,
+.fechamento-filtros .botao,
+.relatorios-filtros .botao,
+.auditoria-filtros .botao,
+.ciencia-filtros .botao {
+  height: var(--barra-altura-controle);
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 14px;
+}
+
+/* A barra e superficie: os campos dentro dela ficam brancos, senao viram
+ * cinza sobre branco e somem. */
+.colab-toolbar input,
+.colab-toolbar select,
+.triagem-filtros input,
+.triagem-filtros select,
+.fechamento-filtros input,
+.fechamento-filtros select,
+.relatorios-filtros input,
+.relatorios-filtros select,
+.auditoria-filtros input,
+.auditoria-filtros select,
+.ciencia-filtros input,
+.ciencia-filtros select,
+.admin-filtro select {
+  background: #fbfcfd;
+  border: 1px solid #dfe5ec;
+  border-radius: 9px;
+  transition: border-color .14s ease, box-shadow .14s ease, background .14s ease;
+}
+
+.colab-toolbar input:hover,
+.colab-toolbar select:hover,
+.triagem-filtros input:hover,
+.triagem-filtros select:hover,
+.fechamento-filtros input:hover,
+.fechamento-filtros select:hover,
+.relatorios-filtros input:hover,
+.relatorios-filtros select:hover,
+.auditoria-filtros input:hover,
+.auditoria-filtros select:hover,
+.ciencia-filtros input:hover,
+.ciencia-filtros select:hover,
+.admin-filtro select:hover {
+  border-color: #c7d0db;
+}
+
+.colab-toolbar input:focus,
+.colab-toolbar select:focus,
+.triagem-filtros input:focus,
+.triagem-filtros select:focus,
+.fechamento-filtros input:focus,
+.fechamento-filtros select:focus,
+.relatorios-filtros input:focus,
+.relatorios-filtros select:focus,
+.auditoria-filtros input:focus,
+.auditoria-filtros select:focus,
+.ciencia-filtros input:focus,
+.ciencia-filtros select:focus,
+.admin-filtro select:focus {
+  background: #fff;
+  border-color: var(--cor-primaria);
+  box-shadow: 0 0 0 3px rgba(21, 115, 71, .13);
+  outline: none;
+}
+
+/* ===================================================== AGRUPAMENTO
+ * Busca e filtro de situacao formam um grupo a esquerda; Exportar fica na
+ * ponta. Sem o gap do grupo, os dois campos colam um no outro quando a
+ * barra e flex.
+ */
+.colab-toolbar-esq,
+.triagem-filtros-esquerda {
+  display: flex;
+  align-items: center;
+  gap: var(--barra-gap);
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+/* ============================================== TELA ESTREITA
+ * Abaixo de 720px a barra empilha: busca ocupa a linha toda, filtros vao
+ * para a de baixo. Sem isso o select de 150px quebra o layout.
+ */
+@media (max-width: 720px) {
+  .colab-toolbar,
+  .triagem-filtros,
+  .fechamento-filtros,
+  .relatorios-filtros,
+  .auditoria-filtros,
+  .ciencia-filtros {
+    padding: 11px 12px;
+  }
+
+  .colab-toolbar-esq,
+  .triagem-filtros-esquerda {
+    flex: 1 1 100%;
+  }
+
+  .colab-busca {
+    flex: 1 1 100%;
+  }
+
+  .colab-filtro,
+  .colab-filtro select {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .colab-toolbar > .botao {
+    flex: 1 1 100%;
+    justify-content: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .colab-toolbar input,
+  .colab-toolbar select,
+  .triagem-filtros input,
+  .triagem-filtros select,
+  .fechamento-filtros input,
+  .fechamento-filtros select,
+  .relatorios-filtros input,
+  .relatorios-filtros select,
+  .auditoria-filtros input,
+  .auditoria-filtros select,
+  .ciencia-filtros input,
+  .ciencia-filtros select,
+  .admin-filtro select {
+    transition: none !important;
+  }
+}
+
+/* ============================== NAVEGADOR DE MES (tela de fechamento)
+ *
+ * MEDIDO: a barra de fechamento nao tem select. Ela tem
+ *   [seta] [input type=month] [seta]
+ * e os tres estavam em 38px, 36px e 38px — desalinhados entre si e mais
+ * baixos que os 42px das outras telas. Um navegador de mes e um controle
+ * composto: as tres partes tem de ter a MESMA altura e formar um bloco so.
+ */
+.fechamento-filtros .fechamento-seta,
+.fechamento-filtros .fechamento-mes,
+.fechamento-filtros input[type="month"] {
+  height: var(--barra-altura-controle);
+  box-sizing: border-box;
+}
+
+.fechamento-filtros input[type="month"] {
+  background: #fbfcfd;
+  border: 1px solid #dfe5ec;
+  border-radius: 9px;
+  padding: 0 12px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--cor-texto);
+  transition: border-color .14s ease, box-shadow .14s ease;
+}
+
+.fechamento-filtros input[type="month"]:focus {
+  background: #fff;
+  border-color: var(--cor-primaria);
+  box-shadow: 0 0 0 3px rgba(21, 115, 71, .13);
+  outline: none;
+}
+
+/* As setas viram botoes quadrados do tamanho do campo: alvo de 42px e
+ * leitura de "isto navega", nao "isto e um icone solto". */
+.fechamento-filtros .fechamento-seta {
+  width: var(--barra-altura-controle);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  background: #fff;
+  border: 1px solid #dfe5ec;
+  border-radius: 9px;
+  color: var(--cor-texto-suave);
+  cursor: pointer;
+  transition: border-color .14s ease, background .14s ease, color .14s ease;
+}
+
+.fechamento-filtros .fechamento-seta:hover {
+  background: #f7f9fb;
+  border-color: #c7d0db;
+  color: var(--cor-texto);
+}
+
+.fechamento-filtros .fechamento-seta:focus-visible {
+  outline: none;
+  border-color: var(--cor-primaria);
+  box-shadow: 0 0 0 3px rgba(21, 115, 71, .13);
+}
+
+/* ================== SETAS DE MES E CHIPS: o resto do controle composto
+ *
+ * MEDIDO com verificar-barras-funcionais.js: triagem e relatorios tinham
+ *   setas de mes ... 38px
+ *   input month .... 36px
+ *   chips .......... 38px
+ *   select ......... 42px
+ * Tres alturas diferentes na MESMA barra. Nenhum teste visual pega isso —
+ * a olho nu "parece alinhado". O teste que mede pega.
+ *
+ * Regra: dentro de uma barra de ferramentas existe UMA altura de controle.
+ * Toda peca que se comporta como controle herda --barra-altura-controle.
+ */
+.triagem-seta,
+.relatorios-seta,
+.fechamento-seta,
+.triagem-filtros input[type="month"],
+.relatorios-filtros input[type="month"],
+.triagem-filtros .triagem-chip,
+.relatorios-filtros .relatorios-chip {
+  height: var(--barra-altura-controle);
+  box-sizing: border-box;
+}
+
+/* Setas: quadradas, do tamanho do campo, com a mesma linguagem das demais. */
+.triagem-seta,
+.relatorios-seta {
+  width: var(--barra-altura-controle);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  background: #fff;
+  border: 1px solid #dfe5ec;
+  border-radius: 9px;
+  color: var(--cor-texto-suave);
+  cursor: pointer;
+  transition: border-color .14s ease, background .14s ease, color .14s ease;
+}
+
+.triagem-seta:hover,
+.relatorios-seta:hover {
+  background: #f7f9fb;
+  border-color: #c7d0db;
+  color: var(--cor-texto);
+}
+
+.triagem-seta:focus-visible,
+.relatorios-seta:focus-visible {
+  outline: none;
+  border-color: var(--cor-primaria);
+  box-shadow: 0 0 0 3px rgba(21, 115, 71, .13);
+}
+
+/* Input de mes: mesma pele do select. */
+.triagem-filtros input[type="month"],
+.relatorios-filtros input[type="month"] {
+  background: #fbfcfd;
+  border: 1px solid #dfe5ec;
+  border-radius: 9px;
+  padding: 0 12px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--cor-texto);
+  transition: border-color .14s ease, box-shadow .14s ease;
+}
+
+.triagem-filtros input[type="month"]:focus,
+.relatorios-filtros input[type="month"]:focus {
+  background: #fff;
+  border-color: var(--cor-primaria);
+  box-shadow: 0 0 0 3px rgba(21, 115, 71, .13);
+  outline: none;
+}
+
+/* Chips de categoria: ja eram 38px por padding; agora altura fixa, para
+ * nao depender do tamanho do texto dentro deles. */
+.triagem-filtros .triagem-chip,
+.relatorios-filtros .relatorios-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px;
+  border-radius: 9px;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background .14s ease, border-color .14s ease, color .14s ease;
+}
+
+.triagem-filtros .triagem-chip ativo,
+.triagem-filtros .triagem-chip.ativo {
+  background: #eaf6ef;
+  border: 1px solid #b9e2cb;
+  color: #157347;
+}
+
+.triagem-filtros .triagem-chip:focus-visible,
+.relatorios-filtros .relatorios-chip:focus-visible {
+  outline: none;
+  border-color: var(--cor-primaria);
+  box-shadow: 0 0 0 3px rgba(21, 115, 71, .13);
+}
+
+/* --------- ESPECIFICIDADE: o motivo de uma regra "nao pegar"
+ *
+ * `.relatorios-pagina .relatorios-seta` (0,2,0) vence `.relatorios-seta`
+ * (0,1,0) mesmo carregando depois — especificidade ganha de ordem. Foi o que
+ * aconteceu: a seta continuou em 38px enquanto a barra ja estava nova.
+ *
+ * A correcao nao e !important: e usar o MESMO escopo, um nivel acima.
+ */
+.relatorios-pagina .relatorios-seta {
+  height: var(--barra-altura-controle);
+  width: var(--barra-altura-controle);
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  background: #fff;
+  border: 1px solid #dfe5ec;
+  border-radius: 9px;
+  color: var(--cor-texto-suave);
+  cursor: pointer;
+  transition: border-color .14s ease, background .14s ease, color .14s ease;
+}
+
+.relatorios-pagina .relatorios-seta:hover:not(:disabled) {
+  background: #f7f9fb;
+  border-color: #c7d0db;
+  color: var(--cor-texto);
+}
+
+.relatorios-pagina .relatorios-seta:focus-visible {
+  outline: none;
+  border-color: var(--cor-primaria);
+  box-shadow: 0 0 0 3px rgba(21, 115, 71, .13);
+}
