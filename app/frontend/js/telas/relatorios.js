@@ -836,7 +836,7 @@
       redesenharConteudo();
 
       try {
-        var arquivo = await Api.baixarRelatorio(e.id);
+        var arquivo = await Api.baixarRelatorio(e.id, token);
         Api.salvarBlob(arquivo.blob, arquivo.nomeArquivo);
         C.toast('Download iniciado.', 'sucesso');
       } catch (err) {
@@ -853,6 +853,25 @@
             'erro'
           );
         } else if (err.codigo === 'NAO_AUTENTICADO' || err.codigo === 'SEM_PERMISSAO') {
+          // NAO DESLOGAR AS CEGAS.
+          //
+          // Um 401 nesta rota pode significar duas coisas muito diferentes:
+          //   a) a sessao expirou de verdade -> deslogar e certo;
+          //   b) a requisicao saiu sem token (era o caso aqui) -> a sessao
+          //      esta otima, e deslogar joga o usuario fora do sistema no
+          //      meio do trabalho.
+          //
+          // Antes de mandar ao login, confere se a sessao AINDA e valida. Se
+          // for, e falha de permissao da rota, nao de tempo.
+          var sessaoAtual = lerSessaoAdmin();
+          if (sessaoValida(sessaoAtual)) {
+            C.toast(
+              'O download foi recusado pelo servidor, mas sua sessão continua ativa. ' +
+              'Recarregue a página com Ctrl+F5 e tente de novo.',
+              'erro'
+            );
+            return;
+          }
           voltarAoLogin('Sessão administrativa expirada. Entre novamente.');
           return;
         } else {

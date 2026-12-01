@@ -606,8 +606,18 @@
       return requisitar('/api/relatorio/' + encodeURIComponent(id));
     },
 
-    baixarRelatorio: function (id) {
-      return baixarArquivo('/api/relatorio/' + encodeURIComponent(id) + '/pdf');
+    // O TOKEN E OBRIGATORIO (corrigido em 01/12/2026).
+    //
+    // Esta rota passou a exigir sessao de admin quando as 16 rotas de leitura
+    // foram fechadas. A versao anterior nao enviava token, tomava 401 e o 401
+    // era interpretado como sessao expirada — o usuario clicava em "Baixar" e
+    // voltava para o login. Defeito meu, na mesma leva das correcoes de
+    // seguranca.
+    baixarRelatorio: function (id, token) {
+      return baixarArquivo(
+        '/api/relatorio/' + encodeURIComponent(id) + '/pdf',
+        { token: token || null }
+      );
     },
 
     // ---------------------------------------------------------- ciencia (v7)
