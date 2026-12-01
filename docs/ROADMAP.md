@@ -88,7 +88,10 @@ Só as que continuam valendo. Nenhuma bloqueia a operação de hoje.
 | **66** | `ALTURA_LINHA_DIA` em 15pt faz o colaborador com ajuste ganhar uma página extra (8 em vez de 7). Em 14pt caberia, ao custo de 6,5pt de respiro em texto de 7,5pt. | Baixa — decisão de produto | quando doer |
 | **50** | Exportação para folha de pagamento, sem sistema de destino definido. | Média | quando houver destino |
 | **48** | Tabela nova com FK RESTRICT muda o contrato de exclusão de todas as tabelas que a referenciam. | Média | ao criar tabela nova |
-| **75** | Suítes que fixavam o mês corrente — **fechadas** em 01/12 (commit `3daa7dc`). Mantida aqui só como histórico. | — | fechada |
+| **75** | Suítes que fixavam o mês corrente — **fechadas** em 01/12 (commit `3daa7dc`). | — | fechada |
+| **76** | Leituras administrativas sem autenticação (16 rotas) — **fechada** em 01/12 (commit `6103dd2`). | Crítica | fechada |
+| **77** | Escrita confia no autor vindo do corpo, não da sessão: a auditoria pode registrar em nome de outro. | **Alta** | aberta — ver 4-A.2 |
+| **78** | `GET /api/colaboradores` não devolve `papel`: a tela não mostra quem é administrador. | Média | aberta — ver 4-A.3 |
 
 **Nota sobre a 64:** é a única dívida que degrada um documento oficial. O espelho impresso continuaria correto, mas a tela de auditoria acusaria quebra falsa. Se o sistema for para produção com ajuste de horário em uso, esta precisa ser resolvida antes.
 
@@ -148,6 +151,82 @@ O manual é escrito em paralelo ao teste (decisão de 27/11): o passo do caso vi
 ```
 
 Entre seções que alteram estado (M-A03, M-A07, M-A09), **rodar o `--dev` de novo** para voltar ao cenário limpo. Sem isso o caso seguinte parte de um banco sujo e reprova por engano.
+
+---
+
+---
+
+# Capítulo 4-A — Achados do teste dos processos do admin (01/12/2026)
+
+Teste executado com o sistema no ar, chamando a API real e abrindo as telas.
+Cada item abaixo foi reproduzido, não deduzido de leitura de código.
+
+## 4-A.1 CORRIGIDO: leituras administrativas sem autenticação
+
+**Severidade: crítica.** As 16 rotas de LEITURA administrativa respondiam
+`200` sem nenhum token:
+
+```
+GET /api/colaboradores          nome, matrícula, usuário, cargo de todos
+GET /api/colaboradores/:id
+GET /api/calculo/periodo        jornada dia a dia de qualquer pessoa
+GET /api/calculo/dia
+GET /api/triagem/pendencias     backlog e quem está com pendência
+GET /api/triagem/resumo
+GET /api/triagem/ajustes
+GET /api/triagem/decididos
+GET /api/relatorio/lista
+GET /api/relatorio/:id/ciencia
+GET /api/relatorio/:id
+GET /api/relatorio/:id/pdf      PDF do espelho
+GET /api/auditoria/cadeia
+GET /api/fechamento/:mes
+GET /api/escalas
+GET /api/escalas/vigente
+```
+
+As escritas sempre usaram `sessaoAdmin`; as leituras nunca. Não havia decisão
+documentada autorizando — o comentário em `api.js` dizia apenas "a rota de
+leitura nao exige sessao", sem justificar.
+
+**Corrigido no commit `6103dd2`.** Middleware aplicado nos cinco módulos;
+`api.js` e as telas passam o token; `#/verificacao` passou a exigir login de
+admin e a explicar isso na tela. Medido: as 16 rotas passaram de `200` para
+`401` sem token, continuam `200` com token, e `testar-triagem` ficou 117/117.
+
+## 4-A.2 ABERTO: a escrita confia no autor vindo do corpo
+
+**Severidade: alta.** Seis rotas de escrita recebem o autor no CORPO da
+requisição (`decididoPor`, `autorId`, `emitidoPor`, `fechadoPor`) em vez de
+derivá-lo da sessão.
+
+Com uma sessão de admin válida, é possível registrar uma decisão, um ajuste ou
+um fechamento **em nome de outra pessoa**. A auditoria deixa de provar quem
+fez o quê — que é a razão de ela existir.
+
+**Correção:** derivar o autor do token em `POST /api/triagem/decidir`,
+`/ajuste`, `/ajuste-horario`, `/feriado`, `/api/fechamento` e
+`/api/relatorio/gerar`. É mudança de contrato — as telas precisam parar de
+enviar o campo.
+
+## 4-A.3 Divergências entre o manual e o sistema
+
+Encontradas escrevendo o manual a partir da execução.
+
+| Item | O manual/piano diz | O sistema faz |
+|---|---|---|
+| Lista de colaboradores | mostra quem é administrador (TC-B01) | **não devolve a coluna `papel`** — a tela não consegue marcar admin. Está documentado como decisão em `colaboradores.js`, mas contraria o caso de teste |
+| Contagem de marcações do seed | valor fixo em documentos antigos | varia com a data (496 em 01/12) |
+| Criar escala | "dias da semana" como lista | a rota espera `dia_da_semana` (0–6) OU `data_especifica`, um por chamada |
+| Alterar senha | só a senha nova | a rota exige `senhaAtual`, `senhaNova` e `confirmacao` — inclusive para o admin redefinir a senha de outra pessoa |
+| Senha `ponto123` | senha de desenvolvimento | **recusada na criação de colaborador** (`SENHA_FRACA`): contém sequência óbvia |
+
+## 4-A.4 Impacto nas suítes
+
+As suítes chamam as rotas de leitura direto, sem token, porque foram escritas
+antes da correção 4-A.1. Passam a precisar de sessão. Existe um preload de
+teste (`node -r patch-fetch.js`) que injeta o token sem alterar o sistema, mas
+o certo é cada suíte autenticar como o próprio sistema faz.
 
 ---
 
