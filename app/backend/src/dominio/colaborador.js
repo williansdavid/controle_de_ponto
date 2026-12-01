@@ -125,12 +125,23 @@ function validarMatricula(matricula) {
  * NAO inclui papel, por decisao registrada no cabecalho.
  */
 function listar(banco, { somenteAtivos = false } = {}) {
+  // v2 (01/12/2026) — A LISTA PASSOU A DEVOLVER `papel` (divida 78).
+  //
+  // Antes a coluna era omitida de proposito, e a consequencia estava anotada
+  // na tela de colaboradores: "a tela NAO consegue mostrar quem e admin".
+  // O caso TC-B01 do plano de testes esperava ver o administrador
+  // identificado, e nao dava — sem o papel, a administracao nao distingue
+  // as duas contas com o mesmo formulario.
+  //
+  // `papel` nao e credencial: diz o que a pessoa PODE fazer, nao a senha.
+  // Expor ao administrador autenticado e o minimo para ele gerenciar quem
+  // tem acesso elevado. A rota passou a exigir sessao admin antes disto.
   const sql = somenteAtivos
-    ? `SELECT id, nome, matricula, usuario, cargo, ativo, criado_em
+    ? `SELECT id, nome, matricula, usuario, cargo, papel, ativo, criado_em
          FROM colaborador
         WHERE ativo = 1
         ORDER BY nome`
-    : `SELECT id, nome, matricula, usuario, cargo, ativo, criado_em
+    : `SELECT id, nome, matricula, usuario, cargo, papel, ativo, criado_em
          FROM colaborador
         ORDER BY nome`;
 

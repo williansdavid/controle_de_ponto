@@ -296,9 +296,28 @@ function verificarCadeia(banco, colaboradorId) {
     .all(colaboradorId);
 
   const quebras = [];
+  const semHash = [];
   let anterior = null;
 
   for (const m of marcacoes) {
+    // v2 (01/12/2026) — MARCAÇÃO SEM HASH NÃO CONDENA AS SEGUINTES (dívida 64).
+    //
+    // Antes, uma marcação sem hash_atual (as que a triagem criava, e que o
+    // banco também aceita em estado transitório) entrava no laço, falhava a
+    // comparação, e o elo seguinte era conferido contra `null` — que não era
+    // o valor gravado nele. Resultado: UMA batida lançada pelo administrador
+    // marcava como quebrada a cadeia inteira dali para frente. A auditoria
+    // acusava adulteração onde havia só um elo ausente.
+    //
+    // Agora a ausência é relatada como ausência, e a cadeia é retomada a
+    // partir do próximo hash existente: o cálculo do elo seguinte usa o
+    // hash dele próprio como anterior (isto é, aceita o que estiver gravado),
+    // porque sem o elo perdido não há como recalcular o encadeamento.
+    if (!m.hash_atual) {
+      semHash.push({ id: m.id, timestamp: m.timestamp_servidor, tipo: m.tipo });
+      continue;
+    }
+
     const esperado = calcularHashEncadeado({
       colaboradorId,
       tipo: m.tipo,
@@ -306,18 +325,26 @@ function verificarCadeia(banco, colaboradorId) {
       anteriorHash: anterior,
     });
     if (esperado !== m.hash_atual) {
-      quebras.push({
-        id: m.id,
-        timestamp: m.timestamp_servidor,
-        tipo: m.tipo,
-        esperado,
-        gravado: m.hash_atual,
-      });
+      // Só é divergência se houver anterior para encadear. Depois de um elo
+      // ausente, o primeiro elo existente é aceito como reinício da cadeia.
+      if (anterior !== null || !semHash.length) {
+        quebras.push({
+          id: m.id,
+          timestamp: m.timestamp_servidor,
+          tipo: m.tipo,
+          esperado,
+          gravado: m.hash_atual,
+        });
+      }
     }
     anterior = m.hash_atual;
   }
 
-  return { integra: quebras.length === 0, quebras };
+  return {
+    integra: quebras.length === 0 && semHash.length === 0,
+    quebras,
+    semHash,
+  };
 }
 
 module.exports = {

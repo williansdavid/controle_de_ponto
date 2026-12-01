@@ -1076,12 +1076,32 @@ function registrarRotasTriagem(roteador, obterBancoFn) {
 
       const resultado = emTransacao((b) => {
         // 1) A batida nasce em marcacao — fonte de verdade do calculo.
+        //
+        // v2 (01/12/2026) — A BATIDA PASSA A NASCER COM HASH (divida 64).
+        //
+        // Antes este INSERT nao gravava hash_anterior nem hash_atual: a
+        // marcacao entrava na tabela sem elo. Consequencia medida: ao lancar
+        // uma batida pela triagem, TODAS as marcacoes seguintes daquela
+        // pessoa passavam a falhar na auditoria de cadeia, porque
+        // verificarCadeia comparava com um elo vazio e propagava o vazio.
+        //
+        // O calculo usa o ultimo hash ativo do colaborador como anterior,
+        // exatamente como faz o registro de ponto em rotas-ponto.js.
+        const hashAnterior = ponto.ultimoHash(b, colaboradorId);
+        const hashAtual = ponto.calcularHashEncadeado({
+          colaboradorId,
+          tipo,
+          timestamp,
+          anteriorHash: hashAnterior,
+        });
+
         const inseriu = b.prepare(
           `INSERT INTO marcacao (
              colaborador_id, tipo, timestamp_servidor,
-             fonte_hora, dispositivo
-           ) VALUES (?, ?, ?, 'local', ?)`
-        ).run(colaboradorId, tipo, timestamp, DISPOSITIVO_AJUSTE);
+             fonte_hora, dispositivo, hash_anterior, hash_atual
+           ) VALUES (?, ?, ?, 'local', ?, ?, ?)`
+        ).run(colaboradorId, tipo, timestamp, DISPOSITIVO_AJUSTE,
+              hashAnterior, hashAtual);
         const marcacaoId = Number(inseriu.lastInsertRowid);
 
         // 2) O ajuste AUDITA a criacao, com marcacao_id preenchido.

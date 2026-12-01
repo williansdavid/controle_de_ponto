@@ -144,7 +144,19 @@
     return C.el('div', { classe: 'colab-ident' }, [
       avatarColaborador(linha.nome),
       C.el('div', { classe: 'colab-nomes' }, [
-        C.el('span', { classe: 'colab-nome', texto: linha.nome || '--' }),
+        C.el('span', { classe: 'colab-linha-nome' }, [
+          C.el('span', { classe: 'colab-nome', texto: linha.nome || '--' }),
+          // v7 (01/12/2026) — selo de administrador (divida 78).
+          // Antes a lista nao trazia `papel` e a tela nao tinha como marcar
+          // quem tem acesso elevado. Agora marca.
+          linha.papel === 'admin'
+            ? C.el('span', {
+                classe: 'selo-admin',
+                texto: 'ADMIN',
+                title: 'Conta de administrador: ve e altera tudo',
+              })
+            : null,
+        ]),
         C.el('span', {
           classe: 'colab-usuario',
           texto: linha.usuario ? '@' + linha.usuario : '--',
@@ -512,13 +524,14 @@
       }
 
       // v6: cabecalho do CSV acentuado.
-      var linhas = [['Nome', 'Usuário', 'Matrícula', 'Cargo', 'Situação']];
+      var linhas = [['Nome', 'Usuário', 'Matrícula', 'Cargo', 'Papel', 'Situação']];
       lista.forEach(function (c) {
         linhas.push([
           c.nome || '',
           c.usuario || '',
           c.matricula || '',
           c.cargo || '',
+          c.papel === 'admin' ? 'Administrador' : 'Colaborador',
           c.ativo ? 'Ativo' : 'Inativo',
         ]);
       });
