@@ -493,6 +493,22 @@ M-A09 sem ajuda**. As três condições abaixo NÃO podem ser medidas por mim:
 
 Roteiro entregue ao dono pelo WhatsApp em 01/12/2026.
 
+### O que consegui provar mecanicamente
+
+`testar-manual-admin.js` executa os passos do manual contra a interface real e
+falha quando o elemento descrito não existe com aquele nome. Medido: **12
+passos, 0 falhas**, cobrindo M-A03, M-A06, M-A07, M-A09 e as telas das seções
+10, 12, 13 e 15.
+
+`verificar-botao-manual.js` prova o requisito do botão: **7 de 7 telas**, 36px,
+`target=_blank`; manual com **16 seções, 8 imagens, 0 quebradas**.
+
+### O que continua exigindo o dono
+
+Um passo pode existir com o nome certo e ainda assim ser incompreensível —
+texto ambíguo, ordem confusa, jargão. Nenhum script mede isso. O critério da
+T4 não está cumprido até um administrador real rodar as quatro seções.
+
 ## 4-C.3 O que continua pendente
 
 | Item | Estado |
@@ -501,7 +517,7 @@ Roteiro entregue ao dono pelo WhatsApp em 01/12/2026.
 | Dívida 78 | fechada |
 | Dívida 64 | fechada, incluindo a causa raiz (ordem de encadeamento) |
 | Dívida 76/77 | fechadas |
-| Suítes | 12 verdes em banco limpo |
+| Suítes | **12 verdes, 680 asserções, 0 falhas** em banco limpo |
 
 Verde em 01/12, banco recém-semeado: triagem 117 · fechamento 60 ·
 relatório 75 · ajuste-horario 77 · ciência 77 · cálculo 98 ·
