@@ -658,6 +658,19 @@
         <strong>Se a tela não corresponder ao que o manual diz</strong>
         Antes de achar que é defeito: o servidor pode estar rodando com código antigo. Salvar um arquivo não recarrega o que o servidor já tem em memória. Reinicie o servidor e confira de novo.
       </div>
+
+      <div class="aviso erro">
+        <strong>"Sessão administrativa expirada" logo depois de entrar</strong>
+        Na maioria das vezes a sessão <em>não</em> expirou: o navegador está com uma
+        versão antiga dos arquivos do sistema. A versão antiga não envia a credencial
+        nas leituras de dados, o servidor responde "não autorizado", e a tela traduz
+        isso como sessão vencida.
+        <br><br>
+        <strong>O que fazer:</strong> recarregue a página forçando o descarte do cache —
+        <code>Ctrl</code> + <code>F5</code> no Windows, <code>Ctrl</code> + <code>Shift</code> +
+        <code>R</code> no Chrome ou Firefox, <code>Cmd</code> + <code>Shift</code> + <code>R</code>
+        no Mac. Depois entre de novo. Isso acontece a cada atualização do sistema.
+      </div>
     </section>
 
   </main>
