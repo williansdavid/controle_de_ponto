@@ -255,14 +255,29 @@
     // O texto acompanha o padrao do arquivo, que nao usa acento nesta tela
     // ("Identificacao", "Usuario", "Diagnostico"). Corrigir a acentuacao da
     // tela inteira e decisao de outra rodada.
+    // v9: o link ganhou peso de botao. Antes era texto de 12px em cinza
+    // claro (--texto-tenue), que ninguem encontrava no rodape. O colaborador
+    // precisa dele justamente quando NAO consegue entrar, entao ele tem que
+    // ser encontravel sem procurar.
+    //
+    // O icone vem de C.icone (SVG inline): o projeto nao tem node_modules
+    // nem fonte de icones, e o tamanho e controlado pela classe .icone no
+    // login.css para nao depender do parametro numerico.
     var linkManual = C.el('a', {
       href: CAMINHO_MANUAL,
       target: '_blank',
       rel: 'noopener',
       classe: 'login-link-verificacao',
-      texto: 'Manual e duvidas',
       title: 'Abre o manual em uma nova janela',
     });
+    var iconeManual = C.icone('documento', 18);
+    if (iconeManual) {
+      iconeManual.setAttribute('class', 'icone');
+      iconeManual.removeAttribute('width');
+      iconeManual.removeAttribute('height');
+      linkManual.appendChild(iconeManual);
+    }
+    linkManual.appendChild(document.createTextNode('Manual e duvidas'));
 
     function bloquearFim() {
       C.limpar(avisoArea);
