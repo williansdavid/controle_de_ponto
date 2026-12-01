@@ -472,7 +472,7 @@
      * para o bloco "Ajustes do periodo", que renderiza "Cancelar batida" em
      * cada linha — e cancelar uma edicao de horario nao existe.
      */
-    listarAjustes: function (params) {
+    listarAjustes: function (params, token) {
       var p = params || {};
       return requisitar('/api/triagem/ajustes' + montarQuery({
         mes: p.mes,
@@ -481,7 +481,7 @@
         colaboradorId: p.colaboradorId,
         incluirCancelados: p.incluirCancelados ? '1' : null,
         incluirEdicoes: p.incluirEdicoes ? '1' : null,
-      }));
+      }), { token: token || null });
     },
 
     criarFeriado: function (data, descricao, confirmadoPor, token) {

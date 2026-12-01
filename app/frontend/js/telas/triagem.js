@@ -1988,7 +1988,7 @@
         var resultados = await Promise.all([
           Api.pendencias({ mes: estado.mes, incluirHoje: true }, token),
           Api.decididos({ mes: estado.mes }, token),
-          Api.listarAjustes({ mes: estado.mes, incluirCancelados: true }),
+          Api.listarAjustes({ mes: estado.mes, incluirCancelados: true }, token),
         ]);
         var dadosPendencias = resultados[0] || {};
         var dadosDecididos = resultados[1] || {};
