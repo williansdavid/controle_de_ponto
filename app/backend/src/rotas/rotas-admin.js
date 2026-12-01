@@ -575,6 +575,52 @@ function registrarRotasAdmin(roteador, obterBanco) {
   // --------------------------------------------------------------------------
   // POST /api/colaboradores/:id/escala
   // --------------------------------------------------------------------------
+  // --------------------------------------------------------------------------
+  // POST /api/colaboradores/:id/escala-semana
+  //
+  // Grava a GRADE DOS SETE DIAS de uma vez (tela nova, 01/12/2026).
+  // Corpo: { vigencia_inicio, dias: [{ dia_semana, trabalha, hora_entrada,
+  //         hora_saida_almoco, hora_retorno_almoco, hora_saida }] }
+  //
+  // POR QUE UMA ROTA SO, e nao sete chamadas da rota acima: cada POST da rota
+  // singular cria uma vigencia, e a checagem de sobreposicao recusaria a
+  // segunda. A semana e um ato, nao sete.
+  // --------------------------------------------------------------------------
+  roteador.post('/api/colaboradores/:id/escala-semana', sessaoAdmin, async (req, res) => {
+    const id = lerId(req.params && req.params.id);
+    if (!id) {
+      erro(res, 400, 'DADOS_INVALIDOS', 'Id de colaborador invalido.');
+      return;
+    }
+
+    try {
+      const banco = obterBanco();
+      const existe = colaborador.buscar(banco, id);
+      if (!existe) {
+        erro(res, 404, 'NAO_ENCONTRADO', 'Colaborador nao encontrado.');
+        return;
+      }
+
+      const resultado = escala.salvarSemana(banco, id, req.body || {});
+      if (!resultado.ok) {
+        erro(res, 400, resultado.codigo, resultado.mensagem);
+        return;
+      }
+
+      auditar(banco, {
+        operacao: 'escala_semana_gravada',
+        alvoId: id,
+        autorId: req.sessao.colaboradorId,
+        detalhe: resultado.dias + ' dia(s) a partir de ' + resultado.vigencia_inicio,
+      });
+
+      responder(res, 201, { ok: true, resultado });
+    } catch (e) {
+      console.error('[escala-semana] falha:', e);
+      erro(res, 500, 'ERRO_INTERNO', e.message);
+    }
+  });
+
   roteador.post('/api/colaboradores/:id/escala', sessaoAdmin, async (req, res) => {
     const id = lerId(req.params && req.params.id);
     if (!id) {

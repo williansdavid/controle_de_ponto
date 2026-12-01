@@ -745,6 +745,21 @@
         { token: token || null });
     },
 
+    /**
+     * Grava a GRADE DOS SETE DIAS de uma vez (tela nova, 01/12/2026).
+     *
+     * Uma rota so, e nao sete chamadas de criarEscala: cada criacao vira uma
+     * vigencia e a checagem de sobreposicao recusaria a segunda. A semana e
+     * um ato.
+     */
+    salvarSemana: function (colaboradorId, dados, token) {
+      return requisitar('/api/colaboradores/' + encodeURIComponent(colaboradorId) + '/escala-semana', {
+        metodo: 'POST',
+        token: token || null,
+        corpo: dados,
+      });
+    },
+
     escalaVigente: function (colaboradorId, data, token) {
       return requisitar('/api/escalas/vigente?colaboradorId=' + encodeURIComponent(colaboradorId) +
         '&data=' + encodeURIComponent(data), { token: token || null });

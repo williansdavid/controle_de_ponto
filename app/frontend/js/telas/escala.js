@@ -447,6 +447,9 @@
       resolucao: null,
       erro: null,
       enviando: false,
+      // v6 (01/12/2026) — estado da grade semanal.
+      editandoGrade: false,
+      erroGrade: null,
     };
 
     var area = C.el('div');
@@ -494,6 +497,13 @@
         var valor = Number(select.value);
         estado.colaboradorId = Number.isInteger(valor) && valor > 0 ? valor : null;
         estado.resolucao = null;
+        // v8 (01/12/2026) — a grade ja abre em edicao. Pedido do dono:
+        // "essa tela ja poderia aparecer assim com botao de salvar ou
+        // cancelar, facilitando a edicao de horarios". Cadastrar horario e a
+        // razao de existir da tela; exigir um clique em "Editar" antes era
+        // um passo a mais para a acao principal.
+        estado.editandoGrade = true;
+        estado.erroGrade = null;
         carregarEscalas();
       });
       areaSeletor.appendChild(C.el('div', { classe: 'campo' }, [
@@ -550,47 +560,259 @@
         entradaData,
       ]);
 
-      var cartaoResolucao = C.cartao('Resolução por data', [
-        blocoResolucao,
-        (function () {
-          if (!estado.resolucao) return C.el('div');
-          if (!estado.resolucao.encontrada) {
-            return C.aviso(
-              'alerta',
-              'Sem escala nesta data',
-              estado.resolucao.mensagem || 'Nenhuma vigência cobre esta data.'
-            );
-          }
-          return blocoVigencia(estado.resolucao.escala, true);
-        })(),
-      ], true);
+      // v8 (01/12/2026) — "Resolução por data" virou bloco RECOLHIDO.
+      //
+      // Ele ocupava 344px e empurrava a grade para fora da tela, quando o
+      // pedido era justamente uma tela sem rolagem no desktop. Consultar qual
+      // escala vale numa data e uso ocasional; a grade e uso diario. Fechado
+      // por padrao, aberto num clique.
+      var cartaoResolucao = C.el('details', { classe: 'bloco-recolhido' }, [
+        C.el('summary', { texto: 'Consultar qual escala vale em uma data' }),
+        C.el('div', { classe: 'bloco-recolhido-corpo' }, [
+          blocoResolucao,
+          (function () {
+            if (!estado.resolucao) return C.el('div');
+            if (!estado.resolucao.encontrada) {
+              return C.aviso(
+                'alerta',
+                'Sem escala nesta data',
+                estado.resolucao.mensagem || 'Nenhuma vigência cobre esta data.'
+              );
+            }
+            return blocoVigencia(estado.resolucao.escala, true);
+          })(),
+        ]),
+      ]);
       areaConteudo.appendChild(cartaoResolucao);
 
-      // --- vigencia: lista -----------------------------------------------
-      var areaLista = C.el('div');
+      // --- GRADE SEMANAL (v6, 01/12/2026) ---------------------------------
+      //
+      // Substitui a lista de "vigencias" por uma grade dos sete dias, que e
+      // como o dono pensa o problema: "segunda trabalha das 9 as 19, sabado
+      // ate as 14". A vigencia continua existindo por baixo — e o modelo que
+      // sustenta historico, fechamento e espelho — mas deixa de ser o que a
+      // pessoa precisa entender para cadastrar um horario.
+      areaConteudo.appendChild(montarGrade());
+    }
 
-      if (estado.escalas.length === 0) {
-        areaLista.appendChild(C.estadoVazio('Nenhuma vigência cadastrada.'));
-      } else {
-        var hoje = C.hojeIso();
-        estado.escalas.forEach(function (vigencia) {
-          var vigente = !vigencia.vigencia_fim || vigencia.vigencia_fim >= hoje;
-          areaLista.appendChild(blocoVigencia(vigencia, vigente));
-        });
+    // ---- grade dos sete dias -------------------------------------------
+    var NOMES_DIA = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
+    // Ordem de leitura: segunda primeiro, domingo no fim.
+    var ORDEM_GRADE = [1, 2, 3, 4, 5, 6, 0];
+
+    /** Le a escala vigente de cada dia da semana para preencher a grade. */
+    function escalaPorDia() {
+      var hoje = C.hojeIso();
+      var mapa = {};
+      (estado.escalas || []).forEach(function (v) {
+        if (v.data_especifica) return;                 // exceção pontual
+        if (v.vigencia_fim && v.vigencia_fim < hoje) return;  // vencida
+        if (v.dia_semana === null || v.dia_semana === undefined) return;
+        var d = Number(v.dia_semana);
+        // A mais recente vence.
+        if (!mapa[d] || String(v.vigencia_inicio) > String(mapa[d].vigencia_inicio)) {
+          mapa[d] = v;
+        }
+      });
+      return mapa;
+    }
+
+    function montarGrade() {
+      var porDia = escalaPorDia();
+      var linhas = [];
+      var editando = estado.editandoGrade;
+
+      var cartao = C.cartao('Horário de trabalho', [
+        C.el('p', {
+          classe: 'grade-ajuda',
+          texto: 'Marque os dias em que a pessoa trabalha e informe o horário. ' +
+                 'O intervalo (almoço) é descontado da carga do dia.',
+        }),
+        (function () {
+          var tabela = C.el('div', { classe: 'grade-semana' });
+
+          ORDEM_GRADE.forEach(function (dia) {
+            var v = porDia[dia];
+            var trabalha = v ? v.tipo === 'trabalho' : false;
+            var linha = linhaDia(dia, v, trabalha, editando);
+            linhas.push(linha);
+            tabela.appendChild(linha.elemento);
+          });
+          return tabela;
+        })(),
+        (function () {
+          var acoes = C.el('div', { classe: 'grade-acoes' });
+
+          if (!editando) {
+            var editar = C.el('button', { classe: 'botao', type: 'button', texto: 'Editar horários' });
+            editar.addEventListener('click', function () {
+              estado.editandoGrade = true;
+              redesenharConteudo();
+            });
+            acoes.appendChild(editar);
+          } else {
+            var cancelar = C.el('button', {
+              classe: 'botao botao-secundario', type: 'button', texto: 'Cancelar',
+            });
+            cancelar.addEventListener('click', function () {
+              estado.editandoGrade = false;
+              estado.erroGrade = null;
+              redesenharConteudo();
+            });
+
+            var salvar = C.el('button', { classe: 'botao', type: 'button', texto: 'Salvar horários' });
+            salvar.addEventListener('click', function () { salvarGrade(linhas, salvar); });
+
+            acoes.appendChild(cancelar);
+            acoes.appendChild(salvar);
+          }
+          return acoes;
+        })(),
+        (function () {
+          if (!estado.erroGrade) return C.el('div');
+          return C.aviso('erro', 'Não foi possível salvar', estado.erroGrade);
+        })(),
+      ]);
+
+      if (editando) cartao.classList.add('grade-editando');
+      return cartao;
+    }
+
+    /** Uma linha da grade. `v` e a escala vigente do dia, se houver. */
+    function linhaDia(dia, v, trabalha, editando) {
+      var chk = C.el('input', {
+        type: 'checkbox',
+        id: 'grade-trabalha-' + dia,
+        checked: trabalha,
+      });
+      chk.addEventListener('change', function () {
+        // nao redesenha: so habilita/desabilita os campos da propria linha
+        elemento.classList.toggle('dia-folga', !chk.checked);
+      });
+
+      function hora(id, valor) {
+        var inp = C.el('input', { type: 'time', id: id, value: valor || '' });
+        if (!editando) inp.disabled = true;
+        return inp;
       }
 
-      areaConteudo.appendChild(C.cartao('Vigências cadastradas', [
-        (function () {
-          var botao = C.el('button', {
-            classe: 'botao',
-            type: 'button',
-            texto: 'Nova escala',
-          });
-          botao.addEventListener('click', abrirFormulario);
-          return C.el('div', { classe: 'margem-baixo' }, [botao]);
-        })(),
-        areaLista,
-      ]));
+      // Inicio / Fim = entrada / saida. Intervalo = saida/retorno almoco.
+      var inicio = hora('grade-inicio-' + dia, v && v.hora_entrada);
+      var fim = hora('grade-fim-' + dia, v && v.hora_saida);
+      var intDe = hora('grade-int-de-' + dia, v && v.hora_saida_almoco);
+      var intAte = hora('grade-int-ate-' + dia, v && v.hora_retorno_almoco);
+
+      if (!editando) { chk.disabled = true; }
+
+      var elemento = C.el('div', {
+        classe: 'grade-linha' + (trabalha ? '' : ' dia-folga'),
+      }, [
+        C.el('div', { classe: 'grade-dia' }, [
+          chk,
+          C.el('label', { for: 'grade-trabalha-' + dia, texto: NOMES_DIA[dia] }),
+        ]),
+        C.el('div', { classe: 'grade-campo' }, [
+          C.el('label', { classe: 'grade-rotulo', for: 'grade-inicio-' + dia, texto: 'Início' }),
+          inicio,
+        ]),
+        C.el('div', { classe: 'grade-campo' }, [
+          C.el('label', { classe: 'grade-rotulo', for: 'grade-fim-' + dia, texto: 'Fim' }),
+          fim,
+        ]),
+        C.el('div', { classe: 'grade-campo grade-campo-duplo' }, [
+          C.el('label', { classe: 'grade-rotulo', texto: 'Intervalo' }),
+          C.el('div', { classe: 'grade-par' }, [
+            intDe,
+            C.el('span', { classe: 'grade-ate', texto: 'até' }),
+            intAte,
+          ]),
+        ]),
+        C.el('div', { classe: 'grade-carga', 'data-carga': String(dia) }, [
+          C.el('span', { classe: 'grade-carga-texto', texto: '' }),
+        ]),
+      ]);
+
+      // carga do dia, recalculada enquanto digita
+      function recalcular() {
+        var alvo = elemento.querySelector('.grade-carga-texto');
+        if (!chk.checked) { alvo.textContent = 'folga'; return; }
+        var a = paraMinutos(inicio.value);
+        var b = paraMinutos(fim.value);
+        var c = paraMinutos(intDe.value);
+        var d = paraMinutos(intAte.value);
+        if (a === null || b === null || b <= a) { alvo.textContent = '--'; return; }
+        var bruto = b - a;
+        var intervalo = (c !== null && d !== null && d > c) ? d - c : 0;
+        var liq = bruto - intervalo;
+        alvo.textContent = Math.floor(liq / 60) + 'h' +
+          String(liq % 60).padStart(2, '0');
+      }
+      [inicio, fim, intDe, intAte].forEach(function (i) {
+        i.addEventListener('input', recalcular);
+      });
+      chk.addEventListener('change', recalcular);
+      setTimeout(recalcular, 0);
+
+      return {
+        elemento: elemento,
+        dia: dia,
+        coletar: function () {
+          return {
+            dia_semana: dia,
+            trabalha: chk.checked,
+            hora_entrada: inicio.value,
+            hora_saida_almoco: intDe.value,
+            hora_retorno_almoco: intAte.value,
+            hora_saida: fim.value,
+          };
+        },
+      };
+    }
+
+    function paraMinutos(t) {
+      if (!t || t.indexOf(':') === -1) return null;
+      var p = t.split(':');
+      return Number(p[0]) * 60 + Number(p[1]);
+    }
+
+    async function salvarGrade(linhas, botao) {
+      estado.erroGrade = null;
+      var dias = linhas.map(function (l) { return l.coletar(); });
+
+      // Nenhum dia marcado nao pode virar uma semana vazia por acidente.
+      if (!dias.some(function (d) { return d.trabalha; })) {
+        estado.erroGrade = 'Marque pelo menos um dia de trabalho.';
+        redesenharConteudo();
+        return;
+      }
+
+      // Intervalo em branco = "sem intervalo": usa saida=entrada para o
+      // backend nao recusar (ele exige os quatro horarios no dia de trabalho).
+      dias.forEach(function (d) {
+        if (!d.trabalha) return;
+        if (!d.hora_saida_almoco || !d.hora_retorno_almoco) {
+          d.hora_saida_almoco = d.hora_entrada;
+          d.hora_retorno_almoco = d.hora_entrada;
+        }
+      });
+
+      botao.disabled = true;
+      botao.textContent = 'Salvando...';
+      try {
+        await Api.salvarSemana(estado.colaboradorId, {
+          vigencia_inicio: C.hojeIso(),
+          dias: dias,
+        }, token);
+        C.toast('Horários salvos.', 'sucesso');
+        estado.editandoGrade = false;
+        await carregarEscalas();
+      } catch (e) {
+        estado.erroGrade = e.mensagem || 'Falha ao salvar os horários.';
+        redesenharConteudo();
+      } finally {
+        botao.disabled = false;
+        botao.textContent = 'Salvar horários';
+      }
     }
 
     // --- formulario de criacao -------------------------------------------

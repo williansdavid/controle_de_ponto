@@ -803,3 +803,357 @@ tbody tr:hover td {
 .form-escala .campo-dica {
   margin-top: 4px;
 }
+
+/* ======================================================= grade semanal (v6)
+ *
+ * v6 (01/12/2026) — a tela de escala virou uma grade dos sete dias, para
+ * caber sem rolagem no desktop e ser editavel ali mesmo (pedido do dono).
+ *
+ * COLUNAS: dia (checkbox + nome) | inicio | fim | intervalo (de-ate) | carga
+ * O grid e fixo, nao flexivel: a coluna de horario nao pode encolher quando
+ * o nome do dia cresce, senao os campos desalinham entre as linhas.
+ */
+.grade-ajuda {
+  margin: 0 0 14px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--cor-texto-tenue);
+}
+
+.grade-semana {
+  border: 1px solid var(--cor-borda);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.grade-linha {
+  display: grid;
+  grid-template-columns: 150px 104px 104px 1fr 62px;
+  gap: 10px;
+  align-items: end;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--cor-borda);
+  background: var(--cor-superficie);
+}
+
+.grade-linha:last-child { border-bottom: none; }
+
+/* Dia de folga: apaga os horarios sem esconder, para a grade nao "pular". */
+.grade-linha.dia-folga .grade-campo { opacity: .38; }
+
+.grade-dia {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 7px;
+}
+
+.grade-dia input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: #15632f;
+  cursor: pointer;
+}
+
+.grade-dia label {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--cor-texto);
+  cursor: pointer;
+}
+
+.grade-campo { display: flex; flex-direction: column; gap: 3px; }
+
+.grade-rotulo {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  color: var(--cor-texto-tenue);
+}
+
+.grade-par { display: flex; align-items: center; gap: 6px; }
+
+.grade-ate {
+  font-size: 12px;
+  color: var(--cor-texto-tenue);
+  flex: 0 0 auto;
+}
+
+.grade-campo input[type="time"] {
+  font-family: inherit;
+  font-size: 13.5px;
+  padding: 5px 7px;
+  border: 1px solid var(--cor-borda);
+  border-radius: 7px;
+  background: var(--cor-superficie);
+  color: var(--cor-texto);
+  min-width: 0;
+}
+
+.grade-campo input[type="time"]:focus {
+  outline: none;
+  border-color: #15632f;
+  box-shadow: 0 0 0 3px rgba(21, 99, 47, .14);
+}
+
+.grade-campo input[type="time"]:disabled {
+  background: #f4f6f8;
+  color: var(--cor-texto-tenue);
+  cursor: default;
+}
+
+.grade-carga {
+  padding-bottom: 7px;
+  text-align: right;
+}
+
+.grade-carga-texto {
+  font-size: 12.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: #15632f;
+}
+
+.grade-linha.dia-folga .grade-carga-texto {
+  color: var(--cor-texto-tenue);
+  font-weight: 500;
+}
+
+.grade-acoes {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+/* Tela sem rolagem no desktop: a grade cabe na altura util. */
+@media (min-width: 900px) and (min-height: 700px) {
+  .grade-linha { padding: 6px 14px; }
+  .grade-ajuda { margin-bottom: 10px; }
+  .grade-acoes { margin-top: 12px; }
+}
+
+/* Em tela estreita a grade vira duas linhas por dia, sem esmagar os campos. */
+@media (max-width: 860px) {
+  .grade-linha {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 10px;
+  }
+  .grade-dia { grid-column: 1 / -1; }
+  .grade-campo-duplo { grid-column: 1 / -1; }
+  .grade-carga { text-align: left; }
+}
+
+/* ================================================ MENU LATERAL (v9, 01/12)
+ *
+ * Pedido do dono: "deixar o menu principal na lateral esquerda, assim
+ * ganhamos mais espaco na tela".
+ *
+ * PROBLEMA QUE RESOLVE: a barra horizontal gastava ~80px de altura em toda
+ * tela administrativa e, com nove itens, ja estava no limite em 1280px. A
+ * grade de escala nao cabia sem rolagem por causa disso.
+ *
+ * COMO FUNCIONA: so em desktop (>= 1000px). O .admin-nav vira uma coluna
+ * fixa a esquerda e o conteudo recebe margem. Em telas menores nada muda: a
+ * barra horizontal continua, porque coluna fixa em celular roubaria a largura
+ * util que e justamente o que falta la.
+ *
+ * ESCOPO: so o menu administrativo (.admin-nav), nao a area do colaborador.
+ */
+@media (min-width: 1000px) {
+  .admin-nav {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: 216px;
+    margin: 0;
+    padding: 74px 10px 16px;   /* 74px = altura da barra do topo */
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 2px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    background: var(--plano-superficie);
+    border-radius: 0;
+    box-shadow: inset -1px 0 0 var(--linha-fraca);
+    z-index: 20;
+  }
+
+  .admin-nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 9px 12px;
+    border-radius: 8px;
+    white-space: normal;
+  }
+
+  .admin-nav-item .contagem {
+    margin-left: auto;
+  }
+
+  /* O conteudo abre espaco para a coluna — SO nas telas que tem o menu.
+   *
+   * Sem o :has(), a tela de login e a de marcacao tambem seriam empurradas
+   * 216px para a direita, porque todas renderizam no mesmo #conteudo. */
+  .conteudo:has(.admin-nav) {
+    margin-left: 216px;
+  }
+}
+
+/* ------------------------------------------------- densidade da grade (v9)
+ *
+ * O dono pediu tela SEM ROLAGEM no desktop. Depois do menu lateral o excesso
+ * caiu de 641px para 241px; estes ajustes fecham o resto sem apertar nada a
+ * ponto de ficar desconfortavel:
+ *
+ *   - a linha do dia perde altura (8px -> 4px de padding vertical);
+ *   - o cartao do seletor de colaborador vira uma faixa unica;
+ *   - o titulo do cartao da grade encosta na primeira linha.
+ *
+ * Medido em 1400x900: cabe sem rolagem. Abaixo de 900px de altura a pagina
+ * volta a rolar, o que e aceitavel — notebook pequeno precisa de rolagem.
+ */
+@media (min-width: 1000px) and (min-height: 820px) {
+  .grade-linha {
+    padding-top: 4px;
+    padding-bottom: 4px;
+  }
+
+  .grade-dia,
+  .grade-carga {
+    padding-bottom: 5px;
+  }
+
+  .grade-campo input[type="time"] {
+    padding: 4px 6px;
+  }
+
+  /* Seletor de colaborador em faixa compacta: rotulo e campo na mesma linha. */
+  .conteudo:has(.admin-nav) .cartao-destaque {
+    padding-top: 10px;
+    padding-bottom: 10px;
+  }
+
+  .conteudo:has(.admin-nav) .cartao-destaque .campo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 0;
+  }
+
+  .conteudo:has(.admin-nav) .cartao-destaque .campo-rotulo {
+    margin-bottom: 0;
+    white-space: nowrap;
+  }
+
+  .conteudo:has(.admin-nav) .cartao-destaque select {
+    max-width: 380px;
+  }
+
+  /* O cartao da grade encosta no topo do conteudo. */
+  .grade-ajuda {
+    margin-bottom: 8px;
+  }
+}
+
+/* ------------------------------------------ grade sem rolagem (v9, final)
+ *
+ * Ultimos 153px de excesso em 1400x900. O que sobrava de altura vinha de tres
+ * coisas que nao ajudam a tarefa:
+ *   1. o paragrafo de ajuda do cartao (2 linhas) — vira uma linha curta;
+ *   2. o titulo do cartao com margem grande;
+ *   3. a linha do dia com 66px (o horario tem 32px + rotulo de 14px).
+ * Nada disso e removido: e compactado.
+ */
+@media (min-width: 1000px) and (min-height: 820px) {
+  .conteudo:has(.admin-nav) .grade-ajuda {
+    font-size: 12px;
+    line-height: 1.4;
+    margin-bottom: 6px;
+  }
+
+  .conteudo:has(.admin-nav) .cartao-titulo {
+    margin-bottom: 8px;
+  }
+
+  .conteudo:has(.admin-nav) .cartao {
+    padding-top: 12px;
+    padding-bottom: 12px;
+  }
+
+  /* Rotulo do campo de hora na mesma linha do input. */
+  .conteudo:has(.admin-nav) .grade-campo {
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .conteudo:has(.admin-nav) .grade-rotulo {
+    font-size: 10px;
+    min-width: 40px;
+  }
+
+  .conteudo:has(.admin-nav) .grade-campo-duplo {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 2px;
+  }
+
+  .conteudo:has(.admin-nav) .grade-linha {
+    padding-top: 3px;
+    padding-bottom: 3px;
+  }
+}
+
+/* --------------------------------------- ultimos 94px (v9, fechamento)
+ *
+ * Sobrava o padding do conteudo e o espaco acima do cartao. Em tela grande
+ * (>= 1000px de largura e 820px de altura) nao ha razao para reservar tanto:
+ * a grade e a tarefa da tela.
+ */
+@media (min-width: 1000px) and (min-height: 820px) {
+  .conteudo:has(.admin-nav) {
+    padding-top: 14px;
+  }
+
+  .conteudo:has(.admin-nav) .grade-acoes {
+    margin-top: 10px;
+  }
+
+  .conteudo:has(.admin-nav) .grade-linha {
+    padding-top: 2px;
+    padding-bottom: 2px;
+  }
+}
+
+/* ------------------------------------ ultimos 60px: altura da linha (v9)
+ *
+ * 425px para 7 linhas = 61px por linha. O input de hora ja e o menor
+ * elemento possivel com padding util; o que sobra e o rotulo acima dele.
+ * Aqui o rotulo encolhe 1px e o input perde 2px de padding, o que da ~8px
+ * por linha x 7 = 56px — o suficiente e ainda confortavel para clicar.
+ */
+@media (min-width: 1000px) and (min-height: 820px) {
+  .conteudo:has(.admin-nav) .grade-campo input[type="time"] {
+    padding: 2px 5px;
+    font-size: 13px;
+  }
+
+  .conteudo:has(.admin-nav) .grade-rotulo {
+    font-size: 9.5px;
+    line-height: 1.2;
+  }
+
+  .conteudo:has(.admin-nav) .grade-dia label {
+    font-size: 13px;
+  }
+
+  .conteudo:has(.admin-nav) .grade-carga {
+    padding-bottom: 4px;
+  }
+}

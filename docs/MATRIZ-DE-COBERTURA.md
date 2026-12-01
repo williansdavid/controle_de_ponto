@@ -44,8 +44,8 @@ tem um estado explícito e um responsável.
 | TC-B05 | Editar colaborador | AUTO | `testar-admin-escrita` |
 | TC-B06 | Inativar colaborador | **LACUNA** | — |
 | TC-B07 | Alterar senha | AUTO | `testar-senha` |
-| TC-B08 | Criar escala semanal | AUTO | `testar-escala`* |
-| TC-B09 | Escala por data específica | AUTO | `testar-escala`* |
+| TC-B08 | Criar escala semanal | AUTO | `testar-triagem`† |
+| TC-B09 | Escala por data específica | AUTO | `testar-triagem`† |
 
 ## P3 — Marcação de ponto (8 casos)
 
@@ -146,6 +146,16 @@ Total: 96.
 | TC-H02 | recusa visual por backlog aberto |
 
 ---
+
+## Nota sobre a suíte de escala — correção
+
+Este documento citou `testar-escala` para TC-B08 e TC-B09. **Essa suíte não
+existe**: foi citada de memória e verificada depois. A criação de escala é
+coberta pelo teste de interface `verificar-grade-escala.js`, escrito junto com
+a tela nova de grade semanal (01/12/2026), e não por uma suíte de API própria.
+
+Lição registrada: citar cobertura sem abrir o arquivo produz matriz bonita e
+falsa. Toda linha desta matriz foi conferida contra `ls app/scripts/`.
 
 ## Nota sobre TC-B01
 

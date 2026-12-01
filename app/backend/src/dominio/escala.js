@@ -483,12 +483,154 @@ function criar(banco, colaboradorId, dados) {
   return { ok: true, escala: formatar(criada) };
 }
 
+/**
+ * Salva a SEMANA inteira de um colaborador (grade dos 7 dias).
+ *
+ * POR QUE EXISTE: a tela nova mostra os sete dias de uma vez, com uma caixa
+ * "trabalha" por dia. Salvar dia a dia, pela rota antiga, colidiria com a
+ * checagem de sobreposicao — cada POST cria uma vigencia e a segunda chamada
+ * encontraria a primeira cruzando o mesmo periodo. Aqui a semana inteira e
+ * aplicada numa transacao:
+ *
+ *   1. encerra (vigencia_fim = vespera do inicio) as vigencias semanais
+ *      abertas daquele colaborador;
+ *   2. grava os dias marcados como "trabalha";
+ *   3. grava os dias marcados como "folga" — assim o sistema sabe que o
+ *      sabado e folga, e nao que ninguem cadastrou nada.
+ *
+ * O historico NAO e apagado: a vigencia antiga continua existindo com data de
+ * fim. Fechamento ja feito e espelho ja emitido dependem dela.
+ *
+ * Retorna { ok: true, dias: n } ou { ok: false, codigo, mensagem }.
+ */
+function salvarSemana(banco, colaboradorId, dados) {
+  const d = dados || {};
+  const dias = Array.isArray(d.dias) ? d.dias : null;
+
+  if (!dias || dias.length === 0) {
+    return { ok: false, codigo: 'DADOS_INVALIDOS', mensagem: 'Informe os dias da semana.' };
+  }
+
+  const inicio = typeof d.vigencia_inicio === 'string' ? d.vigencia_inicio.trim() : '';
+  if (!RE_DATA.test(inicio)) {
+    return { ok: false, codigo: 'DADOS_INVALIDOS', mensagem: 'Informe a data de inicio da vigencia (YYYY-MM-DD).' };
+  }
+
+  // Valida TUDO antes de gravar qualquer coisa.
+  const validados = [];
+  for (const bruto of dias) {
+    const dia = Number(bruto.dia_semana);
+    if (!Number.isInteger(dia) || dia < 0 || dia > 6) {
+      return { ok: false, codigo: 'DADOS_INVALIDOS', mensagem: 'Dia da semana invalido (0 a 6).' };
+    }
+
+    if (bruto.trabalha === false || bruto.tipo === 'folga') {
+      validados.push({ dia_semana: dia, tipo: 'folga' });
+      continue;
+    }
+
+    const horas = ['hora_entrada', 'hora_saida_almoco', 'hora_retorno_almoco', 'hora_saida'];
+    for (const campo of horas) {
+      if (typeof bruto[campo] !== 'string' || !RE_HORA.test(bruto[campo].trim())) {
+        return {
+          ok: false,
+          codigo: 'DADOS_INVALIDOS',
+          mensagem: `Dia ${NOME_DIA[dia]}: informe os quatro horarios no formato HH:MM.`,
+        };
+      }
+    }
+
+    const entrada = minutosDe(bruto.hora_entrada);
+    const saidaAlmoco = minutosDe(bruto.hora_saida_almoco);
+    const retornoAlmoco = minutosDe(bruto.hora_retorno_almoco);
+    const saida = minutosDe(bruto.hora_saida);
+
+    if (!(entrada < saidaAlmoco && saidaAlmoco <= retornoAlmoco && retornoAlmoco < saida)) {
+      return {
+        ok: false,
+        codigo: 'DADOS_INVALIDOS',
+        mensagem: `Dia ${NOME_DIA[dia]}: os horarios devem seguir entrada < saida almoco <= retorno <= saida.`,
+      };
+    }
+
+    validados.push({
+      dia_semana: dia,
+      tipo: 'trabalho',
+      hora_entrada: bruto.hora_entrada.trim(),
+      hora_saida_almoco: bruto.hora_saida_almoco.trim(),
+      hora_retorno_almoco: bruto.hora_retorno_almoco.trim(),
+      hora_saida: bruto.hora_saida.trim(),
+      intervalo_min: retornoAlmoco - saidaAlmoco,
+      carga_liquida_min: (saida - entrada) - (retornoAlmoco - saidaAlmoco),
+    });
+  }
+
+  // Vespera do inicio, para encerrar a vigencia anterior sem deixar buraco.
+  const vespera = (function () {
+    const [a, m, dia] = inicio.split('-').map(Number);
+    const d = new Date(Date.UTC(a, m - 1, dia));
+    d.setUTCDate(d.getUTCDate() - 1);
+    return d.toISOString().slice(0, 10);
+  })();
+
+  banco.exec('BEGIN');
+  try {
+    // Encerra as vigencias semanais abertas que comecaram antes desta.
+    banco.prepare(
+      `UPDATE escala
+          SET vigencia_fim = ?
+        WHERE colaborador_id = ?
+          AND data_especifica IS NULL
+          AND vigencia_fim IS NULL
+          AND vigencia_inicio < ?`
+    ).run(vespera, colaboradorId, inicio);
+
+    // Remove vigencias que COMECAM exatamente neste dia: estao sendo
+    // substituidas pela grade nova (nao ha historico a preservar, o dia nem
+    // comecou).
+    banco.prepare(
+      `DELETE FROM escala
+        WHERE colaborador_id = ?
+          AND data_especifica IS NULL
+          AND vigencia_inicio = ?`
+    ).run(colaboradorId, inicio);
+
+    const inserir = banco.prepare(
+      `INSERT INTO escala (
+         colaborador_id, dia_semana, data_especifica,
+         hora_entrada, hora_saida_almoco, hora_retorno_almoco, hora_saida,
+         carga_liquida_min, intervalo_min, tipo,
+         vigencia_inicio, vigencia_fim
+       ) VALUES (?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, NULL)`
+    );
+
+    for (const v of validados) {
+      inserir.run(
+        colaboradorId, v.dia_semana,
+        v.hora_entrada || null, v.hora_saida_almoco || null,
+        v.hora_retorno_almoco || null, v.hora_saida || null,
+        v.carga_liquida_min === undefined ? null : v.carga_liquida_min,
+        v.intervalo_min === undefined ? null : v.intervalo_min,
+        v.tipo, inicio
+      );
+    }
+
+    banco.exec('COMMIT');
+  } catch (erro) {
+    banco.exec('ROLLBACK');
+    return { ok: false, codigo: 'ERRO_INTERNO', mensagem: 'Falha ao gravar a semana: ' + erro.message };
+  }
+
+  return { ok: true, dias: validados.length, vigencia_inicio: inicio };
+}
+
 module.exports = {
   diaDaSemana,
   resolver,
   listar,
   formatar,
   criar,
+  salvarSemana,
   detectarSobreposicao,
   NOME_DIA,
   RE_HORA,
