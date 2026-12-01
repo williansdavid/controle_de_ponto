@@ -4,8 +4,11 @@
 // ============================================================================
 
 const { DatabaseSync } = require('node:sqlite');
+const path = require('node:path');
 
-const CAMINHO_BANCO = 'C:/sistema/Controle_de_Ponto/dados/ponto.db';
+// Caminho resolvido a partir deste arquivo: funciona em qualquer maquina.
+// Era 'C:/sistema/Controle_de_Ponto/dados/ponto.db', fixo na maquina do autor.
+const CAMINHO_BANCO = path.resolve(__dirname, '..', '..', 'dados', 'ponto.db');
 
 function log(mensagem, cor = '\x1b[36m') {
   console.log(`${cor}${mensagem}\x1b[0m`);
@@ -41,7 +44,6 @@ try {
   log(`  Escalas:       ${escalas.total}`, '\x1b[90m');
   log(`  Marcacoes:     ${marcacoes.total}`, '\x1b[90m');
 
-  // Pendências esperadas na triagem
   const diaSemNinguem = banco.prepare(`
     SELECT data FROM (
       SELECT DISTINCT substr(timestamp_servidor, 1, 10) AS data FROM marcacao

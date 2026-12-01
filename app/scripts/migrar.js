@@ -4,7 +4,21 @@
 //   node migrar.js            -> roda apenas as migrations
 //   node migrar.js --seed     -> roda migrations e depois o seed
 //   node migrar.js --reset    -> apaga o banco e recria do zero
-// ============================================================================
+//   node migrar.js --dev      -> AMBIENTE DE DESENVOLVIMENTO COMPLETO
+//                                (apaga, aplica schema, seed e re-seed)
+//
+// ---------------------------------------------------------------------------
+// ATENCAO: --seed NAO deixa o banco utilizavel.
+//
+// O seed 001_desenvolvimento.sql grava senha_hash = 'PENDENTE' de proposito:
+// o hash scrypt e a cadeia de hash das marcacoes dependem de ordem de insercao
+// e nao podem ser calculados em SQL puro. Quem preenche e o re-seed.js.
+//
+// Sem o re-seed, o servidor sobe, a tela abre e TODO login responde
+// CREDENCIAIS_INVALIDAS — sem nenhuma pista do motivo real no log.
+//
+// Por isso existe --dev: um comando, banco pronto, login funcionando.
+// ---------------------------------------------------------------------------
 
 const path = require('node:path');
 const fs = require('node:fs');
@@ -16,8 +30,9 @@ const PASTA_DADOS = path.join(RAIZ, '..', 'dados');
 const CAMINHO_BANCO = path.join(PASTA_DADOS, 'ponto.db');
 
 const argumentos = process.argv.slice(2);
+const modoDev = argumentos.includes('--dev');
 const executarSeed = argumentos.includes('--seed') || argumentos.includes('--reset');
-const resetar = argumentos.includes('--reset');
+const resetar = argumentos.includes('--reset') || modoDev;
 
 function log(mensagem, tipo = 'info') {
   const cores = {
@@ -127,6 +142,37 @@ function principal() {
   }
 
   fecharBanco();
+
+  // --- Modo --dev: completa o ambiente com o re-seed ------------------------
+  //
+  // O re-seed precisa do banco ja fechado (ele abre e fecha por conta propria)
+  // e roda como processo separado: se falhar, o exit code dele chega aqui sem
+  // que este script precise conhecer o interior dele.
+  if (modoDev) {
+    log('\nCompletando o ambiente (re-seed: senhas scrypt + marcações)...', 'info');
+
+    const caminhoReSeed = path.join(RAIZ, 'scripts', 're-seed.js');
+    if (!fs.existsSync(caminhoReSeed)) {
+      log(`  re-seed não encontrado em: ${caminhoReSeed}`, 'erro');
+      process.exit(1);
+    }
+
+    const { spawnSync } = require('node:child_process');
+    const resultado = spawnSync(process.execPath, [caminhoReSeed], { stdio: 'inherit' });
+
+    if (resultado.status !== 0) {
+      log('\nFALHA: o re-seed não concluiu. Banco ficou sem senhas utilizáveis.', 'erro');
+      log('O servidor sobe, mas todo login responde CREDENCIAIS_INVALIDAS.', 'aviso');
+      process.exit(resultado.status || 1);
+    }
+
+    log('\nAmbiente de desenvolvimento pronto.', 'ok');
+    log('  Login: qualquer colaborador do seed, senha ponto123', 'info');
+    log('  Admin: willians.david', 'info');
+    log('  Subir: node app/backend/src/servidor.js', 'info');
+    return;
+  }
+
   log('\nConcluído.', 'ok');
 }
 

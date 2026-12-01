@@ -9,9 +9,12 @@
 // ============================================================================
 
 const { DatabaseSync } = require('node:sqlite');
+const path = require('node:path');
 const { gerarHash, verificarSenha, hashNecessitaMigracao } = require('../backend/src/seguranca/senha.js');
 
-const CAMINHO_BANCO = 'C:/sistema/Controle_de_Ponto/dados/ponto.db';
+// Caminho resolvido a partir deste arquivo: funciona em qualquer maquina.
+// Era 'C:/sistema/Controle_de_Ponto/dados/ponto.db', fixo na maquina do autor.
+const CAMINHO_BANCO = path.resolve(__dirname, '..', '..', 'dados', 'ponto.db');
 const SENHA_PADRAO = 'ponto123';
 
 const banco = new DatabaseSync(CAMINHO_BANCO);

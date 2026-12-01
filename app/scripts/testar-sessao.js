@@ -6,7 +6,10 @@
 const { DatabaseSync } = require('node:sqlite');
 const sessao = require('../backend/src/seguranca/sessao.js');
 
-const CAMINHO_BANCO = 'C:/sistema/Controle_de_Ponto/dados/ponto.db';
+// Caminho resolvido a partir deste arquivo: funciona em qualquer maquina.
+// Era 'C:/sistema/Controle_de_Ponto/dados/ponto.db', fixo na maquina do autor.
+const path = require('node:path');
+const CAMINHO_BANCO = path.resolve(__dirname, '..', '..', 'dados', 'ponto.db');
 
 let passou = 0;
 let falhou = 0;
