@@ -66,7 +66,7 @@ if not exist "%~dp0instalar.ps1" (
     echo       Os arquivos INSTALAR.bat, DESINSTALAR.bat e instalar.ps1
     echo       precisam estar juntos, na mesma pasta "instalador".
     echo.
-    Read-Host 'Pressione Enter para fechar'
+    pause >nul
     exit /b 1
 )
 
@@ -96,5 +96,5 @@ if "%CODIGO%"=="0" (
 )
 
 echo.
-Read-Host 'Pressione Enter para fechar'
+pause >nul
 exit /b %CODIGO%

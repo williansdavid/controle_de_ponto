@@ -1,5 +1,5 @@
 @echo off
-setlocal EnableExtensions
+setlocal EnableExtensions EnableDelayedExpansion
 
 rem =========================================================================
 rem  DESINSTALAR - Sistema de Controle de Ponto
@@ -56,7 +56,7 @@ echo.
 if not exist "%ALVO%" (
     echo Nada a fazer: a pasta nao existe.
     echo.
-    Read-Host 'Pressione Enter para fechar'
+    pause >nul
     exit /b 0
 )
 
@@ -70,35 +70,56 @@ if /i "%APAGAR_DADOS%"=="SIM" (
     echo     O BANCO DE PONTO, OS PDFs E O LOG SERAO APAGADOS.
     echo     NAO HA COMO RECUPERAR.
     echo.
-    set "RESPOSTA="
-    set /p "RESPOSTA=Digite APAGAR para confirmar: "
-    if /i not "%RESPOSTA%"=="APAGAR" (
-        echo.
-        echo Cancelado. Nada foi removido.
-        echo.
-        Read-Host 'Pressione Enter para fechar'
-        exit /b 0
-    )
+    goto confirmar_apagar
 ) else (
     echo   Os dados serao PRESERVADOS em:
     echo     %ALVO%-dados-backup
     echo.
-    set "RESPOSTA="
-    set /p "RESPOSTA=Confirma a desinstalacao? (S/N): "
-    if /i not "%RESPOSTA%"=="S" (
-        echo.
-        echo Cancelado. Nada foi removido.
-        echo.
-        Read-Host 'Pressione Enter para fechar'
-        exit /b 0
-    )
+    goto confirmar_manter
 )
+
+rem ---------------------------------------------------------------------------
+rem  ESTE ARQUIVO USA EnableDelayedExpansion
+rem
+rem  BUG CORRIGIDO EM 01/12/2026 — "digitei s e ele respondeu Cancelado"
+rem
+rem  `set /p` dentro de bloco entre parenteses grava a variavel, mas
+rem  `%RESPOSTA%` ali dentro e expandido quando o BLOCO INTEIRO e analisado,
+rem  ANTES de o usuario digitar. O teste comparava uma string vazia e sempre
+rem  caia em "Cancelado" — o usuario respondia certo e o script dizia que nao.
+rem
+rem  Duas saidas: `!RESPOSTA!` (expansao atrasada) ou sair do bloco com goto.
+rem  Aqui usamos as duas: goto para o set /p ficar fora de bloco, e
+rem  !RESPOSTA! por seguranca caso o bloco volte.
+rem ---------------------------------------------------------------------------
+
+:confirmar_apagar
+set "RESPOSTA="
+set /p "RESPOSTA=Digite APAGAR para confirmar: "
+if /i "!RESPOSTA!"=="APAGAR" goto seguir_desinstalacao
+echo.
+echo Cancelado. Nada foi removido.
+echo.
+pause >nul
+exit /b 0
+
+:confirmar_manter
+set "RESPOSTA="
+set /p "RESPOSTA=Confirma a desinstalacao? (S/N): "
+if /i "!RESPOSTA!"=="S" goto seguir_desinstalacao
+echo.
+echo Cancelado. Nada foi removido.
+echo.
+pause >nul
+exit /b 0
+
+:seguir_desinstalacao
 
 if not exist "%~dp0desinstalar.ps1" (
     echo.
     echo ERRO: desinstalar.ps1 nao encontrado em %~dp0
     echo.
-    Read-Host 'Pressione Enter para fechar'
+    pause >nul
     exit /b 1
 )
 
@@ -129,5 +150,5 @@ if "%CODIGO%"=="0" (
 )
 
 echo.
-Read-Host 'Pressione Enter para fechar'
+pause >nul
 exit /b %CODIGO%

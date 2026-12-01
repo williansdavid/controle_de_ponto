@@ -72,4 +72,4 @@ if exist "%LOG%" (
 echo.
 echo ---------------------------------------------------------------
 echo.
-Read-Host 'Pressione Enter para fechar'
+pause >nul
