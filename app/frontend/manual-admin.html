@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Manual do Administrador — Controle de Ponto</title>
+<style>
+  :root{
+    --verde:#15632f; --verde-claro:#eafbf1; --verde-borda:#cff5dd;
+    --texto:#0a0e13; --texto-medio:#454e5a; --texto-tenue:#6b7684;
+    --linha:#e8eef6; --fundo:#f4f6f8; --branco:#fff;
+    --ambar:#8a5a00; --ambar-bg:#fff8e6; --ambar-borda:#f2d488;
+    --vermelho:#a51a1a; --vermelho-bg:#fdecec;
+    --r:10px;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    color:var(--texto); background:var(--fundo); font-size:15px; line-height:1.6;
+  }
+  header{
+    background:var(--branco); border-bottom:1px solid var(--linha);
+    padding:18px 24px; position:sticky; top:0; z-index:10;
+  }
+  .topo{max-width:1080px; margin:0 auto; display:flex; align-items:center;
+    justify-content:space-between; gap:16px; flex-wrap:wrap}
+  header h1{margin:0; font-size:20px; letter-spacing:-.2px}
+  header p{margin:2px 0 0; font-size:13px; color:var(--texto-tenue)}
+  .acoes{display:flex; gap:8px; align-items:center}
+  button, .btn{
+    font-family:inherit; font-size:14px; font-weight:600; cursor:pointer;
+    border:none; border-radius:8px; padding:9px 16px; min-height:40px;
+    background:var(--verde); color:#fff; text-decoration:none;
+    display:inline-flex; align-items:center; gap:6px;
+  }
+  button:hover, .btn:hover{background:#104a24}
+  .btn-sec{background:var(--branco); color:var(--verde);
+    box-shadow:inset 0 0 0 1.5px rgba(21,99,47,.35)}
+  .btn-sec:hover{background:var(--verde-claro); color:#104a24}
+  .layout{max-width:1080px; margin:0 auto; padding:24px; display:grid;
+    grid-template-columns:240px 1fr; gap:28px; align-items:start}
+  nav.indice{
+    position:sticky; top:100px; background:var(--branco); border-radius:var(--r);
+    padding:14px; border:1px solid var(--linha); font-size:13.5px;
+    max-height:calc(100vh - 130px); overflow-y:auto;
+  }
+  nav.indice strong{display:block; font-size:11px; letter-spacing:.08em;
+    text-transform:uppercase; color:var(--texto-tenue); margin:0 0 10px 8px}
+  nav.indice a{display:block; padding:6px 8px; border-radius:6px;
+    color:var(--texto-medio); text-decoration:none; line-height:1.35}
+  nav.indice a:hover{background:var(--verde-claro); color:var(--verde)}
+  nav.indice a.ativo{background:var(--verde-claro); color:var(--verde); font-weight:600}
+  main{min-width:0}
+  section{background:var(--branco); border-radius:var(--r); padding:26px 28px;
+    margin-bottom:18px; border:1px solid var(--linha); scroll-margin-top:100px}
+  section h2{margin:0 0 6px; font-size:19px; letter-spacing:-.2px}
+  .num{display:inline-block; background:var(--verde); color:#fff; font-size:12px;
+    font-weight:700; border-radius:5px; padding:2px 7px; margin-right:8px;
+    vertical-align:2px}
+  .sub{color:var(--texto-tenue); font-size:13.5px; margin:0 0 18px}
+  h3{font-size:15px; margin:20px 0 8px}
+  ol,ul{margin:0 0 12px; padding-left:22px}
+  li{margin-bottom:7px}
+  p{margin:0 0 12px}
+  code{background:#eef2f6; padding:1px 6px; border-radius:4px;
+    font-family:ui-monospace,Menlo,Consolas,monospace; font-size:13px}
+  .aviso{border-radius:8px; padding:13px 16px; margin:14px 0; font-size:14px;
+    background:var(--verde-claro); border-left:3px solid var(--verde)}
+  .aviso.atencao{background:var(--ambar-bg); border-left-color:var(--ambar)}
+  .aviso.erro{background:var(--vermelho-bg); border-left-color:var(--vermelho)}
+  .aviso strong{display:block; margin-bottom:3px}
+  table{border-collapse:collapse; width:100%; font-size:13.5px; margin:12px 0}
+  th,td{border:1px solid var(--linha); padding:8px 10px; text-align:left;
+    vertical-align:top}
+  th{background:#f7f9fb; font-weight:600; font-size:12.5px; color:var(--texto-medio)}
+  .busca{display:flex; gap:8px; margin-bottom:16px}
+  .busca input{flex:1; padding:10px 14px; border-radius:8px; font-size:14px;
+    font-family:inherit; border:1.5px solid var(--linha); min-height:42px}
+  .busca input:focus{outline:none; border-color:var(--verde)}
+  .marca-tela{display:inline-block; font-size:11.5px; font-weight:700;
+    letter-spacing:.04em; text-transform:uppercase; color:var(--texto-tenue);
+    background:#f0f3f6; border-radius:5px; padding:2px 8px; margin-bottom:10px}
+  .rodape{max-width:1080px; margin:0 auto; padding:0 24px 40px;
+    font-size:12.5px; color:var(--texto-tenue); text-align:center}
+  [hidden]{display:none !important}
+  @media(max-width:860px){
+    .layout{grid-template-columns:1fr; padding:16px}
+    nav.indice{position:static; max-height:none; order:-1}
+    section{padding:20px}
+  }
+  @media print{
+    header, nav.indice, .acoes, .busca, .rodape{display:none !important}
+    body{background:#fff; font-size:11pt}
+    .layout{display:block; padding:0; max-width:none}
+    section{page-break-inside:avoid; border:none; padding:0 0 18pt 0;
+      margin:0 0 18pt 0; border-bottom:1px solid #ddd}
+    .aviso{border:1px solid #ccc; background:#f7f7f7 !important;
+      border-left:3px solid #666 !important}
+    section h2{font-size:14pt}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="topo">
+    <div>
+      <h1>Manual do Administrador</h1>
+      <p>Controle de Ponto — operação da área administrativa</p>
+    </div>
+    <div class="acoes">
+      <a class="btn btn-sec" href="/manual.html">Manual do colaborador</a>
+      <button type="button" onclick="window.print()">Imprimir / salvar PDF</button>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+  <nav class="indice" id="indice">
+    <strong>Seções</strong>
+  </nav>
+
+  <main id="conteudo">
+
+    <div class="busca">
+      <input type="search" id="busca" placeholder="Buscar no manual: triagem, fechar, senha, PDF…" autocomplete="off">
+    </div>
+
+    <p id="semResultado" class="sub" hidden>Nenhuma seção encontrada. Tente outra palavra.</p>
+
+    <!-- ================================================================ -->
+    <section id="s01" data-busca="entrar login acessar administrador senha sessao">
+      <h2><span class="num">01</span>Como entrar como administrador</h2>
+      <p class="sub">A conta de administrador vê e faz tudo. É a única que abre a área administrativa.</p>
+
+      <span class="marca-tela">Tela de identificação</span>
+      <ol>
+        <li>Abra o endereço do sistema no navegador.</li>
+        <li>Digite seu <strong>usuário</strong> (formato <code>nome.sobrenome</code>) e sua <strong>senha</strong>.</li>
+        <li>Clique em <strong>Entrar</strong>.</li>
+      </ol>
+
+      <p>Entrando com uma conta de administrador, o sistema abre o <strong>Painel</strong> e o menu passa a mostrar os nove itens administrativos: Início, Painel, Triagem, Colaboradores, Escalas, Fechamento, Relatórios, Ciência e Auditoria.</p>
+
+      <div class="aviso">
+        <strong>Como saber que você entrou como administrador</strong>
+        Duas coisas ao mesmo tempo: o menu aparece com os nove itens, e o rodapé do lado direito mostra o nome da tela em que você está. Se você entrar com uma conta de colaborador, é levado direto à tela de registro de ponto e o menu administrativo não aparece.
+      </div>
+
+      <div class="aviso atencao">
+        <strong>Esqueceu a senha</strong>
+        Não existe recuperação automática: só outro administrador redefine em <strong>Colaboradores</strong>. Se houver apenas uma conta de administrador e ela perder a senha, a saída é técnica (script de redefinição no servidor).
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <section id="s02" data-busca="painel dashboard indicadores inicio">
+      <h2><span class="num">02</span>O painel</h2>
+      <p class="sub">O que a primeira tela mostra ao entrar.</p>
+
+      <span class="marca-tela">Tela /#/dashboard</span>
+      <p>O painel resume o mês selecionado. Ele serve para responder “como está o mês” antes de você mexer em qualquer coisa.</p>
+      <table>
+        <tr><th>O que aparece</th><th>Como ler</th></tr>
+        <tr><td>Contador de pendências</td><td>Quantos dias do mês estão sem decisão. Zero é o normal no fim do mês.</td></tr>
+        <tr><td>Período</td><td>Aberto ou fechado. Fechado significa que o mês virou documento oficial.</td></tr>
+        <tr><td>Atalhos</td><td>Levam direto à Triagem, ao Fechamento e aos Relatórios.</td></tr>
+      </table>
+
+      <div class="aviso">
+        <strong>O mês escolhido acompanha você</strong>
+        Se você abrir novembro no painel e clicar em Triagem, a Triagem abre em novembro — não no mês de hoje. O mês atual só volta se você trocar.
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <section id="s03" data-busca="cadastrar criar colaborador novo funcionario">
+      <h2><span class="num">03</span>Cadastrar um colaborador</h2>
+      <p class="sub">Sem cadastro a pessoa não consegue bater ponto.</p>
+
+      <span class="marca-tela">Tela Colaboradores</span>
+      <ol>
+        <li>No menu, abra <strong>Colaboradores</strong>.</li>
+        <li>Clique em <strong>Novo colaborador</strong>.</li>
+        <li>Preencha <strong>nome completo</strong> e <strong>matrícula</strong>.</li>
+        <li>Preencha o <strong>usuário</strong> no formato <code>nome.sobrenome</code>, tudo minúsculo, sem espaço e sem acento.</li>
+        <li>Defina a <strong>senha inicial</strong> e informe ao colaborador.</li>
+        <li>Preencha o <strong>cargo</strong> (texto livre).</li>
+        <li>Salve.</li>
+      </ol>
+
+      <h3>Regras de senha</h3>
+      <p>O sistema recusa senhas previsíveis. A mensagem “A senha não pode conter sequências óbvias” aparece quando você tenta algo como <code>123456</code> ou <code>senha123</code>.</p>
+
+      <div class="aviso atencao">
+        <strong>Uma armadilha real</strong>
+        A senha de desenvolvimento do manual (<code>ponto123</code>) é recusada na criação de colaborador novo, porque contém sequência óbvia. Escolha algo como <code>Ponto@2026</code>. Isso confunde na primeira vez e parece que o sistema “não aceita a senha”.
+      </div>
+
+      <h3>Matrícula e usuário são únicos</h3>
+      <p>Os dois campos não se repetem. Se você errar, o sistema avisa antes de gravar — não cria cadastro pela metade.</p>
+    </section>
+
+    <!-- ================================================================ -->
+    <section id="s04" data-busca="escala jornada horario turno dias da semana">
+      <h2><span class="num">04</span>Criar a escala de trabalho</h2>
+      <p class="sub">A escala é o horário previsto. Sem ela o cálculo não sabe quantas horas cobrar.</p>
+
+      <span class="marca-tela">Tela Escalas</span>
+      <ol>
+        <li>Abra <strong>Escalas</strong> no menu.</li>
+        <li>Escolha o colaborador na lista da esquerda.</li>
+        <li>Clique em <strong>Nova escala</strong>.</li>
+        <li>Informe <strong>entrada</strong>, <strong>saída para o almoço</strong>, <strong>retorno do almoço</strong> e <strong>saída</strong>.</li>
+        <li>Escolha o tipo: <strong>dia da semana</strong> (vale sempre) ou <strong>data específica</strong> (vale só naquele dia).</li>
+        <li>Informe a <strong>vigência</strong> — a partir de quando a escala passa a valer.</li>
+        <li>Salve.</li>
+      </ol>
+
+      <div class="aviso">
+        <strong>Data específica ganha da semanal</strong>
+        Se o colaborador tem escala de segunda a sexta e você cria uma data específica com outro horário, naquele dia vale a específica. É assim que se trata um dia de jornada reduzida sem mexer na escala normal.
+      </div>
+
+      <div class="aviso atencao">
+        <strong>Escala errada aparece como falta</strong>
+        Se a escala não existir para um dia, o sistema não cobra hora naquele dia — mas se existir com horário errado, o colaborador acumula saldo negativo. Confira a escala antes de acusar falta.
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <section id="s05" data-busca="alterar senha trocar redefinir">
+      <h2><span class="num">05</span>Alterar a senha de um colaborador</h2>
+      <p class="sub">O colaborador não troca a própria senha. Quem redefine é o administrador.</p>
+
+      <span class="marca-tela">Tela Colaboradores</span>
+      <ol>
+        <li>Abra <strong>Colaboradores</strong>.</li>
+        <li>Localize a pessoa e abra a opção de <strong>senha</strong> na linha dela.</li>
+        <li>Informe a senha nova.</li>
+        <li>Confirme.</li>
+        <li>Avise a pessoa de que o login agora usa a senha nova.</li>
+      </ol>
+
+      <div class="aviso atencao">
+        <strong>Não existe “senha atual” para o administrador</strong>
+        O sistema pede a senha atual quando o <em>próprio</em> usuário troca a dele. O administrador redefinindo a senha de outra pessoa não precisa dela — e não deve saber.
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <section id="s06" data-busca="triagem pendencias backlog entender lista">
+      <h2><span class="num">06</span>Entender as pendências da triagem</h2>
+      <p class="sub">Triagem é onde o mês se resolve. Se há pendência aberta, o mês não fecha.</p>
+
+      <span class="marca-tela">Tela Triagem</span>
+      <p>A tela mostra dois grupos separados:</p>
+      <table>
+        <tr><th>Grupo</th><th>O que é</th></tr>
+        <tr><td><strong>Backlog do mês</strong></td><td>Dias encerrados com problema. <strong>Bloqueia o fechamento.</strong></td></tr>
+        <tr><td><strong>Dia corrente</strong></td><td>Só informativo: é hoje, ainda pode ser registrado. <strong>Não bloqueia.</strong></td></tr>
+      </table>
+
+      <h3>Os três tipos de pendência</h3>
+      <table>
+        <tr><th>Tipo</th><th>Significa</th><th>Como resolver</th></tr>
+        <tr>
+          <td><strong>Sem marcação</strong></td>
+          <td>O dia passou e a pessoa não bateu nada.</td>
+          <td>Lançar as batidas (seção 09) ou decidir como falta.</td>
+        </tr>
+        <tr>
+          <td><strong>Divergência no dia</strong></td>
+          <td>Bateu, mas faltou batida (1 a 3) ou o horário está fora de ordem.</td>
+          <td>Lançar a batida que falta ou corrigir o horário (seção 09).</td>
+        </tr>
+        <tr>
+          <td><strong>Dia sem presença</strong></td>
+          <td>O dia tinha escala e ninguém registrou nada de ninguém.</td>
+          <td>Cadastrar feriado (seção 11) se foi feriado, ou tratar caso a caso.</td>
+        </tr>
+      </table>
+
+      <div class="aviso">
+        <strong>O dia corrente nunca bloqueia</strong>
+        No começo do mês é normal ver várias linhas em “dia corrente”. Elas são o dia de hoje, não erro. Só o backlog impede o fechamento.
+      </div>
+
+      <div class="aviso atencao">
+        <strong>Colaborador que nunca bateu ponto não gera pendência</strong>
+        O sistema considera que a contagem de ponto daquela pessoa começa na primeira marcação. Quem foi admitido dia 15 não vira falta nos dias 1 a 14.
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <section id="s07" data-busca="decidir decisao falta justificada folga atestado">
+      <h2><span class="num">07</span>Decidir uma pendência</h2>
+      <p class="sub">Decidir é dizer ao sistema o que aquele dia significa. Ele não adivinha.</p>
+
+      <span class="marca-tela">Tela Triagem → botão Decidir na linha</span>
+      <ol>
+        <li>Na linha da pendência, clique em <strong>Decidir</strong>.</li>
+        <li>Escolha a situação: <strong>falta justificada</strong>, <strong>folga não programada</strong> ou <strong>feriado</strong>.</li>
+        <li>Escreva o <strong>motivo</strong> — é obrigatório e fica na auditoria.</li>
+        <li>Confirme.</li>
+      </ol>
+
+      <p>Ao confirmar, a pendência sai do backlog e o contador cai exatamente uma unidade.</p>
+
+      <div class="aviso">
+        <strong>O motivo não é formalidade</strong>
+        Ele é registrado com o seu nome e a data. É o que explica, meses depois, por que aquele dia foi tratado assim. “Faltou” não é motivo; “atestado entregue ao RH em 12/11” é.
+      </div>
+
+      <div class="aviso atencao">
+        <strong>Decidir não apaga o dia</strong>
+        A decisão é uma camada por cima. As marcações continuam existindo e visíveis. Se você errar, pode reverter (seção 08).
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <section id="s08" data-busca="reverter desfazer decisao decididos historico">
+      <h2><span class="num">08</span>Reverter uma decisão</h2>
+      <p class="sub">Para quando a decisão foi tomada errada ou o colaborador trouxe o documento depois.</p>
+
+      <span class="marca-tela">Tela Triagem → lista de decididos</span>
+      <ol>
+        <li>Na Triagem, abra a lista de <strong>decididos</strong> do mês.</li>
+        <li>Localize a linha pela data e pelo colaborador.</li>
+        <li>Clique em <strong>Reverter</strong>.</li>
+        <li>Confirme.</li>
+      </ol>
+
+      <p>A pendência volta ao backlog e o contador sobe de volta.</p>
+
+      <div class="aviso atencao">
+        <strong>Reverter não apaga o histórico</strong>
+        A decisão original sai da lista de ativas, mas continua registrada em auditoria com autor, motivo e data. Isso é intencional: o sistema precisa poder contar que a decisão existiu e foi desfeita.
+      </div>
+
+      <div class="aviso erro">
+        <strong>Nada volta a ser “pendente”</strong>
+        Se você reverter uma decisão, a pendência volta ao backlog — mas não existe estado “nunca decidido”. O sistema registra que houve uma decisão e ela foi desfeita.
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <section id="s09" data-busca="lancar batida esquecida ajustar horario corrigir">
+      <h2><span class="num">09</span>Lançar uma batida esquecida e corrigir horário</h2>
+      <p class="sub">As duas operações de maior risco: escrevem no registro de ponto.</p>
+
+      <h3>Lançar a batida que faltou</h3>
+      <span class="marca-tela">Tela Triagem → Lançar batida</span>
+      <ol>
+        <li>Na pendência, clique em <strong>Lançar batida</strong>.</li>
+        <li>O modal já vem com o <strong>tipo</strong> da batida que falta, o colaborador e a data preenchidos.</li>
+        <li>Informe o <strong>horário</strong> real em que a pessoa bateu.</li>
+        <li>Escreva o <strong>motivo</strong> (obrigatório).</li>
+        <li>Salve.</li>
+      </ol>
+      <p>A lista do que falta diminui a cada batida lançada. Quando o ciclo fecha, a pendência sai do backlog.</p>
+
+      <h3>Corrigir um horário que está errado</h3>
+      <span class="marca-tela">Tela Triagem → Corrigir horário</span>
+      <ol>
+        <li>Clique em <strong>Corrigir horário</strong>.</li>
+        <li>O modal mostra <strong>todas as batidas do dia</strong> — é assim de propósito: quase sempre é preciso ver o dia inteiro para descobrir qual está errada.</li>
+        <li>Troque a hora da batida errada.</li>
+        <li>Escreva o motivo e salve.</li>
+      </ol>
+
+      <div class="aviso">
+        <strong>O horário original nunca é apagado</strong>
+        A correção fica guardada ao lado do original. O cálculo e o espelho usam o horário corrigido; a auditoria continua provando qual foi o horário da batida de verdade. É por isso que o sistema consegue afirmar as duas coisas ao mesmo tempo.
+      </div>
+
+      <div class="aviso atencao">
+        <strong>Você não pode mudar o dia da batida</strong>
+        Só a hora. Mover a batida para outro dia mudaria o mês de competência e afetaria fechamento já feito e espelho já assinado.
+      </div>
+
+      <div class="aviso atencao">
+        <strong>Ordem do ciclo é conferida</strong>
+        Se a correção deixar a saída antes do retorno do almoço, o sistema recusa. Ele ordena as quatro batidas na sequência do dia e exige que os horários sejam crescentes — e isso funciona mesmo com ciclo incompleto.
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <section id="s10" data-busca="cancelar batida desfazer excluir">
+      <h2><span class="num">10</span>Cancelar uma batida lançada</h2>
+      <p class="sub">Para quando a batida foi lançada por engano.</p>
+
+      <span class="marca-tela">Tela Triagem → bloco Ajustes do período</span>
+      <ol>
+        <li>Role até o bloco <strong>Ajustes do período</strong>.</li>
+        <li>Localize a batida lançada.</li>
+        <li>Clique em <strong>Cancelar</strong>.</li>
+        <li>Informe o <strong>motivo</strong>.</li>
+        <li>Confirme.</li>
+      </ol>
+
+      <p>A batida sai do cálculo e a pendência volta ao backlog.</p>
+
+      <div class="aviso">
+        <strong>A batida cancelada continua visível</strong>
+        Ela aparece no histórico riscada ou marcada, com motivo e autor. Cancelar não é apagar: a linha continua contando o que aconteceu. Se ela desaparecesse, ninguém saberia explicar depois por que o dia voltou a estar incompleto.
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <section id="s11" data-busca="feriado cadastrar nacional municipal">
+      <h2><span class="num">11</span>Cadastrar feriado</h2>
+      <p class="sub">Feriado resolve de uma vez todas as pendências daquele dia.</p>
+
+      <span class="marca-tela">Tela Triagem → Feriado</span>
+      <ol>
+        <li>Clique em <strong>Cadastrar feriado</strong>.</li>
+        <li>Informe a <strong>data</strong>.</li>
+        <li>Escreva a <strong>descrição</strong> (ex.: “Nossa Senhora Aparecida”).</li>
+        <li>Salve.</li>
+      </ol>
+
+      <p>As pendências daquele dia desaparecem do backlog e o dia passa a aparecer como feriado no cálculo, com saldo zero.</p>
+
+      <div class="aviso atencao">
+        <strong>Confira antes de cadastrar</strong>
+        Feriado apaga a cobrança de horas do dia para todos. Se o dia era útil e as pessoas trabalharam, o feriado esconde as horas trabalhadas.
+      </div>
+
+      <p>Errou a data? Remova o feriado na mesma tela — as pendências voltam ao backlog.</p>
+    </section>
+
+    <!-- ================================================================ -->
+    <section id="s12" data-busca="fechar reabrir mes periodo fechamento versao snapshot">
+      <h2><span class="num">12</span>Fechar e reabrir o mês</h2>
+      <p class="sub">Fechar congela o mês e transforma o relatório em documento oficial. É o ato mais importante do ciclo.</p>
+
+      <span class="marca-tela">Tela Fechamento</span>
+
+      <h3>Antes de fechar</h3>
+      <p>A tela mostra quatro cartões:</p>
+      <table>
+        <tr><th>Cartão</th><th>O que informa</th></tr>
+        <tr><td>Estado do período</td><td>Aberto ou fechado, e em que versão.</td></tr>
+        <tr><td>Pendências no backlog</td><td>Quantas ainda faltam decidir. <strong>Precisa ser zero.</strong></td></tr>
+        <tr><td>Versão do fechamento</td><td>Começa em 1 e cresce a cada novo fechamento do mesmo mês.</td></tr>
+        <tr><td>Integridade do snapshot</td><td>Íntegro quando os números gravados conferem.</td></tr>
+      </table>
+
+      <h3>Fechar</h3>
+      <ol>
+        <li>Confirme que o backlog está em <strong>zero</strong>.</li>
+        <li>Clique em <strong>Fechar período</strong> (fica desabilitado enquanto houver pendência — ao lado há o atalho “Decidir pendências”).</li>
+        <li>Se quiser, escreva uma <strong>observação</strong>.</li>
+        <li>Confirme.</li>
+      </ol>
+      <p>Aparece o aviso “Período fechado. O snapshot foi gravado.” e a tela passa a mostrar a versão e a tabela com os números congelados de cada colaborador.</p>
+
+      <h3>Reabrir</h3>
+      <ol>
+        <li>Clique em <strong>Reabrir período</strong>.</li>
+        <li>Escreva o <strong>motivo</strong> — obrigatório, vai para a auditoria.</li>
+        <li>Confirme.</li>
+      </ol>
+
+      <div class="aviso">
+        <strong>A versão nunca volta para 1</strong>
+        Reabriu e fechou de novo? O mês vira versão 2, depois 3. Isso é o que permite saber que o documento já foi reemitido — importante quando alguém já assinou a versão anterior.
+      </div>
+
+      <div class="aviso atencao">
+        <strong>Mês fechado aceita leitura, recusa escrita</strong>
+        Você continua abrindo triagem, relatórios e cálculo normalmente. O que o sistema recusa é decidir, lançar batida, corrigir horário e cadastrar feriado. Para mexer, reabra — com motivo.
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <section id="s13" data-busca="emitir relatorio pdf espelho gerar baixar oficial parcial">
+      <h2><span class="num">13</span>Emitir o espelho em PDF</h2>
+      <p class="sub">O espelho é o documento que o colaborador confere e assina.</p>
+
+      <span class="marca-tela">Tela Relatórios</span>
+      <ol>
+        <li>Abra <strong>Relatórios</strong>.</li>
+        <li>Escolha o <strong>mês</strong>.</li>
+        <li>Clique em <strong>Gerar relatório</strong>.</li>
+        <li>Escolha o <strong>escopo</strong>: consolidado (todos os ativos), múltiplo (escolhe alguns) ou individual.</li>
+        <li>Confirme.</li>
+        <li>Na linha criada, clique em <strong>Baixar</strong>.</li>
+      </ol>
+
+      <h3>Parcial ou oficial</h3>
+      <table>
+        <tr><th>Estado</th><th>Quando sai</th><th>Marca no documento</th></tr>
+        <tr><td><strong>Parcial</strong></td><td>Com o mês aberto.</td><td>Faixa âmbar em todas as páginas.</td></tr>
+        <tr><td><strong>Oficial</strong></td><td>Só com o mês fechado.</td><td>Selo verde, com a versão do fechamento.</td></tr>
+      </table>
+
+      <div class="aviso">
+        <strong>Por que existe o parcial</strong>
+        Serve para conferência durante o mês. Não é documento para assinatura: o número ainda pode mudar. Oficialidade é ato administrativo — vem do fechamento, não de o backlog estar zerado.
+      </div>
+
+      <div class="aviso atencao">
+        <strong>Uma emissão oficial por escopo</strong>
+        Depois de emitir o oficial, o sistema recusa emitir de novo o mesmo escopo. A saída é reabrir o período e fechar de novo (versão seguinte) — assim ninguém assina dois documentos diferentes do mesmo mês.
+      </div>
+
+      <div class="aviso">
+        <strong>Cada folha é rastreável</strong>
+        O cabeçalho de toda página traz número da emissão, escopo, versão do fechamento, hash e data. É o que impede que alguém troque uma página do documento.
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <section id="s14" data-busca="ciencia via assinada receber registrar dispensa">
+      <h2><span class="num">14</span>Registrar a via assinada (ciência)</h2>
+      <p class="sub">O sistema registra que a pessoa recebeu e assinou o papel. Não captura a assinatura em si.</p>
+
+      <span class="marca-tela">Tela Relatórios → botão Ciência na linha da emissão</span>
+      <ol>
+        <li>Imprima o espelho e entregue ao colaborador.</li>
+        <li>Com a via assinada em mãos, clique em <strong>Ciência</strong> na linha daquela emissão.</li>
+        <li>Na linha do colaborador, clique em <strong>Registrar</strong>.</li>
+        <li>Mantenha <strong>Recebida</strong> (ou escolha <strong>Dispensada</strong>, se ele não precisar assinar).</li>
+        <li>Se quiser, escreva uma observação.</li>
+        <li>Confirme.</li>
+      </ol>
+
+      <p>Os cartões no topo mostram quantas vias foram recebidas, quantas faltam e quantas foram dispensadas.</p>
+
+      <h3>Registrar todas de uma vez</h3>
+      <p>O botão <strong>Registrar N pendente(s)</strong> registra as vias restantes em sequência, com o seu nome como autor. A operação não pode ser desfeita em lote — confira antes.</p>
+
+      <div class="aviso atencao">
+        <strong>Não existe voltar para “pendente”</strong>
+        Uma vez registrada, a via só pode virar <strong>Recebida</strong> ou <strong>Dispensada</strong>. “Pendente” significa que ninguém registrou; voltar apagaria esse fato.
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <section id="s15" data-busca="auditoria cadeia integridade hash verificar trilha">
+      <h2><span class="num">15</span>Conferir a integridade da trilha de ajuste</h2>
+      <p class="sub">Prova que ninguém alterou um ajuste por fora do sistema.</p>
+
+      <span class="marca-tela">Tela Auditoria</span>
+      <p>Abra <strong>Auditoria</strong>. A tela verifica a cadeia de hash de cada colaborador e mostra um veredito:</p>
+      <table>
+        <tr><th>Faixa</th><th>Significa</th></tr>
+        <tr><td><strong>Verde — cadeia íntegra</strong></td><td>Os hashes conferem. Nada foi alterado por fora.</td></tr>
+        <tr><td><strong>Cinza — trilha vazia</strong></td><td>Ninguém fez ajuste ainda. Também é íntegro.</td></tr>
+        <tr><td><strong>Vermelha — cadeia quebrada</strong></td><td>Algum elo não confere. Investigar antes de fechar o mês.</td></tr>
+      </table>
+
+      <p>Clique em <strong>Ver elos</strong> para abrir a lista: ordem, fato, marcação, de → para, autor, data e os dois hashes.</p>
+
+      <div class="aviso">
+        <strong>Esta tela é somente leitura</strong>
+        Não existe botão para “corrigir” a cadeia, e isso é deliberado: um mecanismo que conserta a prova deixa de provar. Cadeia quebrada é achado de auditoria, não erro a apagar.
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <section id="s16" data-busca="erros problemas duvidas mensagens">
+      <h2><span class="num">16</span>Mensagens que você vai encontrar</h2>
+      <p class="sub">O que cada uma significa e o que fazer.</p>
+
+      <table>
+        <tr><th>Mensagem</th><th>Significa</th><th>O que fazer</th></tr>
+        <tr>
+          <td><strong>Backlog aberto</strong> / “Existem N pendência(s) em aberto no mês”</td>
+          <td>O mês não fecha com dia sem decisão.</td>
+          <td>Ir à Triagem e decidir ou lançar as batidas.</td>
+        </tr>
+        <tr>
+          <td><strong>Período fechado</strong> / “Reabra o período antes de alterar”</td>
+          <td>A escrita naquele mês está bloqueada.</td>
+          <td>Reabrir com motivo (seção 12).</td>
+        </tr>
+        <tr>
+          <td><strong>Motivo obrigatório</strong></td>
+          <td>Toda alteração precisa de justificativa na auditoria.</td>
+          <td>Escrever o motivo real.</td>
+        </tr>
+        <tr>
+          <td><strong>Data futura</strong></td>
+          <td>Não se lança batida em dia que ainda não aconteceu.</td>
+          <td>Corrigir a data.</td>
+        </tr>
+        <tr>
+          <td><strong>Batida já existente</strong></td>
+          <td>Já existe uma batida daquele tipo naquele dia.</td>
+          <td>Corrigir o horário da existente, não criar outra.</td>
+        </tr>
+        <tr>
+          <td><strong>Ordem inválida</strong></td>
+          <td>A correção deixaria a saída antes do almoço, por exemplo.</td>
+          <td>Conferir as quatro batidas do dia.</td>
+        </tr>
+        <tr>
+          <td><strong>Dia já decidido</strong></td>
+          <td>O dia tem decisão registrada.</td>
+          <td>Reverter a decisão primeiro (seção 08).</td>
+        </tr>
+        <tr>
+          <td><strong>Sessão expirada</strong></td>
+          <td>A sessão de administrador venceu.</td>
+          <td>Entrar de novo. Sem perda: nada do que estava salvo se perde.</td>
+        </tr>
+        <tr>
+          <td><strong>Senha fraca</strong></td>
+          <td>A senha tem sequência óbvia.</td>
+          <td>Usar letras, números e símbolo.</td>
+        </tr>
+      </table>
+
+      <div class="aviso atencao">
+        <strong>Se a tela não corresponder ao que o manual diz</strong>
+        Antes de achar que é defeito: o servidor pode estar rodando com código antigo. Salvar um arquivo não recarrega o que o servidor já tem em memória. Reinicie o servidor e confira de novo.
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<footer class="rodape">
+  Manual do Administrador — Controle de Ponto · versão 1.0 · 1 de dezembro de 2026
+</footer>
+
+<script>
+(function () {
+  'use strict';
+
+  var secoes = Array.prototype.slice.call(document.querySelectorAll('main section'));
+  var indice = document.getElementById('indice');
+  var busca = document.getElementById('busca');
+  var semResultado = document.getElementById('semResultado');
+
+  // ---- indice gerado a partir das secoes -------------------------------
+  var links = [];
+  secoes.forEach(function (s) {
+    var h2 = s.querySelector('h2');
+    if (!h2) return;
+    var num = s.querySelector('.num');
+    var titulo = h2.textContent.replace(num ? num.textContent : '', '').trim();
+    var a = document.createElement('a');
+    a.href = '#' + s.id;
+    a.textContent = titulo;
+    a.dataset.alvo = s.id;
+    indice.appendChild(a);
+    links.push(a);
+  });
+
+  // ---- destaca a secao visivel ----------------------------------------
+  if ('IntersectionObserver' in window) {
+    var obs = new IntersectionObserver(function (entradas) {
+      entradas.forEach(function (e) {
+        if (!e.isIntersecting) return;
+        links.forEach(function (a) {
+          a.classList.toggle('ativo', a.dataset.alvo === e.target.id);
+        });
+      });
+    }, { rootMargin: '-90px 0px -70% 0px' });
+    secoes.forEach(function (s) { obs.observe(s); });
+  }
+
+  // ---- busca local, sem requisicao ------------------------------------
+  function normalizar(t) {
+    return String(t || '')
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '');
+  }
+
+  busca.addEventListener('input', function () {
+    var q = normalizar(busca.value.trim());
+    var achou = 0;
+
+    secoes.forEach(function (s) {
+      var alvo = normalizar(s.getAttribute('data-busca') || '') + ' ' +
+                 normalizar(s.textContent);
+      var mostrar = !q || alvo.indexOf(q) !== -1;
+      s.hidden = !mostrar;
+      if (mostrar) achou++;
+    });
+
+    links.forEach(function (a) {
+      var s = document.getElementById(a.dataset.alvo);
+      a.hidden = s ? s.hidden : false;
+    });
+
+    semResultado.hidden = achou > 0;
+  });
+})();
+</script>
+
+</body>
+</html>

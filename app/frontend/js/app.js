@@ -261,6 +261,21 @@
 
     var colaborador = sessao.colaborador;
 
+    // --- v10 (01/12/2026): atalho para o manual do administrador -----------
+    //
+    // Fica na barra do topo, ao lado da pilula de sessao, e nao dentro do
+    // dashboard: assim o manual e alcancavel de TODAS as telas administrativas,
+    // nao so da primeira. Quem esta perdido numa tela de fechamento nao deveria
+    // precisar voltar ao painel para achar o manual.
+    var linkManualAdmin = document.createElement('a');
+    linkManualAdmin.href = '/manual-admin.html';
+    linkManualAdmin.target = '_blank';
+    linkManualAdmin.rel = 'noopener';
+    linkManualAdmin.className = 'topo-manual';
+    linkManualAdmin.title = 'Abre o manual do administrador em uma nova janela';
+    linkManualAdmin.textContent = 'Manual';
+    host.appendChild(linkManualAdmin);
+
     // --- pilula de sessao ---------------------------------------------------
     var textoSessao = document.createElement('span');
     textoSessao.className = 'topo-sessao-texto';
