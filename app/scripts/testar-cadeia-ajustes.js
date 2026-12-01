@@ -231,7 +231,11 @@ async function main() {
   console.log('\nTeste da cadeia de hash de ajustes\n');
 
   const hoje = formatarData(new Date());
-  const mes = hoje.slice(0, 7);
+  // Mes dos CENARIOS do seed (DU-1..DU-4), nao o mes de hoje. Os dois
+  // coincidem em dia normal e divergem na virada do mes: rodando em 01/12,
+  // DU-1 e 30/11 e os cenarios ficam em novembro, enquanto hoje.slice(0,7)
+  // daria 2026-12 — consulta no mes errado, backlog sempre 0.
+  const mes = diasUteisAtras(1).slice(0, 7);
 
   const CANDIDATOS = [
     { colaboradorId: 3, nome: 'Carla Menezes Souza', data: diasUteisAtras(2), rotulo: 'DU-2' },

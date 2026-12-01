@@ -163,15 +163,42 @@ function domingoAnterior() {
 /**
  * Data futura dentro do mesmo mes do teste.
  */
-function diaFuturoDoMes() {
+function primeiroDiaUtilDepois(mes) {
+  // Primeiro dia util posterior ao mes informado (pode cair no mes seguinte).
+  // Usado na validacao de DATA_FUTURA: a regra rejeita qualquer data depois
+  // de hoje, entao a data tem que ser futura de verdade.
+  //
+  // ATENCAO: partir do fim do mes NAO basta. Rodando em 01/12 com mes=2026-11,
+  // o primeiro dia util depois de novembro e 01/12 — que e hoje, e a API
+  // aceita (a regra rejeita apenas data estritamente futura). Por isso o
+  // ponto de partida e o MAIOR entre o fim do mes e hoje.
   const hoje = new Date();
-  const mesAtual = hoje.getMonth();
-  const d = new Date(hoje);
+  const fimDoMes = new Date(Number(mes.slice(0, 4)), Number(mes.slice(5, 7)), 0);
+  const d = fimDoMes > hoje ? fimDoMes : hoje;
 
-  for (let i = 1; i <= 10; i++) {
+  for (let i = 1; i <= 31; i++) {
     d.setDate(d.getDate() + 1);
-    if (d.getMonth() !== mesAtual) return null;
     if (ehDiaUtil(d)) return formatarData(d);
+  }
+
+  return null;
+}
+
+function diaFuturoDentroDoMes(mes) {
+  // Primeiro dia util posterior a HOJE que ainda esteja DENTRO do mes.
+  // Usado para conferir que /decididos?mes= traz decisao de data futura: a
+  // listagem filtra por mes, entao a decisao tem que cair no mesmo mes.
+  //
+  // Se o mes ja terminou (rodando em 01/12 consultando 2026-11) nao existe
+  // dia futuro nele: devolve null e o bloco e pulado, que e o correto.
+  const hoje = formatarData(new Date());
+  const d = new Date();
+
+  for (let i = 1; i <= 31; i++) {
+    d.setDate(d.getDate() + 1);
+    const iso = formatarData(d);
+    if (iso.slice(0, 7) !== mes) return null;
+    if (iso > hoje && ehDiaUtil(d)) return iso;
   }
 
   return null;
@@ -295,10 +322,15 @@ async function main() {
   console.log('\nTeste da triagem de pendencias\n');
 
   const hoje = formatarData(new Date());
-  const mes = hoje.slice(0, 7);
+  // Mes dos CENARIOS do seed (DU-1..DU-4), nao o mes de hoje. Os dois
+  // coincidem em dia normal e divergem na virada do mes: rodando em 01/12,
+  // DU-1 e 30/11 e os cenarios ficam em novembro, enquanto hoje.slice(0,7)
+  // daria 2026-12 — consulta no mes errado, backlog sempre 0.
+  const mes = diasUteisAtras(1).slice(0, 7);
   const dataFeriadoTeste = diasUteisAtras(3);
   const domingo = domingoAnterior();
-  const futuro = diaFuturoDoMes();
+  const futuroNoMes = diaFuturoDentroDoMes(mes);
+  const futuro = primeiroDiaUtilDepois(mes);
 
   const CARLA = 3;
   const BRUNO = 2;
@@ -314,7 +346,8 @@ async function main() {
   console.log('  DU-2 (Carla)  : ' + dataCarla);
   console.log('  DU-1 (Diego)  : ' + diasUteisAtras(1));
   console.log('  domingo usado : ' + domingo);
-  console.log('  dia futuro    : ' + (futuro || '(nao ha util no mes)'));
+  console.log('  futuro no mes : ' + (futuroNoMes || '(mes ja terminou)'));
+  console.log('  futuro real   : ' + futuro);
 
   // ==========================================================================
   // 0. Limpeza de estado
@@ -571,10 +604,10 @@ async function main() {
     listaFiltrada[0].colaboradorId === semMarcacao.colaboradorId,
     'veio ' + listaFiltrada.length);
 
-  if (futuro) {
+  if (futuroNoMes) {
     const decisaoFutura = await enviar('POST', '/api/triagem/decidir', {
       colaboradorId: 1,
-      data: futuro,
+      data: futuroNoMes,
       status: 'folga_nao_programada',
       decididoPor: ADMIN,
     });
@@ -583,7 +616,7 @@ async function main() {
 
     const comFuturo = await pegar('/api/triagem/decididos?mes=' + mes);
     const futurasNaLista = ((comFuturo.corpo && comFuturo.corpo.decisoes) || [])
-      .filter((d) => d.data === futuro);
+      .filter((d) => d.data === futuroNoMes);
     verificar('Decisao futura aparece em /decididos (sem teto de hoje)',
       futurasNaLista.length === 1,
       'veio ' + futurasNaLista.length);
@@ -591,12 +624,12 @@ async function main() {
     const pendenciaFutura = await pegar('/api/triagem/pendencias?mes=' + mes);
     const futuraComoPendencia = ((pendenciaFutura.corpo &&
       pendenciaFutura.corpo.pendencias) || [])
-      .filter((p) => p.data === futuro);
+      .filter((p) => p.data === futuroNoMes);
     verificar('Dia futuro decidido nao entra no backlog de pendencias',
       futuraComoPendencia.length === 0,
       'veio ' + futuraComoPendencia.length);
 
-    await enviar('DELETE', '/api/triagem/decidir?colaboradorId=1&data=' + futuro);
+    await enviar('DELETE', '/api/triagem/decidir?colaboradorId=1&data=' + futuroNoMes);
   } else {
     console.log('  (sem dia util futuro no mes: verificacoes de futuro puladas)');
   }
@@ -900,7 +933,7 @@ async function main() {
 
   const dataFutura = await enviar('POST', '/api/triagem/ajuste', {
     colaboradorId: CARLA,
-    data: futuro || (mes + '-28'),
+    data: futuro,
     tipo: 'saida',
     hora: '17:00',
     motivo: 'data futura',

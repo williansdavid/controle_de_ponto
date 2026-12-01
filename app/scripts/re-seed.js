@@ -575,6 +575,23 @@ function montarBlocos(referencia) {
   );
 
   // --- 1) mes anterior inteiro -------------------------------------------
+  //
+  // v13: quando o mes anterior termina no MESMO mes dos cenarios DU-*, as
+  // excecoes (pendencias plantadas) nao sao aplicadas.
+  //
+  // POR QUE: o contrato do seed e "o mes anterior tem dias normais, e o
+  // backlog do mes corrente tem exatamente 3 pendencias". Rodando em 01/12,
+  // DU-4 cai em 25/11 — o mes anterior (novembro) e o mes dos cenarios
+  // passam a ser o MESMO, e ai as 5 excecoes caem dentro do periodo que as
+  // suites de triagem consultam. O backlog vira 5 + 3 = 8 e 12 assercoes de
+  // testar-triagem quebram, sem nada errado no produto.
+  //
+  // Nos dias normais do mes (2 em diante) os dois meses sao diferentes: o
+  // mes anterior tem as excecoes, o mes corrente tem os 3 cenarios. Nada
+  // muda nesse caso.
+  const mesDoDU4 = diasUteisAtras(4, referencia).slice(0, 7);
+  const excecoesColidem = mesDoDU4 === mesAnt;
+
   const diasMesAnt = diasUteisDoMes(mesAnt);
   for (let i = 0; i < diasMesAnt.length; i++) {
     const data = diasMesAnt[i];
@@ -586,7 +603,7 @@ function montarBlocos(referencia) {
       continue;
     }
 
-    const excecao = EXCECOES_MES_ANTERIOR[indice] || null;
+    const excecao = excecoesColidem ? null : (EXCECOES_MES_ANTERIOR[indice] || null);
     const colaboradores = {};
     const horarios = {};
 
