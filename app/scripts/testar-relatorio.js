@@ -88,7 +88,10 @@ const crypto = require('node:crypto');
 
 const BASE = process.env.PONTO_URL || 'http://127.0.0.1:3000';
 const ADMIN = 6;
-const TIMEOUT_MS = 15000;
+// v2 (01/12/2026) — 15s nao bastava: gerar o espelho de 8 paginas leva
+// ~19s medidos. O teste abortava e reportava status 0 como se a rota nao
+// respondesse. 90s da folga com um servidor ocupado.
+const TIMEOUT_MS = 90000;
 
 let passou = 0;
 let falhou = 0;
