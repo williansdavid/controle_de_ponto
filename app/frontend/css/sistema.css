@@ -325,3 +325,20 @@ tbody tr:hover > td {
 thead th {
   letter-spacing: 0.04em;
 }
+
+/* ==========================================================================
+ * 10. FORMULARIO DE ESCALA — PENDENTE
+ *
+ * Ao padronizar o campo em 42px, o formulario "Nova escala" cresceu e voltou
+ * a rolar dentro da caixa do modal. Para o USO isso nao e defeito: o modal
+ * rola e os botoes ficam fixos. Para o PRINT do manual e, porque o print
+ * captura so a area visivel e o bloco 3 fica fora.
+ *
+ * Tentado e revertido (01/12): reduzir padding das secoes e o gap dos campos
+ * em .form-escala; aumentar o corpo do modal para 88vh/840px. Nenhum dos dois
+ * bastou, e mexer mais no padding comecaria a apertar o formulario de verdade
+ * para resolver um problema que e do print, nao da tela.
+ *
+ * Solucao certa, quando voltar: capturar o formulario com altura de viewport
+ * maior (ex.: 1400x1100) em vez de 900, no capturador. A tela fica como esta.
+ * ========================================================================== */
