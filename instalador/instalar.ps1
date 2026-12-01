@@ -421,12 +421,27 @@ if ($instalacaoNova) {
 
         Write-Host '    MODO PRODUCAO: criando o schema e o administrador'
 
+        # --com-escala: o administrador tambem bate ponto.
+        #
+        # Pedido do dono: "esse usuario deveria ser inserido diretamente no
+        # banco como adm, assim o sistema usa os recursos como para todos e
+        # da pra trocar ou excluir".
+        #
+        # Sem esta flag o admin nasce sem escala, cai em 'folga' todo dia por
+        # sem_escala_para_a_data e nao consegue registrar batida — ele fica
+        # pela metade: usa a administracao e nao usa o ponto. Com a flag ele
+        # e um colaborador completo, igual aos demais: tem escala, bate
+        # ponto, pode ser editado e desativado pela propria tela.
+        #
+        # A escala criada e seg-sex 08:00-12:00 / 13:00-17:00. Se a jornada
+        # dele for outra, a tela de escalas ajusta depois.
         $argumentosNode = @(
             $script,
             '--confirmar',
             '--nome', $AdminNome,
             '--usuario', $AdminUsuario,
-            '--senha', $AdminSenha
+            '--senha', $AdminSenha,
+            '--com-escala'
         )
 
         Push-Location $PastaApp
