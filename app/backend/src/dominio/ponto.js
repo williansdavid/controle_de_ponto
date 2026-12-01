@@ -242,9 +242,16 @@ function calcularHashEncadeado({ colaboradorId, tipo, timestamp, anteriorHash })
 function ultimoHash(banco, colaboradorId) {
   const linha = banco
     .prepare(
+      // v3 (01/12/2026) — ORDER BY id, IGUAL A verificarCadeia.
+      //
+      // A cadeia e append-only: cada elo encadeia no anterior GRAVADO. Se a
+      // gravacao escolhe o anterior pelo horario e a verificacao confere pela
+      // ordem de insercao, as duas discordam no instante em que entra uma
+      // batida retroativa — que e o caso normal ao lancar uma batida
+      // esquecida pela triagem. As duas pontas tem de usar a mesma ordem.
       `SELECT hash_atual FROM marcacao
         WHERE colaborador_id = ? AND cancelada_em IS NULL
-        ORDER BY timestamp_servidor DESC, id DESC
+        ORDER BY id DESC
         LIMIT 1`
     )
     .get(colaboradorId);
@@ -288,10 +295,25 @@ function lerTimestamp(texto) {
 function verificarCadeia(banco, colaboradorId) {
   const marcacoes = banco
     .prepare(
+      // v3 (01/12/2026) — ORDEM POR INSERCAO, NAO POR HORARIO.
+      //
+      // A cadeia de hash e APPEND-ONLY: cada elo cobre o hash do anterior no
+      // momento em que foi gravado. O ultimoHash() usado na gravacao tambem
+      // ordena pelo que ja existe, nao pela posicao cronologica da batida nova.
+      //
+      // Enquanto toda batida era registrada no instante em que acontecia, as
+      // duas ordens coincidiam e a diferenca nao aparecia. Quando o
+      // administrador lanca uma batida ESQUECIDA — que e retroativa, e cai no
+      // meio do dia — a gravacao encadeia no fim, mas esta verificacao
+      // ordenava pelo horario e cobrava um elo que nunca existiu. Resultado:
+      // quebra falsa na auditoria, exatamente o sintoma da divida 64.
+      //
+      // `id` e a ordem em que os elos foram gravados. E a unica que descreve
+      // corretamente uma cadeia append-only.
       `SELECT id, tipo, timestamp_servidor, hash_atual
          FROM marcacao
         WHERE colaborador_id = ? AND cancelada_em IS NULL
-        ORDER BY timestamp_servidor, id`
+        ORDER BY id`
     )
     .all(colaboradorId);
 

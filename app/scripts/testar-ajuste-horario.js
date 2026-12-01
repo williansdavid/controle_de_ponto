@@ -609,22 +609,28 @@ async function principal() {
     'integras=' + todos.integras + ' quebradas=' + todos.quebradas);
 
   // =========================================================================
-  secao('Achado — marcacao de ajuste nao tem hash (divida 64)');
+  secao('Cadeia de marcacoes — divida 64 corrigida (01/12/2026)');
   // =========================================================================
 
+  // O bloco anterior verificava o CONTRARIO do que vale hoje: exigia que as
+  // marcacoes de ajuste NAO tivessem hash_atual e que verificarCadeia
+  // acusasse quebra. Era o retrato da divida 64.
+  //
+  // Corrigido no commit 3ded20d: a triagem grava hash na batida que lanca, e
+  // verificarCadeia relata elo ausente em `semHash` em vez de condenar o
+  // resto. Os dois casos abaixo verificam o comportamento novo.
   const semHash = marcacoesSemHash(banco, CARLA, DU2);
-  ok('Marcacoes de ajuste ativas NAO tem hash_atual (comportamento conhecido)',
-    semHash.length === 3,
+  ok('Marcacoes de ajuste ativas TEM hash_atual',
+    semHash.length === 0,
     'sem hash=' + semHash.length + ' (' + semHash.map((x) => x.tipo).join(',') + ')');
 
   const ponto = require('../backend/src/dominio/ponto.js');
   const cadeiaMeio = ponto.verificarCadeia(banco, CARLA);
-  ok('verificarCadeia acusa quebra com marcacao de ajuste ativa',
-    cadeiaMeio.integra === false,
-    'quebras=' + cadeiaMeio.quebras.length +
-    ' — assinatura da divida 64, nao regressao da Etapa 16');
+  ok('verificarCadeia fica integra com marcacao de ajuste ativa',
+    cadeiaMeio.integra === true,
+    'quebras=' + cadeiaMeio.quebras.length + ' ' +
+    JSON.stringify(cadeiaMeio.quebras.map((q) => ({ id: q.id, ts: q.timestamp }))));
 
-  // =========================================================================
   secao('Listagem de ajustes');
   // =========================================================================
 
