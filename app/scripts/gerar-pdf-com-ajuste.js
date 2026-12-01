@@ -51,7 +51,7 @@ const { obterBanco } = require('../backend/src/config/banco.js');
 const BASE = process.env.PONTO_BASE || 'http://127.0.0.1:3000';
 const TIMEOUT_MS = 30000;
 
-const ADMIN = 6;          // Willians David
+const ADMIN = 6;          // Administrador
 const MES = '2026-11';    // competencia do seed
 const ARQUIVO_SAIDA = path.join(__dirname, 'espelho-com-ajuste.pdf');
 
@@ -278,7 +278,7 @@ async function principal() {
   console.log('2. Logo abaixo da linha TOTAIS DO MES, antes do bloco de assinatura:');
   console.log('   o bloco "Horarios ajustados pelo administrador", com uma linha:');
   console.log('     ' + formatarDataBr(data).slice(0, 5) + ' | Saida | ' +
-    horarioServidor + ' -> ' + horarioNovo + ' | Willians David | Colaborador esqueceu...');
+    horarioServidor + ' -> ' + horarioNovo + ' | Administrador | Colaborador esqueceu...');
   console.log();
   console.log('3. Na CAPA, em ambar, abaixo das notas:');
   console.log('   "Este periodo contem 1 horario ajustado(s) pelo administrador em 1 dia(s)."');

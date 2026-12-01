@@ -795,7 +795,7 @@ async function main() {
     Number.isInteger(ajuste1.corpo.ajuste.marcacaoId));
   verificar('Autor resolvido pelo nome',
     ajuste1.corpo && ajuste1.corpo.ajuste &&
-    ajuste1.corpo.ajuste.autor_nome === 'Willians David',
+    ajuste1.corpo.ajuste.autor_nome === 'Administrador',
     ajuste1.corpo && ajuste1.corpo.ajuste
       ? ajuste1.corpo.ajuste.autor_nome : 'sem corpo');
   verificar('Timestamp gravado com a hora informada',
@@ -1031,7 +1031,7 @@ async function main() {
   verificar('canceladaEm preenchido', Boolean(cancelada && cancelada.canceladaEm),
     cancelada ? String(cancelada.canceladaEm) : 'nao encontrada');
   verificar('canceladaPorNome resolvido',
-    Boolean(cancelada && cancelada.canceladaPorNome === 'Willians David'),
+    Boolean(cancelada && cancelada.canceladaPorNome === 'Administrador'),
     cancelada ? String(cancelada.canceladaPorNome) : 'nao encontrada');
   verificar('motivoCancelamento gravado',
     Boolean(cancelada && cancelada.motivoCancelamento === 'Teste de cancelamento'),

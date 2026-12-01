@@ -31,7 +31,7 @@ const ARQUIVO = DESTINO + '/04b-modal-escala.png';
     const r = await fetch('/api/admin/login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ usuario: 'willians.david', senha: 'ponto123' }),
+      body: JSON.stringify({ usuario: 'administrador', senha: 'ponto123' }),
     });
     const j = await r.json();
     sessionStorage.setItem('ponto.sessao.admin', JSON.stringify({

@@ -14,7 +14,7 @@
        node -r ./scripts/patch-fetch.js ./scripts/testar-triagem.js
 
    Ele troca global.fetch por uma versao que:
-     1. faz login de admin uma vez (willians.david / ponto123)
+     1. faz login de admin uma vez (administrador / ponto123)
      2. decora toda requisicao a /api/ com Authorization: Bearer <token>
      3. deixa passar qualquer requisicao que ja traga Authorization
 
@@ -33,7 +33,7 @@
 'use strict';
 
 const BASE = process.env.PONTO_URL || 'http://127.0.0.1:3000';
-const USUARIO = process.env.PONTO_USUARIO || 'willians.david';
+const USUARIO = process.env.PONTO_USUARIO || 'administrador';
 const SENHA = process.env.PONTO_SENHA || 'ponto123';
 
 const fetchOriginal = global.fetch;

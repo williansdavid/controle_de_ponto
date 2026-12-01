@@ -244,7 +244,7 @@ async function main() {
   console.log('Contexto da execucao');
   console.log('  hoje        : ' + hoje);
   console.log('  mes         : ' + mes);
-  console.log('  admin       : ' + ADMIN + ' (Willians David)');
+  console.log('  admin       : ' + ADMIN + ' (Administrador)');
   console.log('  nao-admin   : ' + NAO_ADMIN + ' (Ana Paula Ribeiro)');
 
   const { banco, fecharBanco, PASTA_DADOS } = abrirBanco();
@@ -523,7 +523,7 @@ async function main() {
       verificar('situacao_anterior pendente', reg1.situacao_anterior === 'pendente',
         'veio ' + reg1.situacao_anterior);
       verificar('Autor resolvido pelo nome',
-        reg1.registrado_por_nome === 'Willians David', 'veio ' + reg1.registrado_por_nome);
+        reg1.registrado_por_nome === 'Administrador', 'veio ' + reg1.registrado_por_nome);
       verificar('Observacao gravada',
         typeof reg1.observacao === 'string' && reg1.observacao.includes('Via entregue'),
         reg1.observacao);

@@ -2,7 +2,7 @@
 // Teste do login administrativo — Etapa 8.5, item entregue em 06/11/2026
 //
 // REQUER O SERVIDOR RODANDO em http://127.0.0.1:3000, e a migration 002
-// aplicada (willians.david com papel = 'admin').
+// aplicada (administrador com papel = 'admin').
 //
 // O QUE PROVA
 //
@@ -30,7 +30,7 @@ const vm = require('node:vm');
 const BASE = process.env.PONTO_URL || 'http://127.0.0.1:3000';
 const BACKEND_SRC = path.resolve(__dirname, '..', 'backend', 'src');
 
-const ADMIN_USUARIO = 'willians.david';
+const ADMIN_USUARIO = 'administrador';
 const ADMIN_SENHA = 'ponto123';
 const COLAB_USUARIO = 'ana.ribeiro';
 const COLAB_SENHA = 'ponto123';
@@ -139,8 +139,11 @@ async function main() {
   const seed = lerArquivo('banco/seeds/001_desenvolvimento.sql');
   verificar('Existe: banco/seeds/001_desenvolvimento.sql', Boolean(seed));
   if (seed) {
-    verificar('seed marca willians.david como admin no INSERT',
-      /willians\.david'[^)]*'admin'/.test(seed));
+    /* Nao cravar o NOME do usuario: quem e admin e o papel na linha.
+     * Cravado, renomear o usuario (willians.david -> administrador) reprova
+     * um seed correto. */
+    verificar('seed marca administrador como admin no INSERT',
+      /'administrador'[^)]*'admin'/.test(seed));
     verificar('seed marca os demais como colaborador',
       (seed.match(/'colaborador'\)/g) || []).length >= 5);
   }

@@ -516,7 +516,7 @@ async function main() {
 
   verificar('Autor resolvido pelo nome',
     fechar.corpo && fechar.corpo.fechamento &&
-    fechar.corpo.fechamento.fechadoPorNome === 'Willians David',
+    fechar.corpo.fechamento.fechadoPorNome === 'Administrador',
     fechar.corpo && fechar.corpo.fechamento
       ? String(fechar.corpo.fechamento.fechadoPorNome) : 'sem corpo');
 

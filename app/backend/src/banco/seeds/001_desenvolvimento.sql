@@ -50,7 +50,7 @@ INSERT INTO colaborador (nome, matricula, usuario, senha_hash, cargo, ativo, pap
 ('Carla Menezes Souza',  '003', 'carla.souza',     'PENDENTE', 'Assistente Financeiro',   1, 'colaborador'),
 ('Diego Almeida',        '004', 'diego.almeida',   'PENDENTE', 'Operador de Producao',    1, 'colaborador'),
 ('Elaine Ferreira',      '005', 'elaine.ferreira', 'PENDENTE', 'Coordenadora',            1, 'colaborador'),
-('Willians David',       '006', 'willians.david',  'PENDENTE', 'Administrador',           1, 'admin');
+('Administrador',        '006', 'administrador',   'PENDENTE', 'Administrador',           1, 'admin');
 
 -- ----------------------------------------------------------------------------
 -- Escalas, vigentes desde o inicio do ano corrente

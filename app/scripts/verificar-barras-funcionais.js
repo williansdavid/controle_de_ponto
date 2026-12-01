@@ -36,7 +36,7 @@ function checar(nome, condicao, detalhe) {
     const r = await fetch(base + '/api/admin/login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ usuario: 'willians.david', senha: 'ponto123' }),
+      body: JSON.stringify({ usuario: 'administrador', senha: 'ponto123' }),
     });
     const j = await r.json();
     sessionStorage.setItem('ponto.sessao.admin', JSON.stringify({

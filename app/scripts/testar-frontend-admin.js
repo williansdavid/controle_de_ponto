@@ -35,7 +35,7 @@ const BASE = process.env.PONTO_URL || 'http://127.0.0.1:3000';
 const FRONTEND = path.resolve(__dirname, '..', 'frontend');
 const BACKEND_SRC = path.resolve(__dirname, '..', 'backend', 'src');
 
-const ADMIN_USUARIO = 'willians.david';
+const ADMIN_USUARIO = 'administrador';
 const ADMIN_SENHA = 'ponto123';
 const COLAB_USUARIO = 'ana.ribeiro';
 const COLAB_SENHA = 'ponto123';

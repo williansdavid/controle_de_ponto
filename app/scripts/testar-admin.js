@@ -110,7 +110,7 @@ async function main() {
   const rLogin = await fetch(BASE + '/api/admin/login', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ usuario: 'willians.david', senha: 'ponto123' }),
+    body: JSON.stringify({ usuario: 'administrador', senha: 'ponto123' }),
   });
   const login = await rLogin.json().catch(() => null);
   TOKEN = login && login.token ? login.token : null;
@@ -149,8 +149,18 @@ async function main() {
     lista.corpo && lista.corpo.colaboradores.every((c) => !('senha_hash' in c)));
   verificar('Traz cargo e matricula',
     lista.corpo && lista.corpo.colaboradores.every((c) => 'cargo' in c && 'matricula' in c));
-  verificar('Ordenado por nome',
-    lista.corpo && lista.corpo.colaboradores[0].nome === 'Ana Paula Ribeiro');
+  /* Ordenacao conferida comparando PARES, nao cravando um nome.
+   * A versao antiga cravava 'Ana Paula Ribeiro' como primeiro. Quando o
+   * administrador passou a se chamar 'Administrador', ele veio antes de
+   * 'Ana' na ordem alfabetica e a assercao reprovou — sem nenhum defeito
+   * na ordenacao. Criterio certo: a lista esta em ordem crescente. */
+  {
+    const nomes = (lista.corpo && lista.corpo.colaboradores || []).map((c) => c.nome);
+    const ordenado = nomes.every((n, i) => i === 0 ||
+      nomes[i - 1].localeCompare(n, 'pt-BR') <= 0);
+    verificar('Ordenado por nome', ordenado,
+      'primeiros: ' + nomes.slice(0, 3).join(' / '));
+  }
 
   console.log('\nGET /api/colaboradores?ativos=1');
   const ativos = await pegar('/api/colaboradores?ativos=1');

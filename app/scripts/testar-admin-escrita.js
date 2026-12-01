@@ -249,7 +249,7 @@ async function main() {
       return;
     }
 
-    const admin = colaboradores.find((c) => c.usuario === 'willians.david') || colaboradores[0];
+    const admin = colaboradores.find((c) => c.usuario === 'administrador') || colaboradores[0];
     const sessaoAdmin = criarSessaoAdminNoBanco(banco, admin.id);
 
     verificar('sessao admin criada', Boolean(sessaoAdmin && sessaoAdmin.token));

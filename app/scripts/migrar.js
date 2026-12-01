@@ -168,7 +168,7 @@ function principal() {
 
     log('\nAmbiente de desenvolvimento pronto.', 'ok');
     log('  Login: qualquer colaborador do seed, senha ponto123', 'info');
-    log('  Admin: willians.david', 'info');
+    log('  Admin: administrador', 'info');
     log('  Subir: node app/backend/src/servidor.js', 'info');
     return;
   }

@@ -408,6 +408,52 @@ function atualizar(banco, id, dados) {
   if (entrada.ativo !== undefined) {
     const proximo = entrada.ativo ? 1 : 0;
     if (proximo !== atual.ativo) {
+      /* GUARDA DO ULTIMO ADMIN (01/12/2026)
+       *
+       * Sem isso, desativar o unico administrador ativo tranca TODO MUNDO
+       * fora da area administrativa: o login de admin exige papel='admin'
+       * E ativo=1, entao nao sobra ninguem que consiga reativar. A unica
+       * saida seria editar o banco na mao, no servidor do cliente.
+       *
+       * A operacao e legitima — trocar o administrador e' um caso de uso
+       * real. O que nao pode e' fazer isso e ficar sem nenhum: o sistema
+       * pede para criar/ativar outro admin ANTES de desligar este.
+       */
+      /* O papel vem do BANCO, nao de `atual.papel`.
+       *
+       * Medido: a primeira versao desta guarda nao funcionou. `buscar()`
+       * seleciona id, nome, matricula, usuario, cargo, ativo... e NAO
+       * seleciona papel, entao `atual.papel` era undefined, a condicao era
+       * falsa e o unico admin foi desativado mesmo assim — o defeito exato
+       * que a guarda existia para impedir.
+       *
+       * Consultar o papel aqui, e nao mexer no SELECT de buscar(), porque
+       * buscar() alimenta resposta de API e o contrato dela nao muda por
+       * causa desta regra. */
+      const eu = banco
+        .prepare('SELECT papel FROM colaborador WHERE id = ?')
+        .get(id);
+
+      if (proximo === 0 && eu && eu.papel === 'admin') {
+        const outrosAdmins = banco
+          .prepare(
+            `SELECT COUNT(*) AS n FROM colaborador
+              WHERE papel = 'admin' AND ativo = 1 AND id <> ?`
+          )
+          .get(id);
+
+        if (!outrosAdmins || outrosAdmins.n === 0) {
+          return {
+            ok: false,
+            codigo: 'ULTIMO_ADMIN',
+            mensagem:
+              'Este e o unico administrador ativo. Cadastre ou ative outro ' +
+              'administrador antes de desativar este, senao ninguem mais ' +
+              'consegue entrar na area administrativa.',
+          };
+        }
+      }
+
       alteracoes.push({ campo: 'ativo', de: atual.ativo, para: proximo });
       ativo = proximo;
     }

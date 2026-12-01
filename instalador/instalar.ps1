@@ -63,9 +63,9 @@ param(
     [string]$NodeVersao = '',
     [switch]$SemAgendamento,
     [switch]$ComDadosDeTeste,
-    [string]$AdminUsuario = 'willians',
+    [string]$AdminUsuario = 'administrador',
     [string]$AdminSenha = 'ponto123',
-    [string]$AdminNome = 'Willians David'
+    [string]$AdminNome = 'Administrador'
 )
 
 $ErrorActionPreference = 'Stop'

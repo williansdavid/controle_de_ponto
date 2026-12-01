@@ -14,8 +14,8 @@
 //   node scripts/inicializar-producao.js --confirmar
 //
 //   node scripts/inicializar-producao.js --confirmar ^
-//        --nome "Willians David" ^
-//        --usuario willians ^
+//        --nome "Administrador" ^
+//        --usuario administrador ^
 //        --senha "OutraSenha123" ^
 //        --matricula 001 ^
 //        --cargo "Administrador" ^
@@ -86,8 +86,8 @@ const TABELAS = [
 ];
 
 const PADROES = {
-  nome: 'Willians David',
-  usuario: 'willians',
+  nome: 'Administrador',
+  usuario: 'administrador',
   senha: 'ponto123',
   matricula: '001',
   cargo: 'Administrador',
@@ -122,7 +122,7 @@ function lerArgumentos(argv) {
       case '-h':
         console.log('\nUso: node inicializar-producao.js --confirmar [opcoes]\n');
         console.log('  --confirmar         obrigatorio: executa a destruicao e recriacao');
-        console.log('  --nome "..."        nome do administrador (padrao: Willians David)');
+        console.log('  --nome "..."        nome do administrador (padrao: Administrador)');
         console.log('  --usuario "..."     usuario de login (padrao: willians)');
         console.log('  --senha "..."       senha inicial (padrao: ponto123)');
         console.log('  --matricula "..."   matricula (padrao: 001)');

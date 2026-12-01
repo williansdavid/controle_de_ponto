@@ -38,7 +38,7 @@ const BASE = process.env.PONTO_URL || 'http://127.0.0.1:3000';
 
   // digita nos dois primeiros campos, como uma pessoa
   await page.click('input');
-  await page.keyboard.type('willians.david');
+  await page.keyboard.type('administrador');
   await page.keyboard.press('Tab');
   await page.keyboard.type('ponto123');
 
