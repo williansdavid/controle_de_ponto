@@ -363,7 +363,7 @@
     // --- carrega os numeros ------------------------------------------------
     (async function carregar() {
       try {
-        var dados = await Api.requisitar('/api/colaboradores');
+        var dados = await Api.requisitar('/api/colaboradores', { token: token });
         estado.colaboradores = (dados && dados.colaboradores) || [];
       } catch (e) {
         if (e.codigo === 'NAO_AUTENTICADO') {

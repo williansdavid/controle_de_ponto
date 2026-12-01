@@ -766,7 +766,7 @@
           form.mostrarErro(e.mensagem || 'Falha ao criar.');
           if (e.codigo === 'MATRICULA_EM_USO') {
             try {
-              var atualizado = await Api.requisitar('/api/colaboradores');
+              var atualizado = await Api.requisitar('/api/colaboradores', { token: token });
               estado.colaboradores = (atualizado && atualizado.colaboradores) || estado.colaboradores;
               redesenharLista();
             } catch (_) { /* mantem a lista anterior */ }
@@ -974,7 +974,7 @@
       estado.erro = null;
       redesenharLista();
       try {
-        var dados = await Api.requisitar('/api/colaboradores');
+        var dados = await Api.requisitar('/api/colaboradores', { token: token });
         estado.colaboradores = (dados && dados.colaboradores) || [];
       } catch (e) {
         if (e.codigo === 'NAO_AUTENTICADO') {
