@@ -293,7 +293,9 @@ async function main() {
   }
 
   {
-    const detalhe = await pegar('/api/colaboradores/' + idColab);
+    // A rota de detalhe exige sessao administrativa desde 01/12 (sessaoAdmin).
+    // Antes o teste chamava sem token e passava porque a rota estava aberta.
+    const detalhe = await pegar('/api/colaboradores/' + idColab, tokenAdmin);
 
     verificar('GET detalhe confirma o registro', detalhe.status === 200);
     verificar('registro gravado tem o mesmo nome',

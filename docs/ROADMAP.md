@@ -523,3 +523,57 @@ Verde em 01/12, banco recém-semeado: triagem 117 · fechamento 60 ·
 relatório 75 · ajuste-horario 77 · ciência 77 · cálculo 98 ·
 cadeia-ajustes 22 · senha 14 · sessão 21 · admin 36 · admin-login 59 ·
 admin-escrita 24.
+
+
+---
+
+# Capítulo 4-D — Múltiplos intervalos: decisão de NÃO fazer agora (01/12/2026)
+
+## 4-D.1 O pedido
+
+O dono levantou o caso de um colaborador com **seis batidas por dia**:
+entrada → saída almoço → retorno almoço → saída intervalo → retorno
+intervalo → saída.
+
+## 4-D.2 Custo medido
+
+Não é uma tela nova. O ciclo de 4 batidas está cravado em três camadas que se
+sustentam entre si:
+
+| Camada | O que está fixo |
+|---|---|
+| Banco | `CHECK (tipo IN ('entrada','saida_almoco','retorno_almoco','saida'))` em `marcacao` e `ajuste` |
+| Escala | 4 colunas: `hora_entrada`, `hora_saida_almoco`, `hora_retorno_almoco`, `hora_saida`, e um `CHECK` que exige as 4 preenchidas |
+| Cálculo | `minutosTrabalhados` soma exatamente dois blocos: `saida_almoco - entrada` + `saida - retorno_almoco` |
+| PDF | 4 colunas fixas no espelho (`entrada`, `S. Almo`, `R. Almo`, `saida`) |
+
+**Alcance:** 22 arquivos citam os tipos de batida; **11 suítes** assumem
+exatamente 4. Todas as 12 suítes verdes (680 asserções) voltariam a ser
+suspeitas de uma vez — o oposto da política de não regressão do projeto.
+
+## 4-D.3 Decisão
+
+**Não fazer agora** (acordo com o dono em 01/12/2026).
+
+Motivo: o sistema atende corretamente o caso de 4 batidas, com detecção de
+pendência e espelho fechado funcionando. O caso de 6 batidas é **hipótese**,
+não necessidade atendida hoje. O custo é alto e recai sobre tudo o que já está
+estável.
+
+**Se aparecer um colaborador real com dois intervalos**, a mudança deve ser
+ADITIVA, nunca substituta:
+
+- tipos novos `saida_intervalo` e `retorno_intervalo`, mantendo os 4 atuais;
+- a escala passa a declarar quantos intervalos o dia tem; o ciclo do dia vem
+  dela, não de uma constante global;
+- o cálculo soma os blocos entre os pares que existirem (N blocos, não 2);
+- o PDF ganha colunas conforme os intervalos do dia;
+- as suítes ganham casos com 4 e com 6, sem reescrever os de 4.
+
+Quem tem 1 intervalo continua intocado.
+
+## 4-D.4 O que foi feito no lugar
+
+Os 4 ajustes de interface pedidos na mesma conversa, commit `1c2b3c8`:
+modal de cadastro menor e sem fechar por clique fora, lightbox nas imagens do
+manual, botão "Nova escala", e modal de escala em 3 blocos.
