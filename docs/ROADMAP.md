@@ -577,3 +577,38 @@ Quem tem 1 intervalo continua intocado.
 Os 4 ajustes de interface pedidos na mesma conversa, commit `1c2b3c8`:
 modal de cadastro menor e sem fechar por clique fora, lightbox nas imagens do
 manual, botão "Nova escala", e modal de escala em 3 blocos.
+
+## 4-E — Manual do administrador: prints completos (01/12/2026)
+
+Duas figuras refeitas com o sistema real e medidas, não "no olho":
+
+| Figura | O que estava errado | O que ficou |
+|---|---|---|
+| `04-escalas.png` | print da tela vazia, no spinner "Carregando escalas" | Elaine selecionada, resolução do dia e vigências cadastradas visíveis |
+| `04b-modal-escala.png` | não existia | formulário "Nova escala" inteiro, 3 blocos, com a legenda do bloco 3 |
+
+**Causa do print cortado:** `.modal-corpo` tinha `max-height: min(62vh, 520px)`
+e o formulário mede **760px**. O bloco "3 Qual é a jornada" ficava fora.
+Corrigido para `min(86vh, 780px)`; medido depois: corpo 760px,
+conteúdo 760px, sem rolagem, botões em 844→882 numa tela de 900.
+
+`app/scripts/capturar-modal-escala.js` passa a medir e **falhar** se o print
+sair cortado (`rolando === true` ou botão fora da tela) — o problema não volta
+sem alguém ver.
+
+**Texto:** botão "Criar vigência" virou **"Criar escala"** (combina com "Nova
+escala"), com o toast e a mensagem de erro iguais. O manual passou a citar as
+três seções numeradas do formulário.
+
+Manual: **16 seções, 9 imagens, 0 quebradas**. `verificar-ajustes-ui` 18/18,
+`verificar-botao-manual` 7/7, `testar-manual-admin` 12/12.
+
+### Suíte testar-frontend-admin (fora das 12 oficiais)
+
+Achado ao rodar: três chamadas iam **sem token** para rotas que passaram a
+exigir sessão em 01/12 (GET detalhe, GET lista ×2). Corrigido — 64 passam.
+Restam **6 falhas pré-existentes**, nenhuma ligada a esta entrega:
+`GET /api/escalas/vigente` também exige sessão agora (5 casos) e o teste
+procura no `app.js` a string `addEventListener('hashchange', atualizarRodape)`,
+que não existe mais com esse texto. Não mexi: o teste de `vigente` precisa
+decidir se a rota é pública, e isso é decisão de produto.

@@ -248,7 +248,8 @@ async function main() {
   // =========================================================================
   console.log('\nContratos que a tela consome');
 
-  const lista = await pegar('/api/colaboradores');
+  // desde 01/12 a rota exige sessao administrativa (sessaoAdmin)
+  const lista = await pegar('/api/colaboradores', tokenAdmin);
   verificar('GET /api/colaboradores devolve 200', lista.status === 200);
 
   const totalColabs = lista.corpo && lista.corpo.colaboradores
@@ -507,7 +508,7 @@ async function main() {
         conexao.prepare('DELETE FROM colaborador WHERE id = ?').run(id);
       });
 
-      const depois = await pegar('/api/colaboradores');
+      const depois = await pegar('/api/colaboradores', tokenAdmin);
       const total = depois.corpo && depois.corpo.colaboradores
         ? depois.corpo.colaboradores.length
         : -1;
