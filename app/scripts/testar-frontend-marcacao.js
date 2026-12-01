@@ -68,8 +68,12 @@ function dormir(ms) {
   return new Promise((r) => setTimeout(r, ms));
 }
 
+/* Token de admin: GET /api/colaboradores passou a exigir sessao. */
+let TOKEN = null;
+
 async function pegar(caminho) {
-  const r = await fetch(BASE + caminho);
+  const cabecalhos = TOKEN ? { Authorization: 'Bearer ' + TOKEN } : {};
+  const r = await fetch(BASE + caminho, { headers: cabecalhos });
   const tipo = r.headers.get('content-type') || '';
   const corpo = tipo.includes('json') ? await r.json().catch(() => null)
     : { _texto: true, conteudo: await r.text().catch(() => '') };
@@ -219,6 +223,19 @@ async function escolherColaborador() {
 
 async function main() {
   console.log('\nTeste da tela de marcacao — Etapa 8\n');
+
+  /* Login de admin: a leitura de /api/colaboradores exige sessao desde o
+   * fechamento das rotas administrativas. */
+  {
+    const r = await fetch(BASE + '/api/admin/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ usuario: 'willians.david', senha: 'ponto123' }),
+    });
+    const j = await r.json().catch(() => null);
+    TOKEN = j && j.token ? j.token : null;
+    if (!TOKEN) console.log('AVISO: login admin falhou (' + r.status + ')');
+  }
 
   // =========================================================================
   // 1. Arquivos da etapa

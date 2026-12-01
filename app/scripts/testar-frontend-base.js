@@ -28,8 +28,14 @@ function verificar(desc, cond, det = '') {
   else { console.log('  FALHA ' + desc + (det ? ' :: ' + det : '')); falhou++; }
 }
 
+/* Token de admin: as rotas de calculo e triagem passaram a exigir sessao.
+ * Sem ele, esta suite media 401 e chamava de falha do sistema o que e
+ * contrato correto. */
+let TOKEN = null;
+
 async function pegar(caminho) {
-  const r = await fetch(BASE + caminho);
+  const cabecalhos = TOKEN ? { Authorization: 'Bearer ' + TOKEN } : {};
+  const r = await fetch(BASE + caminho, { headers: cabecalhos });
   let corpo = null;
   const tipo = r.headers.get('content-type') || '';
   if (tipo.includes('json')) {
@@ -51,6 +57,18 @@ function diaAtras(n) {
 
 async function main() {
   console.log('\nTeste da base do frontend e RE_MES\n');
+
+  /* Login uma vez: as rotas de calculo, triagem e relatorio exigem sessao. */
+  {
+    const r = await fetch(BASE + '/api/admin/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ usuario: 'willians.david', senha: 'ponto123' }),
+    });
+    const j = await r.json().catch(() => null);
+    TOKEN = j && j.token ? j.token : null;
+    console.log(TOKEN ? 'Login admin: ok' : 'Login admin: FALHOU (' + r.status + ')');
+  }
 
   // ==========================================================================
   // 1. Arquivos do frontend existem no disco
@@ -108,8 +126,13 @@ async function main() {
 
   const css = await pegar('/css/base.css');
   verificar('GET /css/base.css devolve 200', css.status === 200);
-  verificar('CSS tem a variavel --verde',
-    css.corpo._texto && css.corpo.conteudo.includes('--verde: #166534'));
+  /* O token de cor foi renomeado na migracao para o design v2: a escala
+   * agora e --verde-50/100/700, nao --verde solto. O teste cobrava o nome
+   * antigo e reprovava um CSS correto. Criterio novo: a escala existe. */
+  verificar('CSS tem a escala de verde',
+    css.corpo._texto &&
+    css.corpo.conteudo.includes('--verde-700') &&
+    css.corpo.conteudo.includes('--verde-50'));
 
   const jsApi = await pegar('/js/api.js');
   verificar('GET /js/api.js devolve 200', jsApi.status === 200);

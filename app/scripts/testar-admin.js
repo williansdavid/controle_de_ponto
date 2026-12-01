@@ -2,6 +2,24 @@
 // Teste das rotas administrativas: colaborador e escala
 // Requer servidor em http://127.0.0.1:3000
 //
+// ---------------------------------------------------------------------------
+// 01/12/2026 — ESTA SUITE VALIDAVA O COMPORTAMENTO INSEGURO
+//
+// Ela chamava /api/colaboradores e /api/escalas SEM token e exigia Status 200.
+// Depois que as rotas administrativas passaram a exigir sessao (a correcao
+// correta), esta suite reprovou 38 assercoes de uma vez.
+//
+// O problema nao era o sistema: era a suite. Ela foi escrita quando as rotas
+// eram abertas, e passou a PROTEGER o defeito — um `npm test` verde aqui
+// significaria "as rotas continuam abertas", que e exatamente o que nao
+// queremos.
+//
+// Agora ela:
+//   1. faz login de admin e usa o token;
+//   2. verifica o CONTRARIO do antigo: sem token tem de dar 401;
+//   3. so entao exercita o conteudo das rotas com sessao valida.
+// ---------------------------------------------------------------------------
+//
 // Datas relativas garantem dia util (seg a sex), porque as escalas do
 // seed nao cobrem fim de semana. Testar data em sabado ou domingo
 // produz sem_escala, que e correto, mas nao valida a resolucao de
@@ -25,8 +43,21 @@ function verificar(descricao, condicao, detalhe = '') {
   }
 }
 
-async function pegar(caminho) {
-  const r = await fetch(BASE + caminho);
+/* Token de admin desta execucao. Preenchido em main(). */
+let TOKEN = null;
+
+/* pegar(caminho, semToken) — `semToken` serve para provar que a rota esta
+ * protegida. Sem ele, a requisicao vai autenticada. */
+async function pegar(caminho, semToken) {
+  const cabecalhos = {};
+  if (!semToken && TOKEN) {
+    cabecalhos.Authorization = 'Bearer ' + TOKEN;
+  } else if (semToken) {
+    /* Sentinela lida por scripts/patch-fetch.js: manda a requisicao SEM
+     * token, mesmo quando o preload esta ativo. */
+    cabecalhos['X-Sem-Token'] = '1';
+  }
+  const r = await fetch(BASE + caminho, { headers: cabecalhos });
   return { status: r.status, corpo: await r.json().catch(() => null) };
 }
 
@@ -74,8 +105,39 @@ function proximoDomingo() {
 async function main() {
   console.log('\nTeste das rotas administrativas\n');
 
+  // ------------------------------------------------------------------ login
+  console.log('POST /api/admin/login');
+  const rLogin = await fetch(BASE + '/api/admin/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ usuario: 'willians.david', senha: 'ponto123' }),
+  });
+  const login = await rLogin.json().catch(() => null);
+  TOKEN = login && login.token ? login.token : null;
+  verificar('Login de admin devolve token', !!TOKEN,
+    'status=' + rLogin.status);
+
+  if (!TOKEN) {
+    console.log('\nSem token, as rotas protegidas nao podem ser exercitadas.');
+    console.log('Resultado: ' + passou + ' passaram, ' + falhou + ' falharam\n');
+    process.exit(1);
+  }
+
+  // ------------------------------------------------------- guarda de sessao
+  // O CONTRARIO do que esta suite exigia antes: sem token tem de ser 401.
+  console.log('\nGUARDA: rotas administrativas sem token');
+  for (const caminho of [
+    '/api/colaboradores',
+    '/api/colaboradores/1',
+    '/api/escalas',
+    '/api/escalas/vigente?colaboradorId=1',
+  ]) {
+    const r = await pegar(caminho, true);
+    verificar('401 sem token em ' + caminho, r.status === 401, 'veio ' + r.status);
+  }
+
   // ---------------------------------------------------------------- colaboradores
-  console.log('GET /api/colaboradores');
+  console.log('\nGET /api/colaboradores');
   const lista = await pegar('/api/colaboradores');
   verificar('Status 200', lista.status === 200);
   verificar('Retorna 6 colaboradores',

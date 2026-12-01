@@ -206,8 +206,19 @@ async function main() {
       /admin:\s*'Area administrativa'|admin:\s*'Administra/.test(appJs));
     verificar('app.js mapeia a rota colaboradores no rodape',
       /colaboradores:\s*'Colaboradores'/.test(appJs));
+    // A assercao antiga procurava a string de UMA linha
+    //   addEventListener('hashchange', atualizarRodape)
+    // mas o handler passou a fazer duas coisas (rodape + topo), em tres
+    // linhas. O criterio certo nao e o texto exato: e que exista um listener
+    // de hashchange que CHAME atualizarRodape dentro dele.
+    const blocoHash = appJs.slice(
+      appJs.indexOf("addEventListener('hashchange'"),
+      appJs.indexOf("addEventListener('hashchange'") + 200
+    );
     verificar('app.js chama atualizarRodape no hashchange',
-      appJs.includes("addEventListener('hashchange', atualizarRodape)"));
+      appJs.includes("addEventListener('hashchange'") &&
+      blocoHash.includes('atualizarRodape'),
+      'bloco: ' + blocoHash.replace(/\s+/g, ' ').slice(0, 90));
   }
 
   // =========================================================================
@@ -427,7 +438,8 @@ async function main() {
 
   {
     const porData = await pegar(
-      '/api/escalas/vigente?colaboradorId=' + idColab + '&data=2026-01-10'
+      '/api/escalas/vigente?colaboradorId=' + idColab + '&data=2026-01-10',
+      tokenAdmin
     );
 
     verificar('resolucao devolve 200', porData.status === 200);
@@ -440,7 +452,8 @@ async function main() {
         ? porData.corpo.escala.hora_entrada : 'sem escala'));
 
     const outraData = await pegar(
-      '/api/escalas/vigente?colaboradorId=' + idColab + '&data=2026-01-07'
+      '/api/escalas/vigente?colaboradorId=' + idColab + '&data=2026-01-07',
+      tokenAdmin
     );
 
     verificar('resolucao em outro dia usa a vigencia semanal',
@@ -450,7 +463,8 @@ async function main() {
         ? outraData.corpo.escala.hora_entrada : 'sem escala'));
 
     const diaSemVigencia = await pegar(
-      '/api/escalas/vigente?colaboradorId=' + idColab + '&data=2026-01-06'
+      '/api/escalas/vigente?colaboradorId=' + idColab + '&data=2026-01-06',
+      tokenAdmin
     );
 
     verificar('dia sem vigencia devolve encontrada false',

@@ -704,6 +704,95 @@
         no Mac. Depois entre de novo. Isso acontece a cada atualização do sistema.
       </div>
     </section>
+    <!-- ================================================================ -->
+    <section id="s17" data-busca="buscar busca filtro procurar exportar csv planilha">
+      <h2><span class="num">17</span>Encontrar e exportar colaboradores</h2>
+      <p class="sub">Com poucas pessoas a lista inteira cabe na tela. Com muitas, você precisa de busca.</p>
+
+      <span class="marca-tela">Tela Colaboradores → barra de ferramentas acima da lista</span>
+
+      <h3>Buscar</h3>
+      <ol>
+        <li>Clique no campo de busca ou aperte a tecla <strong>/</strong> em qualquer lugar da tela.</li>
+        <li>Digite parte do <strong>nome</strong>, do <strong>usuário</strong> ou da <strong>matrícula</strong>. A lista filtra enquanto você digita.</li>
+        <li>Para limpar, apague o texto ou clique no × do campo.</li>
+      </ol>
+
+      <h3>Filtrar por situação</h3>
+      <p>O seletor ao lado da busca tem duas opções: <strong>Todos</strong> e <strong>Somente ativos</strong>. Use “Somente ativos” no dia a dia — quem foi desligado sai da lista e não atrapalha a leitura.</p>
+
+      <h3>Exportar</h3>
+      <p>O botão <strong>Exportar</strong> baixa a lista que está na tela, em CSV, respeitando a busca e o filtro usados. Abre no Excel.</p>
+
+      <div class="aviso atencao">
+        <strong>O CSV não traz senha</strong>
+        Nenhuma exportação do sistema inclui senha ou hash de senha. Se você precisa redefinir a senha de alguém, use a seção 05.
+      </div>
+
+      <div class="aviso">
+        <strong>Se a busca não achar ninguém</strong>
+        A mensagem “Nenhum colaborador encontrado” aparece quando a busca e o filtro não deixam ninguém. Limpe a busca antes de concluir que a pessoa não está cadastrada.
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <section id="s18" data-busca="editar alterar dado cadastro desativar desligar demitir inativo">
+      <h2><span class="num">18</span>Editar e desativar um colaborador</h2>
+      <p class="sub">Corrigir um dado e tirar alguém do sistema são coisas diferentes.</p>
+
+      <span class="marca-tela">Tela Colaboradores → coluna Ações → Editar</span>
+
+      <h3>Editar</h3>
+      <ol>
+        <li>Na linha da pessoa, clique em <strong>Editar</strong>.</li>
+        <li>Altere o que precisa — nome, cargo, matrícula, usuário, papel de acesso.</li>
+        <li>Clique em <strong>Salvar alterações</strong>.</li>
+      </ol>
+
+      <div class="aviso atencao">
+        <strong>Matrícula e usuário são únicos</strong>
+        O sistema recusa matrícula ou usuário que já pertença a outra pessoa. Se aparecer essa mensagem, o valor está em uso — consulte a seção 03.
+      </div>
+
+      <h3>Desativar</h3>
+      <p>Desativar marca a pessoa como inativa: ela deixa de aparecer por padrão, não consegue mais entrar e não entra nas contagens do mês corrente.</p>
+
+      <div class="aviso atencao">
+        <strong>Desativar não apaga o histórico</strong>
+        Todas as marcações, espelhos e decisões da pessoa continuam no banco e na auditoria. É por isso que desativar é a forma correta de tratar um desligamento — apagar destruiria prova documental de jornada, que a lei manda guardar.
+      </div>
+
+      <div class="aviso">
+        <strong>Reativar</strong>
+        A pessoa desativada continua na lista com o filtro “Todos”. Abra em Editar e marque a situação de volta para ativo.
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <section id="s19" data-busca="senha administrador minha senha trocar propria conta">
+      <h2><span class="num">19</span>Trocar a sua própria senha</h2>
+      <p class="sub">A seção 05 trata da senha de outra pessoa. Esta trata da sua.</p>
+
+      <span class="marca-tela">Tela Colaboradores → a sua própria linha → Trocar senha</span>
+
+      <ol>
+        <li>Na lista de colaboradores, encontre a sua linha (a que tem o selo <strong>ADMIN</strong>).</li>
+        <li>Clique em <strong>Trocar senha</strong>.</li>
+        <li>Informe a senha nova duas vezes e confirme.</li>
+        <li>Saia e entre de novo para confirmar que a senha nova funciona.</li>
+      </ol>
+
+      <div class="aviso atencao">
+        <strong>Não existe recuperação por e-mail</strong>
+        O sistema é local: não envia e-mail e não tem “esqueci minha senha”. Se a senha do único administrador for perdida, a recuperação é feita no servidor, por quem tem acesso à pasta de instalação. Guarde a senha em local seguro.
+      </div>
+
+      <div class="aviso">
+        <strong>Regras de senha</strong>
+        As mesmas da seção 03: mínimo de 8 caracteres, com letra e número. O sistema recusa senha fraca e senha igual à anterior.
+      </div>
+    </section>
+
 
   </main>
 </div>
