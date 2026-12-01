@@ -118,7 +118,13 @@
     if (tipo === 'sucesso') classe += ' toast-sucesso';
     if (tipo === 'erro') classe += ' toast-erro';
 
-    var item = el('div', { classe: classe, texto: mensagem });
+    // role=alert no erro e role=status no sucesso: o erro e anunciado na hora
+    // (assertive), o sucesso espera a fala atual terminar (polite).
+    var item = el('div', {
+      classe: classe,
+      texto: mensagem,
+      role: tipo === 'erro' ? 'alert' : 'status',
+    });
     area.appendChild(item);
 
     if (tempoToast) clearTimeout(tempoToast);
@@ -476,11 +482,28 @@
   }
 
   // ---------------------------------------------------------------- estados
+  /**
+   * Indicador de carregamento.
+   *
+   * role="status" + aria-live="polite": o leitor de tela anuncia "Carregando
+   * colaboradores" quando o estado muda. Antes era so um spinner visual —
+   * quem usa leitor ficava sem saber que a tela estava buscando dado, e nos
+   * casos em que a lista demora 2 s isso le como tela travada.
+   *
+   * aria-busy=true marca a regiao como em transicao; o consumidor troca o
+   * conteudo quando o dado chega.
+   */
   function carregando(texto) {
-    return el('div', { classe: 'carregando' }, [
+    var caixa = el('div', {
+      classe: 'carregando',
+      role: 'status',
+      'aria-live': 'polite',
+      'aria-busy': 'true',
+    }, [
       el('div', { classe: 'spinner', 'aria-hidden': 'true' }),
       el('p', { texto: texto || 'Carregando.' }),
     ]);
+    return caixa;
   }
 
   function estadoVazio(texto) {
