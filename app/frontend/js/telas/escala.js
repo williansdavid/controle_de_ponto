@@ -621,7 +621,7 @@
       var criar = C.el('button', {
         classe: 'botao',
         type: 'button',
-        texto: 'Criar vigência',
+        texto: 'Criar escala',
       });
 
       cancelar.addEventListener('click', function () {
@@ -638,17 +638,17 @@
         try {
           await Api.criarEscala(estado.colaboradorId, dados, token);
           C.fecharModal(true);
-          C.toast('Vigência criada.', 'sucesso');
+          C.toast('Escala criada.', 'sucesso');
           await carregarEscalas();
         } catch (e) {
           form.mostrarErro(
-            e.mensagem || 'Falha ao criar vigência.',
+            e.mensagem || 'Falha ao criar escala.',
             e.conflito || (e.dados && e.dados.conflito) || null
           );
         } finally {
           estado.enviando = false;
           criar.disabled = false;
-          criar.textContent = 'Criar vigência';
+          criar.textContent = 'Criar escala';
         }
       });
 

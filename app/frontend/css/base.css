@@ -1188,7 +1188,11 @@ pre.retorno {
 
 /* corpo com rolagem propria: o titulo e os botoes ficam fixos */
 .modal .modal-corpo {
-  max-height: min(62vh, 520px);
+  /* O formulario de escala tem 3 blocos e ficava cortado na secao 3 com
+     62vh. Medido em 01/12: o formulario inteiro tem 760px de altura; 86vh
+     cabe tudo numa tela de 900px e ainda deixa os botoes visiveis, porque
+     eles ficam FORA do corpo. Em tela menor o corpo rola, como antes. */
+  max-height: min(86vh, 780px);
   overflow-y: auto;
   overscroll-behavior: contain;
 }

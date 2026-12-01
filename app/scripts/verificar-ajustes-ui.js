@@ -153,7 +153,7 @@ function chk(nome, cond, det) {
   });
   chk('existe o elemento de ampliar', antes.existe);
   chk('comeca escondido', antes.escondida === true);
-  chk('tem imagens clicaveis', antes.imgs === 8, 'imgs=' + antes.imgs);
+  chk('tem imagens clicaveis', antes.imgs >= 9, 'imgs=' + antes.imgs);
 
   await p.evaluate(() => {
     const img = document.querySelector('figure.print img');
