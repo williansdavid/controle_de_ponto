@@ -92,6 +92,32 @@
     var cancelado = false;
     var controlador = new AbortController();
 
+    // v2 (01/12/2026) — A TELA PASSOU A EXIGIR SESSÃO ADMIN.
+    //
+    // As rotas que ela exercita (/api/calculo/*, /api/triagem/resumo,
+    // /api/relatorio/lista) passaram a exigir sessão administrativa: eram
+    // leituras abertas expondo jornada e backlog de qualquer pessoa que
+    // alcançasse a porta. Sem a sessão, cada cartão mostraria 401 e a tela
+    // de diagnóstico acusaria "API quebrada" quando o problema seria a
+    // ausência de login.
+    var sessaoDiag = null;
+    try {
+      var brutoDiag = sessionStorage.getItem('ponto.sessao.admin');
+      sessaoDiag = brutoDiag ? JSON.parse(brutoDiag) : null;
+    } catch (e) { sessaoDiag = null; }
+    var tokenDiag = (sessaoDiag && sessaoDiag.token) || null;
+
+    if (!tokenDiag) {
+      container.appendChild(C.el('h1', { texto: 'Verificacao de contrato' }));
+      container.appendChild(C.el('p', {
+        classe: 'texto-pequeno',
+        texto: 'Esta tela exige sessão administrativa: as rotas que ela ' +
+               'verifica não respondem sem login. Entre como administrador ' +
+               'e volte a abrir #/verificacao.',
+      }));
+      return { destruir: function () { /* nada */ } };
+    }
+
     container.appendChild(C.el('h1', { texto: 'Verificacao de contrato' }));
     container.appendChild(C.el('p', {
       classe: 'texto-pequeno',
@@ -178,28 +204,28 @@
 
       // Grupo calculo
       var r1 = await verificarRota(itemCalculo, function () {
-        return Api.calculoDia(COLABORADOR_TESTE, hoje);
+        return Api.calculoDia(COLABORADOR_TESTE, hoje, tokenDiag);
       });
       if (cancelado) return;
       saida.textContent = 'GET /api/calculo/dia\n\n' + JSON.stringify(r1, null, 2).slice(0, 3000);
 
       // Grupo triagem
       var r2 = await verificarRota(itemTriagem, function () {
-        return Api.resumoTriagem(mes);
+        return Api.resumoTriagem(mes, tokenDiag);
       });
       if (cancelado) return;
       saida.textContent = 'GET /api/triagem/resumo\n\n' + JSON.stringify(r2, null, 2).slice(0, 3000);
 
       // Grupo relatorio
       var r3 = await verificarRota(itemRelatorio, function () {
-        return Api.listaRelatorios(mes);
+        return Api.listaRelatorios(mes, null, tokenDiag);
       });
       if (cancelado) return;
       saida.textContent = 'GET /api/relatorio/lista\n\n' + JSON.stringify(r3, null, 2).slice(0, 3000);
 
       // RE_MES estrito
       var r4 = await verificarRejeicao(itemMesInvalido, function () {
-        return Api.calculoPeriodo(COLABORADOR_TESTE, '2026-13');
+        return Api.calculoPeriodo(COLABORADOR_TESTE, '2026-13', tokenDiag);
       }, 'DADOS_INVALIDOS', 400);
       if (cancelado) return;
       saida.textContent =
@@ -208,7 +234,7 @@
 
       // Mes valido
       var r5 = await verificarRota(itemMesValido, function () {
-        return Api.calculoPeriodo(COLABORADOR_TESTE, '2026-12');
+        return Api.calculoPeriodo(COLABORADOR_TESTE, '2026-12', tokenDiag);
       });
       if (cancelado) return;
 

@@ -324,7 +324,7 @@ function registrarRotasAdmin(roteador, obterBanco) {
   // --------------------------------------------------------------------------
   // GET /api/colaboradores
   // --------------------------------------------------------------------------
-  roteador.get('/api/colaboradores', async (req, res) => {
+  roteador.get('/api/colaboradores', sessaoAdmin, async (req, res) => {
     try {
       const banco = obterBanco();
       const somenteAtivos = req.query && req.query.ativos === '1';
@@ -339,7 +339,7 @@ function registrarRotasAdmin(roteador, obterBanco) {
   // --------------------------------------------------------------------------
   // GET /api/colaboradores/:id
   // --------------------------------------------------------------------------
-  roteador.get('/api/colaboradores/:id', async (req, res) => {
+  roteador.get('/api/colaboradores/:id', sessaoAdmin, async (req, res) => {
     const id = lerId(req.params && req.params.id);
     if (!id) {
       erro(res, 400, 'DADOS_INVALIDOS', 'Id de colaborador invalido.');
@@ -363,7 +363,7 @@ function registrarRotasAdmin(roteador, obterBanco) {
   // --------------------------------------------------------------------------
   // GET /api/escalas?colaboradorId=X
   // --------------------------------------------------------------------------
-  roteador.get('/api/escalas', async (req, res) => {
+  roteador.get('/api/escalas', sessaoAdmin, async (req, res) => {
     const colaboradorId = Number(req.query && req.query.colaboradorId);
     if (!Number.isInteger(colaboradorId) || colaboradorId <= 0) {
       erro(res, 400, 'DADOS_INVALIDOS', 'Colaborador invalido.');
@@ -398,7 +398,7 @@ function registrarRotasAdmin(roteador, obterBanco) {
   // A ordem de registro importa: esta rota precisa vir ANTES de uma eventual
   // /api/escalas/:id, senao "vigente" seria tratado como id.
   // --------------------------------------------------------------------------
-  roteador.get('/api/escalas/vigente', async (req, res) => {
+  roteador.get('/api/escalas/vigente', sessaoAdmin, async (req, res) => {
     const colaboradorId = Number(req.query && req.query.colaboradorId);
     const data = (req.query && req.query.data) || ponto.dataLocal();
 

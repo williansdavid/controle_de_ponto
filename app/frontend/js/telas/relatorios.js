@@ -1194,9 +1194,9 @@
 
       try {
         var resultados = await Promise.all([
-          Api.listaRelatorios(estado.mes),
-          Api.fechamento(estado.mes),
-          Api.listarColaboradores(),
+          Api.listaRelatorios(estado.mes, null, token),
+          Api.fechamento(estado.mes, token),
+          Api.listarColaboradores(token),
         ]);
 
         var dadosLista = resultados[0] || {};

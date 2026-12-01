@@ -138,6 +138,9 @@
       return { destruir: function () { /* nada */ } };
     }
 
+    // v2 (01/12/2026) — /api/auditoria/cadeia passou a exigir sessao admin.
+    var tokenAdmin = sessao.token;
+
     var estado = {
       carregando: true,
       erro: null,
@@ -754,7 +757,7 @@
         var resposta = await Api.auditoriaCadeia({
           colaboradorId: colaboradorId,
           elos: true,
-        });
+        }, tokenAdmin);
         var lista = [];
         if (resposta && Array.isArray(resposta.cadeias)) {
           resposta.cadeias.forEach(function (c) {
@@ -836,7 +839,8 @@
       redesenhar();
       try {
         var resposta = await Api.auditoriaCadeia(
-          estado.colaboradorId ? { colaboradorId: estado.colaboradorId } : {}
+          estado.colaboradorId ? { colaboradorId: estado.colaboradorId } : {},
+          tokenAdmin
         );
         estado.panorama = resposta || null;
       } catch (e) {

@@ -53,6 +53,7 @@
 const ajusteHash = require('../dominio/ajuste-hash.js');
 const { obterBanco } = require('../config/banco.js');
 
+const { exigirSessaoAdmin } = require('../middleware/autenticacao.js');
 function responder(res, status, corpo) {
   res.statusCode = status;
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
@@ -166,9 +167,11 @@ function montarCadeia(banco, colaborador, incluirElos) {
 }
 
 function registrarRotasAuditoria(roteador, obterBancoFn) {
+  const sessaoAdmin = exigirSessaoAdmin(obterBancoFn);
+
   const pegarBanco = obterBancoFn || obterBanco;
 
-  roteador.get('/api/auditoria/cadeia', async (req, res) => {
+  roteador.get('/api/auditoria/cadeia', sessaoAdmin, async (req, res) => {
     const q = req.query || {};
     const temColaborador = q.colaboradorId !== undefined && q.colaboradorId !== '';
     const incluirElos = q.elos === '1' || q.elos === 'true';

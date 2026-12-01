@@ -1019,9 +1019,9 @@
 
       try {
         var resultados = await Promise.all([
-          Api.fechamento(estado.mes),
-          Api.resumoTriagem(estado.mes),
-          Api.listarColaboradores(),
+          Api.fechamento(estado.mes, token),
+          Api.resumoTriagem(estado.mes, token),
+          Api.listarColaboradores(token),
         ]);
 
         var dadosFechamento = resultados[0] || {};

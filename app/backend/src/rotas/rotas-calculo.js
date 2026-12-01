@@ -83,6 +83,7 @@ const escala = require('../dominio/escala.js');
 const ponto = require('../dominio/ponto.js');
 const { obterBanco } = require('../config/banco.js');
 
+const { exigirSessaoAdmin } = require('../middleware/autenticacao.js');
 /**
  * Expressao SQL do horario vigente de uma marcacao (Etapa 16).
  *
@@ -232,12 +233,14 @@ function montarDia(banco, colaboradorId, data, inicioContagem) {
 }
 
 function registrarRotasCalculo(roteador, obterBancoFn) {
+  const sessaoAdmin = exigirSessaoAdmin(obterBancoFn);
+
   const pegarBanco = obterBancoFn || obterBanco;
 
   // ------------------------------------------------------------------------
   // GET /api/calculo/dia
   // ------------------------------------------------------------------------
-  roteador.get('/api/calculo/dia', async (req, res) => {
+  roteador.get('/api/calculo/dia', sessaoAdmin, async (req, res) => {
     const colaboradorId = Number(req.query && req.query.colaboradorId);
     const data = (req.query && req.query.data) || ponto.dataLocal();
 
@@ -315,7 +318,7 @@ function registrarRotasCalculo(roteador, obterBancoFn) {
   // ------------------------------------------------------------------------
   // GET /api/calculo/periodo
   // ------------------------------------------------------------------------
-  roteador.get('/api/calculo/periodo', async (req, res) => {
+  roteador.get('/api/calculo/periodo', sessaoAdmin, async (req, res) => {
     const colaboradorId = Number(req.query && req.query.colaboradorId);
     const mes = req.query && req.query.mes;
     const deBruto = req.query && req.query.de;

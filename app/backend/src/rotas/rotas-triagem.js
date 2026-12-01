@@ -194,6 +194,7 @@ const periodo = require('../util/periodo.js');
 const auditoria = require('../util/auditoria.js');
 const { obterBanco, emTransacao } = require('../config/banco.js');
 
+const { exigirSessaoAdmin } = require('../middleware/autenticacao.js');
 // Valores reais do CHECK de status_dia
 const STATUS_BANCO = [
   'ok',
@@ -596,6 +597,8 @@ function validarOrdemCiclo(marcacoes, tipoEmEdicao, novoTimestamp) {
 }
 
 function registrarRotasTriagem(roteador, obterBancoFn) {
+  const sessaoAdmin = exigirSessaoAdmin(obterBancoFn);
+
   const pegarBanco = obterBancoFn || obterBanco;
   // Middleware reutilizavel nas rotas de escrita.
   const exigirAberto = bloqueioPeriodoFechado(pegarBanco);
@@ -603,7 +606,7 @@ function registrarRotasTriagem(roteador, obterBancoFn) {
   // ------------------------------------------------------------------------
   // GET /api/triagem/pendencias
   // ------------------------------------------------------------------------
-  roteador.get('/api/triagem/pendencias', async (req, res) => {
+  roteador.get('/api/triagem/pendencias', sessaoAdmin, async (req, res) => {
     const q = req.query || {};
     const mes = q.mes;
     const colaboradorId = q.colaboradorId ? Number(q.colaboradorId) : null;
@@ -685,7 +688,7 @@ function registrarRotasTriagem(roteador, obterBancoFn) {
   // ------------------------------------------------------------------------
   // GET /api/triagem/decididos?mes=YYYY-MM[&colaboradorId=]
   // ------------------------------------------------------------------------
-  roteador.get('/api/triagem/decididos', async (req, res) => {
+  roteador.get('/api/triagem/decididos', sessaoAdmin, async (req, res) => {
     const q = req.query || {};
     const mes = q.mes;
     const colaboradorId = q.colaboradorId ? Number(q.colaboradorId) : null;
@@ -740,7 +743,7 @@ function registrarRotasTriagem(roteador, obterBancoFn) {
   // ------------------------------------------------------------------------
   // GET /api/triagem/ajustes
   // ------------------------------------------------------------------------
-  roteador.get('/api/triagem/ajustes', async (req, res) => {
+  roteador.get('/api/triagem/ajustes', sessaoAdmin, async (req, res) => {
     const q = req.query || {};
     const mes = q.mes;
     const colaboradorId = q.colaboradorId ? Number(q.colaboradorId) : null;
@@ -801,7 +804,7 @@ function registrarRotasTriagem(roteador, obterBancoFn) {
   // ------------------------------------------------------------------------
   // GET /api/triagem/resumo
   // ------------------------------------------------------------------------
-  roteador.get('/api/triagem/resumo', async (req, res) => {
+  roteador.get('/api/triagem/resumo', sessaoAdmin, async (req, res) => {
     const q = req.query || {};
     const mes = q.mes;
 

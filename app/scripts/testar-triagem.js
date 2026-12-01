@@ -81,7 +81,7 @@
 //
 // Uso: node testar-triagem.js
 // ============================================================================
-const BASE = 'http://127.0.0.1:3000';
+const BASE = process.env.PONTO_URL || 'http://127.0.0.1:3000';
 
 let passou = 0;
 let falhou = 0;

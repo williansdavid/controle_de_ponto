@@ -330,12 +330,12 @@
     },
 
     // ---------------------------------------------------------- colaborador
-    listarColaboradores: function () {
-      return requisitar('/api/colaboradores');
+    listarColaboradores: function (token) {
+      return requisitar('/api/colaboradores', { token: token || null });
     },
 
-    detalheColaborador: function (id) {
-      return requisitar('/api/colaboradores/' + encodeURIComponent(id));
+    detalheColaborador: function (id, token) {
+      return requisitar('/api/colaboradores/' + encodeURIComponent(id), { token: token || null });
     },
 
     // ---------------------------------------------------------- calculo
@@ -346,40 +346,41 @@
      * horario_servidor, horario_vigente, ajustado, timestamp_servidor e
      * timestamp_ajustado — e a fonte que a triagem usa no modal de correcao.
      */
-    calculoDia: function (colaboradorId, data) {
+    calculoDia: function (colaboradorId, data, token) {
       return requisitar(
         '/api/calculo/dia?colaboradorId=' + encodeURIComponent(colaboradorId) +
-        '&data=' + encodeURIComponent(data)
+        '&data=' + encodeURIComponent(data), { token: token || null }
       );
     },
 
-    calculoPeriodo: function (colaboradorId, mes) {
+    calculoPeriodo: function (colaboradorId, mes, token) {
       return requisitar(
         '/api/calculo/periodo?colaboradorId=' + encodeURIComponent(colaboradorId) +
-        '&mes=' + encodeURIComponent(mes)
+        '&mes=' + encodeURIComponent(mes), { token: token || null }
       );
     },
 
     // ---------------------------------------------------------- triagem
-    pendencias: function (params) {
+    pendencias: function (params, token) {
       var p = params || {};
       return requisitar('/api/triagem/pendencias' + montarQuery({
         mes: p.mes,
         colaboradorId: p.colaboradorId,
         incluirHoje: p.incluirHoje ? '1' : null,
-      }));
+      }), { token: token || null });
     },
 
-    resumoTriagem: function (mes) {
-      return requisitar('/api/triagem/resumo' + montarQuery({ mes: mes }));
+    resumoTriagem: function (mes, token) {
+      return requisitar('/api/triagem/resumo' + montarQuery({ mes: mes }),
+        { token: token || null });
     },
 
-    decididos: function (params) {
+    decididos: function (params, token) {
       var p = params || {};
       return requisitar('/api/triagem/decididos' + montarQuery({
         mes: p.mes,
         colaboradorId: p.colaboradorId,
-      }));
+      }), { token: token || null });
     },
 
     decidir: function (colaboradorId, data, status, motivo, decididoPor, token) {
@@ -519,8 +520,9 @@
      * SELECT de fechamento_snapshot nao faz JOIN com colaborador. Quem for
      * exibir a tabela precisa cruzar com listarColaboradores().
      */
-    fechamento: function (mes) {
-      return requisitar('/api/fechamento/' + encodeURIComponent(mes));
+    fechamento: function (mes, token) {
+      return requisitar('/api/fechamento/' + encodeURIComponent(mes),
+        { token: token || null });
     },
 
     /**
@@ -593,11 +595,11 @@
       });
     },
 
-    listaRelatorios: function (mes, escopo) {
+    listaRelatorios: function (mes, escopo, token) {
       return requisitar('/api/relatorio/lista' + montarQuery({
         mes: mes,
         escopo: escopo,
-      }));
+      }), { token: token || null });
     },
 
     detalheRelatorio: function (id) {
@@ -693,12 +695,12 @@
      *
      * LEITURA PURA: nenhum verbo de escrita. A cadeia nao se corrige por HTTP.
      */
-    auditoriaCadeia: function (params) {
+    auditoriaCadeia: function (params, token) {
       var p = params || {};
       return requisitar('/api/auditoria/cadeia' + montarQuery({
         colaboradorId: p.colaboradorId,
         elos: p.elos ? '1' : null,
-      }));
+      }), { token: token || null });
     },
 
     // ---------------------------------------------------------- admin: escrita
@@ -738,15 +740,14 @@
       });
     },
 
-    listarEscalas: function (colaboradorId) {
-      return requisitar('/api/escalas' + montarQuery({ colaboradorId: colaboradorId }));
+    listarEscalas: function (colaboradorId, token) {
+      return requisitar('/api/escalas?colaboradorId=' + encodeURIComponent(colaboradorId),
+        { token: token || null });
     },
 
-    escalaVigente: function (colaboradorId, data) {
-      return requisitar('/api/escalas/vigente' + montarQuery({
-        colaboradorId: colaboradorId,
-        data: data,
-      }));
+    escalaVigente: function (colaboradorId, data, token) {
+      return requisitar('/api/escalas/vigente?colaboradorId=' + encodeURIComponent(colaboradorId) +
+        '&data=' + encodeURIComponent(data), { token: token || null });
     },
   };
 

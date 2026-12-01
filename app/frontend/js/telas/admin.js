@@ -374,7 +374,7 @@
       }
 
       try {
-        var resumo = await Api.resumoTriagem(C.mesAtual());
+        var resumo = await Api.resumoTriagem(C.mesAtual(), token);
         estado.resumo = resumo || null;
       } catch (e) {
         if (e.codigo === 'NAO_AUTENTICADO') {

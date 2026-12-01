@@ -66,6 +66,7 @@ const triagem = require('../dominio/triagem.js');
 const periodo = require('../util/periodo.js');
 const auditoria = require('../util/auditoria.js');
 
+const { exigirSessaoAdmin } = require('../middleware/autenticacao.js');
 /** Status que contam como pendencia aberta. */
 const STATUS_PENDENTE = 'pendente';
 
@@ -339,6 +340,8 @@ function snapshotDoFechamento(banco, fechamentoId) {
 // -------------------------------------------------------------------- rotas
 
 function registrarRotasFechamento(roteador, obterBanco) {
+  const sessaoAdmin = exigirSessaoAdmin(obterBanco);
+
   /**
    * POST /api/fechamento
    *
@@ -519,7 +522,7 @@ function registrarRotasFechamento(roteador, obterBanco) {
    * Devolve o fechamento ABERTO do mes, o snapshot e a verificacao de
    * integridade. Se o mes nao esta fechado, devolve estado 'parcial'.
    */
-  roteador.get('/api/fechamento/:mes', (req, res) => {
+  roteador.get('/api/fechamento/:mes', sessaoAdmin, (req, res) => {
     const banco = obterBanco();
 
     const mes = lerMes(req);

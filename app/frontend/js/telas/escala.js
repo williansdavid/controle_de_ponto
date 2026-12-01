@@ -652,7 +652,7 @@
       estado.erro = null;
       redesenharConteudo();
       try {
-        var dados = await Api.listarEscalas(estado.colaboradorId);
+        var dados = await Api.listarEscalas(estado.colaboradorId, token);
         estado.escalas = (dados && dados.escalas) || [];
       } catch (e) {
         if (e.codigo === 'NAO_AUTENTICADO') {
@@ -673,7 +673,7 @@
         return;
       }
       try {
-        var dados = await Api.escalaVigente(estado.colaboradorId, estado.dataResolucao);
+        var dados = await Api.escalaVigente(estado.colaboradorId, estado.dataResolucao, token);
         estado.resolucao = dados || null;
       } catch (e) {
         if (e.codigo === 'NAO_AUTENTICADO') {

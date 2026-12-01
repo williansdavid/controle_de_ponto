@@ -107,6 +107,7 @@ const { gerarEspelhoPdf } = require('../pdf/espelho-pdf.js');
 const auditoria = require('../util/auditoria.js');
 const { obterBanco, emTransacao, PASTA_DADOS } = require('../config/banco.js');
 
+const { exigirSessaoAdmin } = require('../middleware/autenticacao.js');
 const PASTA_RELATORIOS = path.join(PASTA_DADOS, 'relatorios');
 
 const ESCOPOS = ['consolidado', 'individual', 'multiplo'];
@@ -379,6 +380,8 @@ function tipoEventoCiencia() {
 }
 
 function registrarRotasRelatorio(roteador, obterBancoFn) {
+  const sessaoAdmin = exigirSessaoAdmin(obterBancoFn);
+
   const pegarBanco = obterBancoFn || obterBanco;
 
   // ------------------------------------------------------------------------
@@ -386,7 +389,7 @@ function registrarRotasRelatorio(roteador, obterBancoFn) {
   // ATENCAO: registrada ANTES de /:id. O roteador testa na ordem de registro;
   // se inverter, 'lista' casa como :id e vira Number('lista') = NaN.
   // ------------------------------------------------------------------------
-  roteador.get('/api/relatorio/lista', async (req, res) => {
+  roteador.get('/api/relatorio/lista', sessaoAdmin, async (req, res) => {
     const q = req.query || {};
     const mes = q.mes;
     const escopo = q.escopo;
@@ -682,7 +685,7 @@ function registrarRotasRelatorio(roteador, obterBancoFn) {
   // v4 — esta rota FECHA A DIVIDA 46: devolve estado_atual_do_periodo,
   // versao_fechamento e hash_pdf junto com as vias, em UMA chamada.
   // ------------------------------------------------------------------------
-  roteador.get('/api/relatorio/:id/ciencia', async (req, res) => {
+  roteador.get('/api/relatorio/:id/ciencia', sessaoAdmin, async (req, res) => {
     const id = Number(req.params && req.params.id);
 
     if (!Number.isInteger(id) || id <= 0) {
@@ -923,7 +926,7 @@ function registrarRotasRelatorio(roteador, obterBancoFn) {
   // ------------------------------------------------------------------------
   // GET /api/relatorio/:id
   // ------------------------------------------------------------------------
-  roteador.get('/api/relatorio/:id', async (req, res) => {
+  roteador.get('/api/relatorio/:id', sessaoAdmin, async (req, res) => {
     const id = Number(req.params && req.params.id);
 
     if (!Number.isInteger(id) || id <= 0) {
@@ -1001,7 +1004,7 @@ function registrarRotasRelatorio(roteador, obterBancoFn) {
   // ------------------------------------------------------------------------
   // GET /api/relatorio/:id/pdf
   // ------------------------------------------------------------------------
-  roteador.get('/api/relatorio/:id/pdf', async (req, res) => {
+  roteador.get('/api/relatorio/:id/pdf', sessaoAdmin, async (req, res) => {
     const id = Number(req.params && req.params.id);
 
     if (!Number.isInteger(id) || id <= 0) {

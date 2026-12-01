@@ -81,6 +81,9 @@
       return { destruir: function () { /* nada */ } };
     }
 
+    // v2 (01/12/2026) — /api/triagem/resumo passou a exigir sessao admin.
+    var tokenAdmin = sessao.token;
+
     var estado = {
       mes: C.mesAtual(),
       carregando: true,
@@ -373,7 +376,7 @@
       estado.erro = null;
       renderizar();
       try {
-        var dados = await Api.resumoTriagem(estado.mes);
+        var dados = await Api.resumoTriagem(estado.mes, tokenAdmin);
         estado.resumo = dados || null;
       } catch (e) {
         if (e.codigo === 'NAO_AUTENTICADO') {

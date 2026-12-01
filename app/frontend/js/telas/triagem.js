@@ -1121,7 +1121,7 @@
       // --- busca as marcacoes do dia --------------------------------------
       var dia = null;
       try {
-        dia = await Api.calculoDia(p.colaboradorId, p.data);
+        dia = await Api.calculoDia(p.colaboradorId, p.data, token);
       } catch (e) {
         C.limpar(corpoModal);
         corpoModal.appendChild(C.aviso(
@@ -1986,8 +1986,8 @@
 
       try {
         var resultados = await Promise.all([
-          Api.pendencias({ mes: estado.mes, incluirHoje: true }),
-          Api.decididos({ mes: estado.mes }),
+          Api.pendencias({ mes: estado.mes, incluirHoje: true }, token),
+          Api.decididos({ mes: estado.mes }, token),
           Api.listarAjustes({ mes: estado.mes, incluirCancelados: true }),
         ]);
         var dadosPendencias = resultados[0] || {};
