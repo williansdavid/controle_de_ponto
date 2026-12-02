@@ -113,7 +113,7 @@ echo "   ok (porta $PORTA)"
 TOTAL_OK=0; TOTAL_FALHA=0; FALHAS=""
 DOMINIO="testar-calculo testar-triagem testar-fechamento testar-relatorio testar-ciencia testar-ajuste-horario testar-cadeia-ajustes testar-admin testar-migracao"
 SEGURANCA="testar-admin-login testar-admin-escrita testar-senha testar-sessao"
-LICENCA="testar-cnpj testar-configuracao testar-licenca testar-licenca-middleware testar-configurar-licenca-cli testar-regras-pacote testar-listas-pacote testar-licenca-ui medir-contraste-tema"
+LICENCA="testar-cnpj testar-configuracao testar-licenca testar-licenca-middleware testar-configurar-licenca-cli testar-regras-pacote testar-listas-pacote testar-licenca-ui medir-contraste-tema varrer-defeitos-ui"
 
 somar() {
   local L="$1" S="$2"

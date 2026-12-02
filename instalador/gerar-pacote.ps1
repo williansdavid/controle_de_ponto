@@ -76,7 +76,7 @@ $ExcluirArquivos = @(
 )
 
 # Em app\scripts: suites e diagnosticos nao vao para producao.
-$ExcluirScriptPrefixo = @('testar-', 'diag-', 'medir-', 'verificar-', 'capturar-', 'patch-fetch')
+$ExcluirScriptPrefixo = @('testar-', 'diag-', 'medir-', 'verificar-', 'capturar-', 'varrer-', 'patch-fetch')
 
 function Testar-Excluido($relativo) {
     $r = $relativo -replace '/', '\'

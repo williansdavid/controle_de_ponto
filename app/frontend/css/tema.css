@@ -286,6 +286,17 @@
   --licenca-acento: #2563eb;
   --licenca-acento-hover: #1d4ed8;
 
+  /* --- avatares: par fundo/texto por colaborador (colaboradores-v2.css) --
+     Os seis pares sao pastel no tema claro. No escuro o fundo precisa ser
+     escuro e o texto claro, mantendo o MATIZ de cada colaborador (e' o que
+     permite reconhecer a pessoa pela cor). */
+  --cor-avatar-1-fundo: #14361f;  --cor-avatar-1-texto: #6ee89e;  /* verde  */
+  --cor-avatar-2-fundo: #16294d;  --cor-avatar-2-texto: #93b4ff;  /* azul   */
+  --cor-avatar-3-fundo: #3a2a10;  --cor-avatar-3-texto: #fcd34d;  /* ambar  */
+  --cor-avatar-4-fundo: #3b1a1a;  --cor-avatar-4-texto: #ffb4b4;  /* rosa   */
+  --cor-avatar-5-fundo: #0f2f36;  --cor-avatar-5-texto: #67e8f9;  /* ciano  */
+  --cor-avatar-6-fundo: #2a1a4a;  --cor-avatar-6-texto: #c4b5fd;  /* roxo   */
+
   /* --- derivadas -------------------------------------------------------- */
   --tema-campo-fundo: #1a1f27;
   --tema-campo-borda: #3d4655;
@@ -447,6 +458,234 @@
 [data-tema="escuro"] .selecionado,
 [data-tema="escuro"] .item-ativo {
   background: var(--tema-linha-selecionada);
+}
+
+
+/* ==========================================================================
+   4b. CLASSES CONCRETAS ACHADAS PELA VARREDURA
+   --------------------------------------------------------------------------
+   Cada seletor abaixo veio de varrer-defeitos-ui.js, que abriu as 10 telas em
+   tema escuro, com sessao admin, e mediu o fundo e o contraste de TODO
+   elemento com texto. Nao e' lista de suspeita: e' lista de defeito medido.
+
+   O padrao se repetia em todas as telas, e explica a maior parte dos 205 hex
+   fixos: as folhas -v2 desenham a barra do topo, as barras de filtro e o
+   estado vazio com branco/off-white direto.
+   ========================================================================== */
+
+/* ---- barra do topo: fundo off-white rgba(238,242,247,.94) ------------- */
+[data-tema="escuro"] .topo,
+[data-tema="escuro"] #topo,
+[data-tema="escuro"] .topo-interno {
+  background: var(--tema-cabecalho-fundo);
+  border-bottom-color: var(--linha-media);
+  backdrop-filter: none;   /* o blur sobre fundo escuro vira mancha */
+}
+
+/* O titulo da marca no topo: #0a0e13 fixo sobre fundo escuro = 2,02:1. */
+[data-tema="escuro"] .topo-marca,
+[data-tema="escuro"] .topo-titulo,
+[data-tema="escuro"] .marca-nome,
+[data-tema="escuro"] .topo h1 {
+  color: var(--texto-forte);
+}
+
+/* ---- NOME DO SISTEMA no topo ---------------------------------------
+ *
+ * DEFEITO REAL, PRESENTE NOS DOIS TEMAS (medido: 2,02 a 2,25:1).
+ * base.css poe .topo-nome em #fff (branco sobre barra clara); design-v2.css
+ * poe em --cor-primaria (#157347, verde escuro sobre barra clara = 2,25:1).
+ * Nenhum dos dois chega a 4,5:1 — o titulo "Controle de Ponto" nunca foi
+ * legivel de verdade, em tema nenhum. Nao foi o tema escuro que introduziu:
+ * ele so' deixou visivel o que ja' estava errado.
+ *
+ * Escopo .topo para vencer as duas (0,2,0 contra 0,1,0). */
+/* html[data-tema] eleva a especificidade para (0,1,1)+, vencendo
+   .topo-nome (0,1,0) do base.css e o de design-v2.css sem !important. */
+html[data-tema] .topo .topo-nome,
+html[data-tema] .topo-marca .topo-nome,
+html[data-tema] .admin-topo-titulo .topo-nome {
+  color: var(--texto-forte);
+}
+
+/* O rotulo "Area administrativa" e a sobrelinha das telas saiam a 2,25:1
+   (verde #157347 sobre barra clara) NOS DOIS TEMAS. Mesmo remedio. */
+html[data-tema] .admin-topo-rotulo,
+html[data-tema] .triagem-sobrelinha {
+  color: var(--texto-medio);
+}
+
+/* ---- "Administrador" no topo: 1,07:1, praticamente invisivel ---------- */
+[data-tema="escuro"] .topo-sessao,
+[data-tema="escuro"] .topo-sessao-texto,
+[data-tema="escuro"] .topo-usuario,
+[data-tema="escuro"] .topo-nome {
+  color: var(--texto-medio);
+}
+
+/* Pilula verde-clara do topo.
+ *
+ * PRIMEIRA TENTATIVA ERRADA: apliquei --verde-100, que no tema escuro vale
+ * #14361f (fundo escuro) — mas admin-v2.css fixa background #e8f5ee com
+ * especificidade .conteudo:has(.admin-nav) .admin-topo-rotulo (0,3,0), que
+ * VENCE [data-tema="escuro"] .admin-topo-rotulo (0,2,0). Especificidade ganha
+ * de ordem: a licao do .relatorios-pagina .relatorios-seta, de novo.
+ *
+ * Por isso o seletor daqui repete o escopo .conteudo:has(.admin-nav) para
+ * ficar em (0,4,0) e vencer de verdade. */
+[data-tema="escuro"] .conteudo:has(.admin-nav) .admin-topo-rotulo,
+[data-tema="escuro"] .conteudo:has(.admin-nav) .triagem-sobrelinha {
+  background: #14361f;
+  color: #6ee89e;
+}
+
+[data-tema="escuro"] html[data-tema] .admin-topo-rotulo,
+[data-tema="escuro"] html[data-tema] .triagem-sobrelinha {
+  background: #14361f;
+  color: #6ee89e;
+}
+
+[data-tema="escuro"] .admin-topo-rotulo,
+[data-tema="escuro"] .topo-rotulo,
+[data-tema="escuro"] .topo-admin {
+  background: transparent;
+  color: var(--verde-700);
+}
+
+/* ---- barras de filtro: todas com branco fixo ------------------------- */
+[data-tema="escuro"] .colab-toolbar,
+[data-tema="escuro"] .triagem-filtros,
+[data-tema="escuro"] .fechamento-filtros,
+[data-tema="escuro"] .relatorios-filtros,
+[data-tema="escuro"] .auditoria-filtros,
+[data-tema="escuro"] .barra-filtros,
+[data-tema="escuro"] .toolbar {
+  background: var(--p1-superficie);
+  border-color: var(--p1-borda);
+}
+
+/* ---- sobrelinha verde-clara (mesmo problema da pilula) --------------- */
+[data-tema="escuro"] .triagem-sobrelinha,
+[data-tema="escuro"] .sobrelinha,
+[data-tema="escuro"] .rotulo-secao {
+  background: var(--plano-sutil-2);
+  color: var(--texto-medio);
+}
+
+/* ---- estado vazio: rgb(248,250,252) e texto a 1,15:1 ---------------- */
+[data-tema="escuro"] .estado-vazio,
+[data-tema="escuro"] .vazio,
+[data-tema="escuro"] .sem-dados,
+[data-tema="escuro"] .lista-vazia {
+  background: var(--plano-sutil);
+  border-color: var(--linha-media);
+  color: var(--texto-medio);
+}
+
+[data-tema="escuro"] .estado-vazio *,
+[data-tema="escuro"] .vazio *,
+[data-tema="escuro"] .sem-dados * {
+  color: var(--texto-medio);
+}
+
+[data-tema="escuro"] .estado-vazio strong,
+[data-tema="escuro"] .estado-vazio h2,
+[data-tema="escuro"] .estado-vazio h3 {
+  color: var(--texto-forte);
+}
+
+/* ---- campos: rgb(251,252,253) fixo em input e select ---------------- */
+/* A regra generica de input existe na secao 4; aqui cobre-se o caso em que
+   a folha -v2 usa background em vez de background-color, que aquela regra
+   nao alcanca. */
+[data-tema="escuro"] input,
+[data-tema="escuro"] select,
+[data-tema="escuro"] textarea,
+[data-tema="escuro"] .campo,
+[data-tema="escuro"] .input {
+  background: var(--tema-campo-fundo);
+  color: var(--texto-forte);
+  border-color: var(--tema-campo-borda);
+}
+
+[data-tema="escuro"] select option {
+  background: var(--plano-superficie);
+  color: var(--texto-forte);
+}
+
+/* Label flutuante e texto de apoio de campo, que ficam sobre o branco. */
+[data-tema="escuro"] label,
+[data-tema="escuro"] .campo-rotulo,
+[data-tema="escuro"] .campo-ajuda {
+  color: var(--texto-medio);
+}
+
+/* ---- "Situacao" e outros cabecalhos de coluna a 2,58:1 ------------- */
+[data-tema="escuro"] .coluna-titulo,
+[data-tema="escuro"] th,
+[data-tema="escuro"] .tabela-cabecalho {
+  color: var(--texto-medio);
+}
+
+/* ---- toast: branco fixo, flutua sobre tudo ------------------------- */
+[data-tema="escuro"] .toast,
+[data-tema="escuro"] .toast-erro,
+[data-tema="escuro"] .toast-sucesso,
+[data-tema="escuro"] .toast-info {
+  background: var(--p3-flutuante);
+  color: var(--texto-forte);
+  border: 1px solid var(--p2-borda);
+  box-shadow: var(--sombra-p3);
+}
+
+[data-tema="escuro"] .toast-erro {
+  background: var(--vermelho-100);
+  color: var(--vermelho-700);
+  border-color: var(--vermelho-600);
+}
+
+/* ---- link de verificacao do rodape do login ------------------------ */
+[data-tema="escuro"] .login-link-verificacao,
+[data-tema="escuro"] .rodape,
+[data-tema="escuro"] .rodape a {
+  background: transparent;
+  color: var(--texto-medio);
+}
+
+/* ---- rodape: cinza #96a0ac fixo, 2,25:1 nos dois temas -------------- */
+html[data-tema] .rodape,
+html[data-tema] .rodape span,
+html[data-tema] .rodape p {
+  color: var(--texto-fraco);
+  background: transparent;
+}
+
+/* ---- selo ADMIN da lista de colaboradores ------------------------- */
+/* #d8f5e2 fixo: quadradinho verde-claro no escuro, e o texto #0f4a22 sobre
+   ele quase nao se ve (1,04:1). */
+[data-tema="escuro"] .selo-admin {
+  color: #6ee89e;
+  background: #14361f;
+  box-shadow: inset 0 0 0 1px #1d4a2c;
+}
+
+/* ---- cabecalho de secao e titulos internos ------------------------- */
+/* Titulos de tela ("Colaboradores", "Escalas") saiam a 2,25:1 nos DOIS
+   temas: design-v2.css usa --cor-primaria nos h1 das telas. Corrigido para
+   cor de texto, valendo nos dois temas (a regra nao tem [data-tema]). */
+h1, h2, h3, h4,
+.titulo, .secao-titulo,
+.tela-titulo, .pagina-titulo {
+  color: var(--texto-forte);
+}
+
+/* ---- texto secundario que herdou cinza do tema claro -------------- */
+[data-tema="escuro"] p,
+[data-tema="escuro"] span,
+[data-tema="escuro"] .texto-suave,
+[data-tema="escuro"] .descricao,
+[data-tema="escuro"] .ajuda {
+  color: inherit;
 }
 
 /* ==========================================================================

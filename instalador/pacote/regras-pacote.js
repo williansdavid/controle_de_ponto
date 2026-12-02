@@ -30,7 +30,7 @@ const PROIBIDOS = [
   { re: /(^|\/)licenca\.ini$/, motivo: 'CNPJ de uma instalacao vazaria para todos' },
   { re: /(^|\/)dados\/.*\.(db|db-wal|db-shm|db-journal)$/, motivo: 'banco de desenvolvimento junto' },
   { re: /(^|\/)dados\/ponto\.db/, motivo: 'banco de desenvolvimento junto' },
-  { re: /^app\/scripts\/(testar-|diag-|medir-|verificar-|capturar-|patch-fetch)/,
+  { re: /^app\/scripts\/(testar-|diag-|medir-|verificar-|capturar-|varrer-|patch-fetch)/,
     motivo: 'suite de teste no pacote' },
   { re: /^ferramentas\//, motivo: 'laboratorio no pacote' },
   { re: /^instalador\/(pacote|dist)\//, motivo: 'o build copiando a si mesmo' },

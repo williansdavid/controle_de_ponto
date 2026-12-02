@@ -69,6 +69,7 @@ const defeitos = [
   ['diario do SQLite', ['dados/ponto.db-wal'], /banco de desenvolvimento/],
   ['suite de teste', ['app/scripts/testar-admin.js'], /suite de teste/],
   ['diagnostico', ['app/scripts/diag-telas.js'], /suite de teste/],
+  ['varredura de UI (saiu no pacote em 02/12)', ['app/scripts/varrer-defeitos-ui.js'], /suite de teste/],
   ['ferramentas do laboratorio', ['ferramentas/supabase-falso.js'], /laboratorio/],
   ['o build copiando a si mesmo', ['instalador/pacote/x.js'], /copiando a si mesmo/],
   ['zip de execucao anterior', ['antigo.zip'], /zip de execucao anterior/],

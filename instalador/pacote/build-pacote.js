@@ -91,7 +91,10 @@ const EXCLUIR_ARQUIVOS = new Set([
 ]);
 /* Dentro de app/scripts: suites e diagnosticos nao vao para producao. */
 function excluirScript(nome) {
-  return /^(testar-|diag-|medir-|verificar-|capturar-|patch-fetch)/.test(nome);
+  // varrer- entrou em 02/12/2026: varrer-defeitos-ui.js e' diagnostico de
+  // interface (sobe Chrome via CDP) e saiu no pacote por esquecimento — a
+  // conferencia do proprio empacotador pegou.
+  return /^(testar-|diag-|medir-|verificar-|capturar-|varrer-|patch-fetch)/.test(nome);
 }
 
 function contar(diretorio) {
