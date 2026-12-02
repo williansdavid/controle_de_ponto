@@ -365,6 +365,16 @@ function diasUteisEntre(de, ate) {
  * sobre o MESMO instante. Duas chamadas com `new Date()` interno poderiam cair
  * em dias diferentes se o script rodasse na virada da meia-noite.
  */
+// A FONTE DO CALENDARIO E' COMPARTILHADA. Antes, o seed calculava as datas
+// dos cenarios recuando N dias uteis de hoje e cada suite fazia a MESMA conta
+// por conta propria. Funcionava 90% do tempo e quebrava na virada do mes:
+// em 02/12/2026 DU-1 caiu em dezembro e DU-2/DU-3/DU-4 em novembro, partindo
+// o backlog em dois meses (7 falhas de bateria, nenhuma no produto).
+// Agora existe um modulo so' (app/backend/src/compartilhado/calendario-
+// cenarios.js) que responde "onde os cenarios caem" e o seed e as suites
+// perguntam a ele.
+const { calendario } = require('../backend/src/compartilhado/calendario-cenarios.js');
+
 function diasUteisAtras(quantidade, referencia) {
   const d = referencia ? new Date(referencia.getTime()) : new Date();
   let encontrados = 0;
@@ -571,7 +581,7 @@ function montarBlocos(referencia) {
   // Calculadas ANTES do grupo do mes anterior, para que o filtro funcione.
   // A referencia e a mesma, entao DU-4 daqui e o mesmo DU-4 do grupo 3.
   const datasCenario = new Set(
-    PLANO.map((bloco) => diasUteisAtras(bloco.diaUtil, referencia))
+    PLANO.map((bloco) => calendario(referencia)['DU' + bloco.diaUtil])
   );
 
   // --- 1) mes anterior inteiro -------------------------------------------
@@ -589,7 +599,11 @@ function montarBlocos(referencia) {
   // Nos dias normais do mes (2 em diante) os dois meses sao diferentes: o
   // mes anterior tem as excecoes, o mes corrente tem os 3 cenarios. Nada
   // muda nesse caso.
-  const mesDoDU4 = diasUteisAtras(4, referencia).slice(0, 7);
+  // O calendario decide em QUAL mes os cenarios caem (o corrente, se ja' tem 4
+  // dias uteis ocorridos; senao o anterior). Antes essa decisao era implicita
+  // no recuo de dias uteis e ficava errada sempre que atravessava a virada.
+  const CEN = calendario(referencia);
+  const mesDoDU4 = CEN.mes;
   const excecoesColidem = mesDoDU4 === mesAnt;
 
   const diasMesAnt = diasUteisDoMes(mesAnt);
@@ -637,10 +651,23 @@ function montarBlocos(referencia) {
   // SEM ESTE BLOCO O SEED QUEBRA: com o mes anterior semeado, o inicio da
   // contagem recua para ele e todo dia util anterior a DU-4 passaria a contar
   // como pendencia por `sem_marcacao`. As seis suites esperam backlog 3.
-  const dataDU4 = diasUteisAtras(4, referencia);
-  const dataDU5 = diasUteisAtras(5, referencia);
-  const primeiroDoMes = mesCorrente + '-01';
-  const diasInicio = diasUteisEntre(primeiroDoMes, dataDU5);
+  const dataDU4 = CEN.DU4;
+  const dataDU5 = (() => {
+    // O dia util anterior a DU-4, no mesmo mes quando existir. Antes era
+    // diasUteisAtras(5), que atravessa a virada e saia do mes.
+    const uteis = diasUteisEntre(mesDoDU4 + '-01', dataDU4);
+    return uteis.length >= 2 ? uteis[uteis.length - 2] : null;
+  })();
+  // O grupo "inicio do mes" existe para o comeco do MES CORRENTE nao virar
+  // pendencia falsa de sem_marcacao. Ele so' faz sentido quando os cenarios
+  // estao no mes corrente: se estao no ANTERIOR, o grupo 1 ja' semeou aquele
+  // mes inteiro e repetir aqui duplicaria marcacoes (medido: 408 duplicadas
+  // e 6 registros fora de ordem).
+  const primeiroDoMes = CEN.mes + '-01';
+  const mesCorrenteIgual = CEN.mes === mesCorrente;
+  const diasInicio = (mesCorrenteIgual && dataDU5)
+    ? diasUteisEntre(primeiroDoMes, dataDU5)
+    : [];
 
   if (diasInicio.length > 0) {
     resumoInicioMes.de = diasInicio[0];
@@ -656,8 +683,11 @@ function montarBlocos(referencia) {
   }
 
   // --- 3) cenarios DU-4 a DU-1 -------------------------------------------
+  // Datas vindas do calendario, nao recalculadas aqui.
+  const dataDoCenario = { 4: CEN.DU4, 3: CEN.DU3, 2: CEN.DU2, 1: CEN.DU1 };
   for (const bloco of PLANO) {
-    const data = diasUteisAtras(bloco.diaUtil, referencia);
+    const data = dataDoCenario[bloco.diaUtil];
+    if (!data) throw new Error('cenario sem data: DU-' + bloco.diaUtil);
     blocos.push({
       data,
       rotulo: bloco.rotulo,
@@ -666,7 +696,7 @@ function montarBlocos(referencia) {
     });
   }
 
-  return { blocos, excecoesAplicadas, resumoMesAnterior, resumoInicioMes, mesCorrente, mesAnt, dataDU4 };
+  return { blocos, excecoesAplicadas, resumoMesAnterior, resumoInicioMes, mesCorrente, mesAnt, dataDU4, calendario: CEN };
 }
 
 /**
@@ -1067,19 +1097,24 @@ function main() {
     console.log('  ' + linha.mes + ' : ' + linha.n);
   }
 
-  console.log('\nDatas dos cenarios (todas devem ser dia util):');
+  console.log('\nDatas dos cenarios (todas devem ser dia util e do MESMO mes):');
   let todosUteis = true;
+  const mesDosCenarios = plano.calendario.mes;
   for (const bloco of PLANO) {
-    const data = diasUteisAtras(bloco.diaUtil, referencia);
+    const data = plano.calendario['DU' + bloco.diaUtil];
+    if (data.slice(0, 7) !== mesDosCenarios) todosUteis = false;
     const [a, m, dia] = data.split('-').map(Number);
     const dow = new Date(a, m - 1, dia).getDay();
     const util = dow >= 1 && dow <= 5;
     if (!util) todosUteis = false;
     console.log('  DU-' + bloco.diaUtil + ': ' + data + ' (' +
       ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sab'][dow] + ')' +
-      (util ? '' : '  <-- NAO E DIA UTIL'));
+      (util ? '' : '  <-- NAO E DIA UTIL') +
+      (data.slice(0, 7) !== mesDosCenarios ? '  <-- FORA DO MES ' + mesDosCenarios : ''));
   }
 
+  console.log('\nMes dos cenarios: ' + mesDosCenarios +
+    (plano.calendario.usouMesAnterior ? '  (inicio de mes: usou o anterior)' : ''));
   console.log('\nPendencias plantadas no mes anterior (para a triagem de ' +
     plano.mesAnt + '):');
   if (plano.excecoesAplicadas.length === 0) {

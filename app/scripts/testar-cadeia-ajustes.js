@@ -90,6 +90,8 @@
 
 const path = require('node:path');
 
+const { calendario } = require('../backend/src/compartilhado/calendario-cenarios.js');
+
 const BASE = process.env.PONTO_URL || 'http://127.0.0.1:3000';
 
 let passou = 0;
@@ -235,12 +237,13 @@ async function main() {
   // coincidem em dia normal e divergem na virada do mes: rodando em 01/12,
   // DU-1 e 30/11 e os cenarios ficam em novembro, enquanto hoje.slice(0,7)
   // daria 2026-12 — consulta no mes errado, backlog sempre 0.
-  const mes = diasUteisAtras(1).slice(0, 7);
+  const mes = calendario().mes;
 
+  const CEN = calendario();
   const CANDIDATOS = [
-    { colaboradorId: 3, nome: 'Carla Menezes Souza', data: diasUteisAtras(2), rotulo: 'DU-2' },
-    { colaboradorId: 2, nome: 'Bruno Costa Lima', data: diasUteisAtras(3), rotulo: 'DU-3' },
-    { colaboradorId: 4, nome: 'Diego Almeida', data: diasUteisAtras(1), rotulo: 'DU-1' },
+    { colaboradorId: 3, nome: 'Carla Menezes Souza', data: CEN.DU2, rotulo: 'DU-2' },
+    { colaboradorId: 2, nome: 'Bruno Costa Lima', data: CEN.DU3, rotulo: 'DU-3' },
+    { colaboradorId: 4, nome: 'Diego Almeida', data: CEN.DU1, rotulo: 'DU-1' },
   ];
 
   console.log('Contexto da execucao');

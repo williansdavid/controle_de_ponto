@@ -86,6 +86,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 
+const { calendario } = require('../backend/src/compartilhado/calendario-cenarios.js');
+
 const BASE = process.env.PONTO_URL || 'http://127.0.0.1:3000';
 const ADMIN = 6;
 // v2 (01/12/2026) — 15s nao bastava: gerar o espelho de 8 paginas leva
@@ -278,12 +280,14 @@ function prepararCenario(banco, pastaRelatorios, mes) {
 async function main() {
   console.log('\nTeste do relatorio em PDF\n');
 
-  const hoje = formatarData(new Date());
-  const mes = hoje.slice(0, 7);
+  const CEN = calendario();
+  const hoje = CEN.hoje;
+  // Mes dos cenarios (o mesmo que o seed usa), nao o mes de hoje.
+  const mes = CEN.mes;
 
-  const DU2 = diasUteisAtras(2);
-  const DU3 = diasUteisAtras(3);
-  const DU1 = diasUteisAtras(1);
+  const DU2 = CEN.DU2;
+  const DU3 = CEN.DU3;
+  const DU1 = CEN.DU1;
 
   console.log('Contexto da execucao');
   console.log('  hoje        : ' + hoje);

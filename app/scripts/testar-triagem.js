@@ -81,6 +81,10 @@
 //
 // Uso: node testar-triagem.js
 // ============================================================================
+// O calendario dos cenarios vem do MESMO modulo que o seed usa, para que as
+// duas pontas nunca discordem sobre onde os cenarios caem.
+const { calendario } = require('../backend/src/compartilhado/calendario-cenarios.js');
+
 const BASE = process.env.PONTO_URL || 'http://127.0.0.1:3000';
 
 let passou = 0;
@@ -326,8 +330,12 @@ async function main() {
   // coincidem em dia normal e divergem na virada do mes: rodando em 01/12,
   // DU-1 e 30/11 e os cenarios ficam em novembro, enquanto hoje.slice(0,7)
   // daria 2026-12 — consulta no mes errado, backlog sempre 0.
-  const mes = diasUteisAtras(1).slice(0, 7);
-  const dataFeriadoTeste = diasUteisAtras(3);
+  // MES DOS CENARIOS, e nao "mes de DU-1" por recuo proprio: quem decide e' o
+  // calendario compartilhado, o mesmo que o seed usa. Antes as duas contas
+  // eram separadas e divergiam na virada do mes (backlog 1 em vez de 3).
+  const CEN = calendario();
+  const mes = CEN.mes;
+  const dataFeriadoTeste = CEN.DU2;
   const domingo = domingoAnterior();
   const futuroNoMes = diaFuturoDentroDoMes(mes);
   const futuro = primeiroDiaUtilDepois(mes);
@@ -335,16 +343,16 @@ async function main() {
   const CARLA = 3;
   const BRUNO = 2;
   const ADMIN = 6;
-  const dataCarla = diasUteisAtras(2);
-  const dataBruno = diasUteisAtras(3);
+  const dataCarla = CEN.DU2;
+  const dataBruno = CEN.DU3;
 
   console.log('Contexto da execucao');
   console.log('  hoje          : ' + hoje);
   console.log('  mes           : ' + mes);
-  console.log('  DU-4 (completo): ' + diasUteisAtras(4));
+  console.log('  DU-4 (completo): ' + CEN.DU4);
   console.log('  DU-3 (Bruno)  : ' + dataBruno);
   console.log('  DU-2 (Carla)  : ' + dataCarla);
-  console.log('  DU-1 (Diego)  : ' + diasUteisAtras(1));
+  console.log('  DU-1 (Diego)  : ' + CEN.DU1);
   console.log('  domingo usado : ' + domingo);
   console.log('  futuro no mes : ' + (futuroNoMes || '(mes ja terminou)'));
   console.log('  futuro real   : ' + futuro);
@@ -443,7 +451,7 @@ async function main() {
     pendenciaNoDomingo === undefined,
     pendenciaNoDomingo ? 'gerou ' + pendenciaNoDomingo.tipo : '');
 
-  const dataDU4 = diasUteisAtras(4);
+  const dataDU4 = CEN.DU4;
   const antesDoInicio = pendencias.filter((p) => p.data < dataDU4);
   verificar('Nenhuma pendencia antes de DU-4 (' + dataDU4 + ')',
     antesDoInicio.length === 0,

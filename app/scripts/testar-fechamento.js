@@ -125,6 +125,8 @@
 // ============================================================================
 const path = require('node:path');
 
+const { calendario } = require('../backend/src/compartilhado/calendario-cenarios.js');
+
 const BASE = process.env.PONTO_URL || 'http://127.0.0.1:3000';
 
 let passou = 0;
@@ -209,14 +211,18 @@ const ADMIN = 6;
 async function main() {
   console.log('\nTeste do fechamento de periodo\n');
 
-  const hoje = formatarData(new Date());
-  const mes = hoje.slice(0, 7);
+  const CEN = calendario();
+  const hoje = CEN.hoje;
+  // MES DOS CENARIOS: e' o mes em que as marcacoes e as pendencias plantadas
+  // vivem. Antes era o mes de hoje, e quando os cenarios caiam no mes anterior
+  // (inicio de mes) a suite fechava um mes sem dados e as contagens mudavam.
+  const mes = CEN.mes;
   const intervalo = intervaloTodoMes(mes);
 
   const CARLA = 3;
   const BRUNO = 2;
-  const dataCarla = diasUteisAtras(2);
-  const dataBruno = diasUteisAtras(3);
+  const dataCarla = CEN.DU2;
+  const dataBruno = CEN.DU3;
 
   // --------------------------------------------------------------------------
   // v3 — DATA DENTRO DO MES QUE A SUITE FECHA
@@ -231,10 +237,14 @@ async function main() {
   // --------------------------------------------------------------------------
   const dataMes = intervalo.de;
 
-  const [anoAtual, mesAtualNum] = mes.split('-').map(Number);
-  const proximoMes = mesAtualNum === 12
-    ? (anoAtual + 1) + '-01'
-    : anoAtual + '-' + String(mesAtualNum + 1).padStart(2, '0');
+  // MES FUTURO tem que ser futuro em relacao a HOJE, nao ao mes dos cenarios.
+  // Com o calendario, o mes dos cenarios pode ser o ANTERIOR (inicio de mes);
+  // derivar o "futuro" dele dava exatamente o mes corrente, que e' passado, e
+  // a rota respondia 409 FECHADO em vez de 400 MES_FUTURO.
+  const [anoHoje, mesHojeNum] = hoje.split('-').map(Number);
+  const proximoMes = mesHojeNum === 12
+    ? (anoHoje + 1) + '-01'
+    : anoHoje + '-' + String(mesHojeNum + 1).padStart(2, '0');
 
   // ==========================================================================
   // Registro de tudo que esta execucao cria — para desfazer ao final.

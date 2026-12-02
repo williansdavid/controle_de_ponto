@@ -63,6 +63,8 @@
 
 const { obterBanco } = require('../backend/src/config/banco.js');
 
+const { calendario } = require('../backend/src/compartilhado/calendario-cenarios.js');
+
 const BASE = process.env.PONTO_URL || 'http://127.0.0.1:3000';
 const TIMEOUT_MS = 15000;
 
@@ -219,7 +221,10 @@ async function principal() {
   console.log('Contexto da execucao');
 
   const HOJE = hojeLocal();
-  const DU2 = diaUtilAnterior(2);
+  // DU-2 vem do calendario compartilhado: recuar 2 dias uteis de hoje aponta
+  // para fora do mes dos cenarios sempre que a virada do mes cai no meio, e a
+  // suite media um dia que o seed nao preparou ("Carla comeca pendente: ok").
+  const DU2 = calendario().DU2;
   const MES = DU2.slice(0, 7);
 
   console.log('  hoje : ' + HOJE);

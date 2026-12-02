@@ -72,6 +72,8 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
+const { calendario } = require('../backend/src/compartilhado/calendario-cenarios.js');
+
 const BASE = process.env.PONTO_URL || 'http://127.0.0.1:3000';
 const ADMIN = 6;
 const NAO_ADMIN = 1;
@@ -238,8 +240,10 @@ function prepararCenario(banco, pastaRelatorios, mes) {
 async function main() {
   console.log('\nTeste da ciencia do espelho (via assinada)\n');
 
-  const hoje = formatarData(new Date());
-  const mes = hoje.slice(0, 7);
+  const CEN = calendario();
+  const hoje = CEN.hoje;
+  // Mes dos cenarios (o mesmo que o seed usa), nao o mes de hoje.
+  const mes = CEN.mes;
 
   console.log('Contexto da execucao');
   console.log('  hoje        : ' + hoje);

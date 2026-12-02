@@ -67,6 +67,8 @@
 // Uso: node testar-calculo.js
 // ============================================================================
 
+const { calendario } = require('../backend/src/compartilhado/calendario-cenarios.js');
+
 const BASE = process.env.PONTO_URL || 'http://127.0.0.1:3000';
 const calculo = require('../backend/src/dominio/calculo.js');
 const { obterBanco, fecharBanco } = require('../backend/src/config/banco.js');
@@ -445,9 +447,10 @@ async function testarApi() {
   console.log('\n=== API ===\n');
 
   // As datas vem do MESMO criterio do re-seed: dias uteis relativos.
-  const dataDU1 = diasUteisAtras(1);
-  const dataDU2 = diasUteisAtras(2);
-  const dataDU3 = diasUteisAtras(3);
+  const CEN = calendario();
+  const dataDU1 = CEN.DU1;
+  const dataDU2 = CEN.DU2;
+  const dataDU3 = CEN.DU3;
 
   // ---------------------------------------------- dia com ciclo completo
   console.log('GET /api/calculo/dia (Ana, ciclo completo em ' + dataDU1 + ')');
@@ -620,7 +623,7 @@ async function testarApi() {
 async function main() {
   console.log('\nTeste do calculo de horas\n');
 
-  const mes = diasUteisAtras(1).slice(0, 7);
+  const mes = calendario().mes;
   const desdeData = diasUteisAtras(4);
 
   console.log('Contexto da execucao');
