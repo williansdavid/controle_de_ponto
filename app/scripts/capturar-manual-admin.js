@@ -20,6 +20,10 @@ const fs = require('node:fs');
 const BASE = process.env.PONTO_URL || 'http://127.0.0.1:3000';
 const DESTINO = process.argv[2] || 'app/frontend/img/manual-admin';
 
+// Mes em que o seed gravou as batidas. As figuras do manual precisam ser do
+// MESMO mes e da MESMA pessoa; mes vazio gera figura que nao ensina nada.
+const MES_DADOS = process.env.MES_DADOS || '2026-11';
+
 const TELAS = [
   ['02-painel', 'dashboard'],
   ['03-colaboradores', 'colaboradores'],
@@ -28,6 +32,9 @@ const TELAS = [
   ['06-fechamento', 'fechamento'],
   ['07-relatorios', 'relatorios'],
   ['08-auditoria', 'auditoria'],
+  // v12 (02/12/2026): tela Batidas, criada para ver e corrigir horario que o
+  // sistema considera normal. Entrou no manual como secao 20.
+  ['09-batidas', 'batidas'],
 ];
 
 async function loginNaPagina(page) {
@@ -71,9 +78,34 @@ async function loginNaPagina(page) {
     if (estado !== 'ok') { console.log(arq + ' | LOGIN FALHOU'); continue; }
     // 3) rota no hash
     await page.goto(BASE + '/#/' + rota, { waitUntil: 'domcontentloaded' });
+    // 3b) MES COM DADOS GRAVADOS.
+    //
+    // DEFEITO DA CAPTURA ANTERIOR (02/12/2026): a tela Batidas saiu VAZIA
+    // ("Nenhuma batida no periodo"). O seed grava em novembro e a tela abre
+    // em dezembro, entao a figura do manual ilustrava um estado vazio que o
+    // cliente nao vai encontrar. Antes de recarregar, alinhamos o mes com o
+    // que existe no banco — sempre no MESMO mes das outras figuras.
+    await page.evaluate((mes) => {
+      try { sessionStorage.setItem('ponto.mes.operacao', mes); } catch (e) { /* ignora */ }
+    }, MES_DADOS);
+
     // 4) remonta com sessao
     await page.reload({ waitUntil: 'networkidle2' });
-    await new Promise((r) => setTimeout(r, 2200));
+    // ESPERAR A CARGA ACABAR, nao so' 2,2s fixos.
+    //
+    // DEFEITO DA CAPTURA (02/12/2026): o Painel saiu com "Carregando o painel"
+    // e um spinner. Tempo fixo nao serve: o painel faz tres requisicoes e num
+    // banco semeado pode passar dos 2,2s. Esperamos o spinner sumir (ate' 15s)
+    // e, se nao sumir, avisamos em vez de entregar figura errada.
+    try {
+      await page.waitForFunction(
+        () => !document.querySelector('.carregando, [class*="carregando"], .spinner, [class*="spinner"]'),
+        { timeout: 15000 }
+      );
+    } catch (e) {
+      console.log(arq + ' | AVISO: ainda carregando apos 15s');
+    }
+    await new Promise((r) => setTimeout(r, 600));
 
     const info = await page.evaluate(() => {
       const h = document.querySelector('h1');

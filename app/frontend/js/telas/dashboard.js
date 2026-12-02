@@ -85,7 +85,17 @@
     var tokenAdmin = sessao.token;
 
     var estado = {
-      mes: C.mesAtual(),
+      // MESMO MES DE TRABALHO DAS OUTRAS TELAS (02/12/2026).
+      // O Painel abria no mes do calendario e a Triagem no mes guardado:
+      // o painel dizia "1 pendencia em dezembro" e a triagem abria vazia em
+      // novembro. Agora os dois leem a mesma chave.
+      mes: (function () {
+        try {
+          var g = sessionStorage.getItem('ponto.mes.operacao');
+          if (g && /^\d{4}-(0[1-9]|1[0-2])$/.test(g)) return g;
+        } catch (e) { /* ignora */ }
+        return C.mesAtual();
+      })(),
       carregando: true,
       erro: null,
       resumo: null,
@@ -135,6 +145,7 @@
         'aria-label': 'Mês de referência',
       });
       entradaMes.addEventListener('change', function () {
+        try { sessionStorage.setItem('ponto.mes.operacao', entradaMes.value); } catch (e) { /* ignora */ }
         if (!entradaMes.value) {
           entradaMes.value = estado.mes;
           return;

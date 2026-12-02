@@ -84,6 +84,32 @@
     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
   }
 
+  /**
+   * Mes de abertura: o MESMO que Fechamento, Relatorios e Triagem usam.
+   *
+   * DEFEITO (02/12/2026): esta tela abria sempre no mes do calendario. Quem
+   * vem de Fechamento em novembro e clica em Batidas caia em dezembro, via
+   * "Nenhuma batida no periodo" e concluia que a tela nao funcionava — foi
+   * exatamente o que aconteceu na captura do manual, que saiu vazia.
+   *
+   * A chave 'ponto.mes.operacao' ja' e' o mes de trabalho compartilhado pelas
+   * outras telas. Ler dela mantem o sistema coerente: uma pessoa, um mes.
+   */
+  var CHAVE_MES_OPERACAO = 'ponto.mes.operacao';
+  var RE_MES_VALIDO = /^\d{4}-(0[1-9]|1[0-2])$/;
+
+  function mesDeAbertura() {
+    try {
+      var guardado = sessionStorage.getItem(CHAVE_MES_OPERACAO);
+      if (guardado && RE_MES_VALIDO.test(guardado)) return guardado;
+    } catch (e) { /* ignora */ }
+    return mesAtual();
+  }
+
+  function gravarMesOperacao(mes) {
+    try { sessionStorage.setItem(CHAVE_MES_OPERACAO, mes); } catch (e) { /* ignora */ }
+  }
+
   function montar(container) {
     var sessao = lerSessaoAdmin();
     if (!sessaoValida(sessao)) {
@@ -97,7 +123,7 @@
     var estado = {
       carregando: true,
       erro: null,
-      mes: mesAtual(),
+      mes: mesDeAbertura(),
       colaboradorId: '',
       tipo: '',
       situacao: '',
@@ -232,6 +258,7 @@
       mes.addEventListener('change', function () {
         if (!mes.value) return;
         estado.mes = mes.value;
+        gravarMesOperacao(estado.mes);
         carregar();
       });
 
