@@ -61,32 +61,87 @@ checa('arquivo foi criado', fs.existsSync(caminho));
 const lido = conf.ler(pasta);
 checa('le o CNPJ gravado', lido.cnpj === '11222333000181', lido.cnpj);
 checa('arquivo passa a existir', lido.existe === true);
-// O ARQUIVO recebe os padroes (fica completo e legivel para o dono), mas
-// ler() NAO os trata como configuracao: url/chave resolvidas ficam vazias e
-// consultar() devolve sem_chave, que bloqueia a administracao. Foi medido:
-// tratar o texto de exemplo como configuracao abria a administracao de um
-// pacote nao ativado.
-// O arquivo NAO recebe mais o texto de exemplo: ele congelaria a
-// configuracao e impediria a troca por variavel de ambiente ou por padrao
-// novo do pacote (medido: com o exemplo gravado, PONTO_SUPABASE_URL era
-// ignorada). O arquivo guarda so' o que varia por instalacao — o CNPJ.
+// O ARQUIVO nao congela url/chave: valor de exemplo gravado seria lido como
+// configuracao e impediria a troca por variavel de ambiente (medido: com o
+// exemplo no arquivo, PONTO_SUPABASE_URL era ignorada). O arquivo guarda so'
+// o que varia por instalacao — o CNPJ.
 const textoArquivo = fs.readFileSync(caminho, 'utf8');
 checa('arquivo NAO congela url/chave de exemplo',
   !/SEU-PROJETO/.test(textoArquivo) && !/SUA_CHAVE/.test(textoArquivo),
   textoArquivo);
 checa('arquivo guarda o CNPJ (o que varia por instalacao)',
   /cnpj=11222333000181/.test(textoArquivo), textoArquivo);
-checa('ler() nao trata os padroes como configuracao',
-  lido.url === '' && lido.chave === '',
-  JSON.stringify({ url: lido.url, chave: lido.chave }));
-checa('padroes crus ficam disponiveis para diagnostico',
-  /SEU-PROJETO/.test(lido.url_bruta) && /SUA_CHAVE/.test(lido.chave_bruta));
+
+// O PADRAO do pacote agora tem valores REAIS (projeto xcdmscuerflngkbqegpv).
+// "Nao configurado" so' acontece quando o pacote ainda tem os marcadores de
+// exemplo, e isso e' controlado por variavel de ambiente. Por isso o teste
+// recarrega o modulo com env — a constante e' lida na carga.
+function lerComEnv(env) {
+  const antes = {
+    u: process.env.PONTO_SUPABASE_URL,
+    c: process.env.PONTO_SUPABASE_CHAVE,
+  };
+  const alvo = require.resolve('../backend/src/licenca/configuracao.js');
+  delete require.cache[alvo];
+
+  if (env.url === undefined) delete process.env.PONTO_SUPABASE_URL;
+  else process.env.PONTO_SUPABASE_URL = env.url;
+  if (env.chave === undefined) delete process.env.PONTO_SUPABASE_CHAVE;
+  else process.env.PONTO_SUPABASE_CHAVE = env.chave;
+
+  try {
+    const mod = require('../backend/src/licenca/configuracao.js');
+    return mod;
+  } finally {
+    if (antes.u === undefined) delete process.env.PONTO_SUPABASE_URL;
+    else process.env.PONTO_SUPABASE_URL = antes.u;
+    if (antes.c === undefined) delete process.env.PONTO_SUPABASE_CHAVE;
+    else process.env.PONTO_SUPABASE_CHAVE = antes.c;
+    delete require.cache[alvo];
+  }
+}
+
+// 1. Arquivo com valores de exemplo + PADRAO real: o exemplo do ARQUIVO e'
+//    ignorado e vale o PADRAO. E' o caso do licenca.ini que o dono tinha em
+//    C:\sistema\Controle_de_Ponto antes do git pull.
+const pacoteReal = lerComEnv({});
+const comExemplo = fs.readFileSync(caminho, 'utf8');
+fs.writeFileSync(caminho, comExemplo.split('\n').map((l) =>
+  l.startsWith('url=') ? 'url=https://SEU-PROJETO.supabase.co'
+  : l.startsWith('chave=') ? 'chave=sb_publishable_SUA_CHAVE_AQUI'
+  : l).join('\n'), 'utf8');
+const lidoExemplo = pacoteReal.ler(pasta);
+checa('exemplo no ARQUIVO e ignorado: vale o PADRAO do pacote',
+  lidoExemplo.url === pacoteReal.PADRAO.url && lidoExemplo.chave === pacoteReal.PADRAO.chave,
+  JSON.stringify({ url: lidoExemplo.url, chave: lidoExemplo.chave }));
+checa('com PADRAO real, o pacote fica configurado mesmo com exemplo no arquivo',
+  lidoExemplo.configurado === true);
+
+// 2. PADRAO de exemplo (pacote nao ativado) -> configurado=false.
+//    Sem isso o pacote entregue por engano abriria a administracao: a
+//    consulta cairia em 'offline', que NAO bloqueia.
+const pacoteSemAtivar = lerComEnv({
+  url: 'https://SEU-PROJETO.supabase.co',
+  chave: 'sb_publishable_SUA_CHAVE_AQUI',
+});
+const lidoSemAtivar = pacoteSemAtivar.ler(pasta);
+checa('PADRAO de exemplo (pacote nao ativado): configurado=false',
+  lidoSemAtivar.configurado === false,
+  'configurado=' + lidoSemAtivar.configurado);
+checa('pacote nao ativado resolve url vazia (leva a sem_chave)',
+  lidoSemAtivar.url === '' && lidoSemAtivar.chave === '',
+  JSON.stringify({ url: lidoSemAtivar.url, chave: lidoSemAtivar.chave }));
+
+// volta o arquivo ao estado que o resto do arquivo espera
+fs.writeFileSync(caminho, comExemplo, 'utf8');
 
 /* ---------------------------------------------------------------------- */
 /* 4. configurado=false enquanto os padroes do pacote nao forem trocados  */
 /* ---------------------------------------------------------------------- */
-checa('com CNPJ mas chave de exemplo: NAO esta configurado',
-  lido.configurado === false,
+// Com o PADRAO do pacote ja' preenchido, um arquivo so' com CNPJ herda a
+// url/chave reais e FICA configurado. "Nao configurado" e' o caso do
+// PADRAO de exemplo, coberto acima com lerComEnv.
+checa('com CNPJ e PADRAO real: configurado', lido.configurado === true,
   'configurado=' + lido.configurado + ' padroes=' + lido.padroesSubstituidos);
 
 /* ---------------------------------------------------------------------- */
