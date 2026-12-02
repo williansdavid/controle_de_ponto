@@ -155,7 +155,7 @@ function principal() {
 
   /* documentacao viva vai junto: e o que permite retomar o projeto depois,
    * e o manual do administrador que o cliente abre pelo botao. */
-  const docsQueFicam = ['ROADMAP.md', 'PLANO-DE-TESTES.md', 'README.md'];
+  const docsQueFicam = ['ROADMAP.md', 'PLANO-DE-TESTES.md', 'README.md', 'ONDE-FICAM-OS-ARQUIVOS.md'];
   for (const d of docsQueFicam) {
     const de = path.join(RAIZ, 'docs', d);
     if (fs.existsSync(de)) {

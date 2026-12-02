@@ -232,6 +232,52 @@ $BancoDestino = Join-Path $PastaDados 'ponto.db'
 
 $instalacaoNova = -not (Test-Path -LiteralPath $BancoDestino)
 
+# ---------------------------------------------------------------------------
+# RECUPERACAO DO BANCO DE UMA DESINSTALACAO ANTERIOR
+#
+# O desinstalador (desinstalar.ps1, passo 3) NAO apaga o banco: ele MOVE
+# dados\ para <Destino>-dados-backup e apaga app/runtime/instalador. Sem esta
+# recuperacao, reinstalar no mesmo destino criava um banco NOVO e os dados do
+# cliente ficavam no backup, invisiveis. Medido no teste do dono em 02/12/2026.
+#
+# A recuperacao e' automatica de proposito: quem desinstalou e reinstalou
+# espera encontrar tudo como estava, e o backup tem nome previsivel. O aviso
+# e' alto porque reativar banco de outro cliente nao pode ser silencioso.
+# ---------------------------------------------------------------------------
+$PastaBackup = "$DestinoAbsoluto-dados-backup"
+
+if ($instalacaoNova -and (Test-Path -LiteralPath $PastaBackup)) {
+    $bancoNoBackup = Join-Path $PastaBackup 'ponto.db'
+    if (Test-Path -LiteralPath $bancoNoBackup) {
+        Write-Host ''
+        Write-Host '  ATENCAO: encontrei um banco de uma desinstalacao anterior.' -ForegroundColor Yellow
+        Write-Host "    Origem: $PastaBackup" -ForegroundColor Yellow
+        Write-Host '    Reinstalar no mesmo destino recupera os dados (colaboradores,' -ForegroundColor DarkGray
+        Write-Host '    marcacoes, escalas) que estavam nesse banco.' -ForegroundColor DarkGray
+        Write-Host ''
+
+        $recuperar = $true
+        if (-not $SemPerguntas) {
+            $resp = Read-Host '  Recuperar esse banco? [S/n]'
+            if ($resp -and $resp.Trim().ToLower().StartsWith('n')) { $recuperar = $false }
+        }
+
+        if ($recuperar) {
+            Copy-Item -LiteralPath $PastaBackup -Destination $PastaDados -Recurse -Force
+            $instalacaoNova = -not (Test-Path -LiteralPath $BancoDestino)
+            if (-not $instalacaoNova) {
+                Ok 'banco anterior recuperado - inicializacao NAO sera executada'
+                Write-Host '    Colaboradores, marcacoes e escalas do backup estao no lugar.' -ForegroundColor DarkGray
+            } else {
+                Write-Host '    A recuperacao falhou: a inicializacao segue como instalacao nova.' -ForegroundColor Yellow
+            }
+        } else {
+            Ok 'banco anterior ignorado - sera criado um novo'
+            Write-Host "    O backup continua em $PastaBackup" -ForegroundColor DarkGray
+        }
+    }
+}
+
 if ($instalacaoNova) {
     Write-Host '    INSTALACAO NOVA: nao existe banco no destino.'
 } else {

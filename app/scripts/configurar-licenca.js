@@ -20,6 +20,7 @@
 // ============================================================================
 'use strict';
 
+const fs = require('node:fs');
 const path = require('node:path');
 const cnpj = require('../backend/src/licenca/cnpj.js');
 const conf = require('../backend/src/licenca/configuracao.js');
@@ -85,6 +86,7 @@ function sair(codigo, corpo) {
         '--mostrar        mostra a configuracao atual',
         '--finalizar      volta ao estado nao ativado (fim dos testes)',
         '--verificar      diz se o pacote pode ser gerado (nao grava nada)',
+        '--onde           mostra onde ficam o banco e o arquivo da licenca',
       ],
     });
   }
@@ -146,6 +148,54 @@ function sair(codigo, corpo) {
       url: c.padroesSubstituidos ? c.url : '(exemplo - NAO configurada)',
       chave: c.padroesSubstituidos ? 'definida' : '(exemplo - NAO configurada)',
       problemas,
+    });
+  }
+
+  // --onde: responde "onde ficam os arquivos" com caminho ABSOLUTO.
+  // Existe porque o dono instalou, testou e nao achou o banco nem o arquivo
+  // da licenca. Adivinhar caminho de instalacao e' o tipo de coisa que se
+  // resolve com um comando, nao com documentacao que ninguem le.
+  if (jaTem('--onde')) {
+    const conf = require('../backend/src/licenca/configuracao.js');
+    const caminhoLic = conf.caminhoArquivo(RAIZ);
+    const pastaDados = path.join(RAIZ, 'dados');
+    const caminhoBanco = path.join(pastaDados, 'ponto.db');
+
+    const existe = (p) => {
+      try { return fs.existsSync(p); } catch (_) { return false; }
+    };
+    const tamanho = (p) => {
+      try { return existe(p) ? fs.statSync(p).size : 0; } catch (_) { return 0; }
+    };
+    const mb = (b) => (b / 1048576).toFixed(2) + ' MB';
+
+    const c = conf.ler(RAIZ);
+
+    sair(0, {
+      ok: true,
+      raiz: RAIZ,
+      arquivos: {
+        banco: {
+          caminho: caminhoBanco,
+          existe: existe(caminhoBanco),
+          tamanho: existe(caminhoBanco) ? mb(tamanho(caminhoBanco)) : null,
+          // Os dois arquivos abaixo acompanham o banco. Copiar so' o .db com o
+          // servidor no ar pode perder transacao que ainda esta no WAL.
+          wal: existe(caminhoBanco + '-wal') ? caminhoBanco + '-wal' : null,
+          shm: existe(caminhoBanco + '-shm') ? caminhoBanco + '-shm' : null,
+        },
+        licenca: {
+          caminho: caminhoLic,
+          existe: existe(caminhoLic),
+          cnpj: c.cnpj ? cnpj.formatar(c.cnpj) : null,
+          configura: c.configurado,
+        },
+      },
+      backupDeDesinstalacao: existe(RAIZ + '-dados-backup')
+        ? RAIZ + '-dados-backup'
+        : null,
+      dica: 'Para alterar o CNPJ: node app/scripts/configurar-licenca.js ' +
+            '--cnpj "00.000.000/0000-00" --consultar',
     });
   }
 
