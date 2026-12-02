@@ -57,8 +57,8 @@ const path = require('node:path');
 // Ela NAO substitui o preenchimento abaixo: o pacote que vai para o cliente
 // nao tem variavel de ambiente definida, entao cai na constante.
 const PADRAO = {
-  url: process.env.PONTO_SUPABASE_URL || 'https://SEU-PROJETO.supabase.co',
-  chave: process.env.PONTO_SUPABASE_CHAVE || 'sb_publishable_SUA_CHAVE_AQUI',
+  url: process.env.PONTO_SUPABASE_URL || 'https://xcdmscuerflngkbqegpv.supabase.co',
+  chave: process.env.PONTO_SUPABASE_CHAVE || 'sb_publishable_hbvdKt5pYIJdiH5ldPqJMw_dLuLOYez',
 };
 
 const NOME_ARQUIVO = 'licenca.ini';
