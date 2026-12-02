@@ -55,13 +55,53 @@ node app/scripts/configurar-licenca.js --cnpj $CNPJ_TESTE \
 echo "   ok"
 
 echo "== servidor =="
+
+# ---------------------------------------------------------------------------
+# A PORTA PRECISA ESTAR LIVRE
+#
+# MEDIDO em 02/12/2026: um servidor de teste esquecido na 3997 fez o servidor
+# real nao subir (EADDRINUSE) e as suites falaram com o processo ERRADO — 83
+# falhas que pareciam regressao do produto e eram ambiente. O script nao
+# percebia porque o /api/ponto/relogio respondia (no outro processo).
+#
+# Duas guardas:
+#   1. se a porta estiver ocupada, escolhe a proxima livre;
+#   2. se o servidor nao subir, ABORTA — nunca rodar suites contra um servidor
+#      que nao e' o que este script subiu.
+# ---------------------------------------------------------------------------
+porta_livre() {
+  node -e "const n=require('node:net');const s=n.createServer();s.once('error',()=>process.exit(1));s.once('listening',()=>s.close(()=>process.exit(0)));s.listen($1,'127.0.0.1');" 2>/dev/null
+}
+
+PORTA_ORIGINAL=$PORTA
+tentativa=0
+while ! porta_livre "$PORTA"; do
+  echo "   porta $PORTA ocupada por outro processo; tentando $((PORTA+1))"
+  PORTA=$((PORTA+1))
+  tentativa=$((tentativa+1))
+  if [ $tentativa -gt 20 ]; then
+    echo "   ERRO: nenhuma porta livre entre $PORTA_ORIGINAL e $PORTA. Pare o que esta rodando." >&2
+    exit 1
+  fi
+done
+
 NODE_ENV=development node app/backend/src/servidor.js --porta "$PORTA" > /tmp/srv-suites.log 2>&1 &
 PID_SRV=$!
 
+SUBIU=0
 for i in $(seq 1 60); do
   sleep 0.5
-  if node -e "fetch('http://127.0.0.1:$PORTA/api/ponto/relogio').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))" 2>/dev/null; then break; fi
+  if node -e "fetch('http://127.0.0.1:$PORTA/api/ponto/relogio').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))" 2>/dev/null; then SUBIU=1; break; fi
+  # se o processo morreu, nao adianta esperar
+  if ! kill -0 "$PID_SRV" 2>/dev/null; then break; fi
 done
+
+if [ "$SUBIU" -ne 1 ]; then
+  echo "" >&2
+  echo "   ERRO: o servidor nao subiu na porta $PORTA. Nada foi testado." >&2
+  tail -5 /tmp/srv-suites.log >&2
+  exit 1
+fi
 
 if ! grep -q "Licenca: LIBERADA" /tmp/srv-suites.log; then
   echo "   ATENCAO: a licenca nao ficou LIBERADA."
@@ -73,7 +113,7 @@ echo "   ok (porta $PORTA)"
 TOTAL_OK=0; TOTAL_FALHA=0; FALHAS=""
 DOMINIO="testar-calculo testar-triagem testar-fechamento testar-relatorio testar-ciencia testar-ajuste-horario testar-cadeia-ajustes testar-admin testar-migracao"
 SEGURANCA="testar-admin-login testar-admin-escrita testar-senha testar-sessao"
-LICENCA="testar-cnpj testar-configuracao testar-licenca testar-licenca-middleware testar-configurar-licenca-cli testar-regras-pacote testar-listas-pacote testar-configurar-licenca-cli"
+LICENCA="testar-cnpj testar-configuracao testar-licenca testar-licenca-middleware testar-configurar-licenca-cli testar-regras-pacote testar-listas-pacote testar-licenca-ui"
 
 somar() {
   local L="$1" S="$2"

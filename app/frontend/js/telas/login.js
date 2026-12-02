@@ -316,6 +316,64 @@
     }
 
     /**
+     * Tela cheia de licenca bloqueada, com o botao "Consultar agora".
+     *
+     * Substitui o formulario de login no lugar (a pessoa nao tem o que digitar
+     * — a senha esta' certa, o problema e' outro). Ao liberar, volta para o
+     * login para ela entrar de novo, com a sessao limpa.
+     */
+    function mostrarLicencaBloqueada(erro) {
+      if (estado.contadorBloqueio) {
+        estado.contadorBloqueio.parar();
+        estado.contadorBloqueio = null;
+      }
+
+      var dados = (erro && erro.dados) || {};
+      var licenca = dados.licenca || {};
+
+      if (!global.TelasLicenca || typeof global.TelasLicenca.aviso !== 'function') {
+        // Sem a tela nova carregada, cai no aviso de sempre em vez de tela
+        // branca. Nunca deixar o cliente sem mensagem.
+        C.limpar(avisoArea);
+        var caixa = C.el('div', { classe: 'aviso aviso-erro' });
+        caixa.appendChild(C.el('span', {
+          classe: 'aviso-titulo',
+          texto: 'Sistema bloqueado',
+        }));
+        caixa.appendChild(document.createTextNode(
+          (erro && erro.mensagem) || 'Este sistema precisa de liberacao.'
+        ));
+        avisoArea.appendChild(caixa);
+        return;
+      }
+
+      var raiz = documentoPrincipal();
+      var tela = global.TelasLicenca.aviso({
+        estado: licenca.estado || (erro && erro.codigo),
+        mensagem: (erro && erro.mensagem) || '',
+        motivo: licenca.motivo || null,
+        aoLiberar: function () {
+          // Sessao limpa e de volta ao login: quem foi barrado nao tem sessao
+          // valida, e reaproveitar estado antigo daria erro confuso.
+          try { C.limpar(raiz); } catch (_) { /* ok */ }
+          global.location.reload();
+        },
+        aoVoltar: function () {
+          try { C.limpar(raiz); } catch (_) { /* ok */ }
+          global.location.reload();
+        },
+      });
+
+      C.limpar(raiz);
+      raiz.appendChild(tela);
+    }
+
+    /** Onde a tela de licenca substitui o login: o mesmo container do form. */
+    function documentoPrincipal() {
+      return (avisoArea && avisoArea.parentNode) || document.body;
+    }
+
+    /**
      * Verifica se uma tela existe antes de navegar.
      */
     function telaExiste(nome) {
@@ -405,6 +463,20 @@
           );
           return;
         } catch (eAdmin) {
+          // ---------------------------------------------------------------
+          // 402 LICENCA_BLOQUEADA: o sistema nao esta' liberado para este CNPJ.
+          //
+          // Tem que ser tratado ANTES do fallback para o balcao. Sem isto, a
+          // tentativa de admin falhava, o codigo seguia para o login de
+          // balcao com a mesma credencial, e a pessoa via "usuario ou senha
+          // invalidos" — mensagem errada para um problema que nao e' de senha.
+          // Foi o que o dono relatou no teste.
+          // ---------------------------------------------------------------
+          if (eAdmin.codigo === 'LICENCA_BLOQUEADA') {
+            mostrarLicencaBloqueada(eAdmin);
+            return;
+          }
+
           if (eAdmin.codigo === 'BLOQUEADO') {
             bloqueado = true;
             var esperaAdmin = 60;
@@ -437,6 +509,13 @@
         aposLogin(dados, 'colaborador');
 
       } catch (e) {
+        // Mesmo tratamento para o login de balcao: se a licenca bloqueia a
+        // rota, a pessoa precisa saber disso e poder reconsultar.
+        if (e.codigo === 'LICENCA_BLOQUEADA') {
+          mostrarLicencaBloqueada(e);
+          return;
+        }
+
         if (e.codigo === 'BLOQUEADO') {
           var espera = 60;
           if (Number.isFinite(e.esperar_segundos)) {

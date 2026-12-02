@@ -9,10 +9,15 @@ const { DatabaseSync } = require('node:sqlite');
 
 const RAIZ = path.resolve(__dirname, '..', '..', '..', '..');
 const PASTA_DADOS = path.join(RAIZ, 'dados');
-const CAMINHO_BANCO = path.join(PASTA_DADOS, 'ponto.db');
+// PONTO_BANCO permite apontar para outro arquivo. Existe para TESTE: uma
+// suite que sobe o proprio servidor precisa de um banco proprio, senao abre o
+// mesmo arquivo do servidor em execucao e derruba as suites seguintes.
+// MEDIDO em 02/12/2026: testar-licenca-ui compartilhou dados/ponto.db com o
+// servidor da bateria e as 9 suites de dominio caíram (84 falhas).
+const CAMINHO_BANCO = process.env.PONTO_BANCO || path.join(PASTA_DADOS, 'ponto.db');
 
 // Garante que a pasta de dados existe antes de abrir o banco
-if (!fs.existsSync(PASTA_DADOS)) {
+if (!process.env.PONTO_BANCO && !fs.existsSync(PASTA_DADOS)) {
   fs.mkdirSync(PASTA_DADOS, { recursive: true });
 }
 

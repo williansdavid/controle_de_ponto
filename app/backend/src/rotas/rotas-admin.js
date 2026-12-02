@@ -213,10 +213,27 @@ function registrarRotasAdmin(roteador, obterBanco, raizInstalacao) {
   // Corpo: { usuario, senha }
   // Devolve: { ok, tipo: 'admin', token, validadeSegundos, expiraEm, colaborador }
   // --------------------------------------------------------------------------
-  // LOGIN fica de proposito FORA da trava de licenca: e' o unico caminho
-  // para a tela mostrar o aviso de licenca ao administrador.
-  // Ele nao devolve dado de negocio, so' prova de identidade.
-  roteador.post('/api/admin/login', async (req, res) => {
+  // ---------------------------------------------------------------------------
+  // O LOGIN ADMINISTRATIVO TAMBEM PASSA PELA TRAVA DE LICENCA
+  //
+  // DEFEITO DESTA ENTREGA, medido no teste em 02/12/2026: eu tinha deixado
+  // esta rota FORA da trava, argumentando que "o login nao devolve dado de
+  // negocio, so' prova de identidade". O argumento nao se sustenta:
+  //
+  //   1. O login devolve QUEM e' o administrador (id, nome, usuario) e emite
+  //      um token de 30 minutos. Sessao emitida e' acesso concedido.
+  //   2. A justificativa era "a tela precisa mostrar o aviso". Mas agora o
+  //      front trata 402 e mostra o aviso com o botao "Consultar agora" —
+  //      ele NAO precisa de sessao para isso. O motivo deixou de existir.
+  //
+  // Medido: com a licenca bloqueada, POST /api/admin/login respondia 200 e
+  // entregava token. Corrigido.
+  //
+  // O LOGIN DE BALCAO (/api/ponto/login) continua SEM trava, e isso esta'
+  // certo: marcacao de ponto nunca e' bloqueada (Portaria MTP 671/2021,
+  // art. 74, I e IV).
+  // ---------------------------------------------------------------------------
+  roteador.post('/api/admin/login', comLicenca, async (req, res) => {
     const corpo = req.body || {};
 
     const usuarioBruto = corpo.usuario;

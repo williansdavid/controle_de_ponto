@@ -106,10 +106,14 @@ async function chama(estado, req = {}) {
 
   const culpados = arquivos.filter((f) => {
     const texto = fs.readFileSync(path.join(pastaRotas, f), 'utf8');
-    return /licenca\/middleware/.test(texto) && f !== 'rotas-admin.js';
+    // rotas-licenca.js e' o ARQUIVO DA PROPRIA LICENCA: ele precisa do
+    // middleware para ler e reconsultar o estado. O que importa e' que nenhuma
+    // rota de PONTO ou de outro dominio o importe.
+    const permitidos = ['rotas-admin.js', 'rotas-licenca.js'];
+    return /licenca\/middleware/.test(texto) && !permitidos.includes(f);
   });
 
-  checa('somente rotas-admin.js importa o middleware de licenca',
+  checa('somente rotas-admin.js e rotas-licenca.js importam o middleware',
     culpados.length === 0,
     'arquivos com import indevido: ' + culpados.join(', '));
 

@@ -1,0 +1,209 @@
+/* ==========================================================================
+   Aviso de licenca
+   --------------------------------------------------------------------------
+   Carregada depois de sistema.css de proposito: usa os tokens e as medidas
+   de la' e precisa vencer por ordem, sem !important (a licao do
+   .relatorios-pagina .relatorios-seta: especificidade ganha de ordem, entao
+   os seletores aqui usam a classe do container para nao depender de sorte).
+
+   Duas superficies:
+     .licenca-tela   tela cheia, substitui o login
+     .licenca-faixa  barra no topo, quando a tela abriu por outro caminho
+   ========================================================================== */
+
+.licenca-tela {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  padding: 32px 20px;
+  background: var(--fundo, #e8edf4);
+}
+
+.licenca-tela .licenca-caixa {
+  width: 100%;
+  max-width: 560px;
+  background: var(--cartao, #fff);
+  border-radius: 16px;
+  padding: 32px 28px 24px;
+  box-shadow:
+    0 1px 2px rgba(16, 24, 40, 0.06),
+    0 4px 8px rgba(16, 24, 40, 0.06),
+    0 12px 24px rgba(16, 24, 40, 0.08),
+    0 24px 48px rgba(16, 24, 40, 0.06);
+}
+
+.licenca-tela .licenca-icone {
+  width: 48px;
+  height: 48px;
+  margin: 0 auto 20px;
+  border-radius: 50%;
+  background: #fef3c7;
+  color: #92400e;
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 48px;
+  text-align: center;
+}
+
+.licenca-tela .licenca-titulo {
+  margin: 0 0 12px;
+  font-size: 21px;
+  line-height: 1.3;
+  font-weight: 650;
+  color: var(--texto-forte, #101828);
+  text-align: center;
+}
+
+.licenca-tela .licenca-texto {
+  margin: 0 0 8px;
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--texto, #475467);
+  text-align: center;
+}
+
+.licenca-tela .licenca-motivo {
+  margin: 0 auto 16px;
+  max-width: 440px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #fef3c7;
+  color: #92400e;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+}
+
+/* A frase que evita alarme desnecessario no balcao. Fica visivel, nao em
+   letra miuda: e' a informacao que decidem se precisam parar o trabalho. */
+.licenca-tela .licenca-ponto-ok {
+  margin: 20px 0;
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: #ecfdf3;
+  border: 1px solid #abefc6;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: center;
+}
+
+.licenca-tela .licenca-ponto-ok strong {
+  color: #067647;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.licenca-tela .licenca-ponto-ok span {
+  color: #085d3a;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.licenca-tela .licenca-acoes {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+
+.licenca-tela .licenca-botao {
+  min-height: 42px;
+  padding: 0 20px;
+  border-radius: 10px;
+  border: 1px solid var(--borda, #d0d5dd);
+  background: var(--cartao, #fff);
+  color: var(--texto-forte, #101828);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.licenca-tela .licenca-botao:hover:not(:disabled) {
+  background: var(--superficie, #f9fafb);
+}
+
+.licenca-tela .licenca-botao--principal {
+  background: var(--acento, #1d4ed8);
+  border-color: var(--acento, #1d4ed8);
+  color: #fff;
+}
+
+.licenca-tela .licenca-botao--principal:hover:not(:disabled) {
+  background: #1e40af;
+}
+
+.licenca-tela .licenca-botao:disabled {
+  cursor: default;
+  opacity: 0.75;
+}
+
+.licenca-tela .licenca-ajuda {
+  margin: 18px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--texto, #667085);
+  text-align: center;
+  min-height: 20px;
+}
+
+/* Foco visivel so' por teclado, alvo de 44px em toque (mesma regra do
+   sistema.css, para nao divergir). */
+.licenca-tela .licenca-botao:focus-visible,
+.licenca-faixa .licenca-faixa-botao:focus-visible {
+  outline: 3px solid #1d4ed8;
+  outline-offset: 2px;
+}
+
+@media (pointer: coarse) {
+  .licenca-tela .licenca-botao,
+  .licenca-faixa .licenca-faixa-botao { min-height: 44px; }
+}
+
+/* ---------------------------------------------------------------- faixa */
+
+.licenca-faixa {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  background: #fef3c7;
+  border-bottom: 1px solid #fde68a;
+  font-size: 13px;
+  line-height: 1.45;
+  color: #92400e;
+}
+
+.licenca-faixa .licenca-faixa-texto {
+  flex: 1;
+  min-width: 0;
+}
+
+.licenca-faixa .licenca-faixa-botao {
+  flex: 0 0 auto;
+  min-height: 30px;
+  padding: 0 14px;
+  border-radius: 8px;
+  border: 1px solid #d97706;
+  background: #fff;
+  color: #92400e;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.licenca-faixa .licenca-faixa-botao:disabled {
+  cursor: default;
+  opacity: 0.7;
+}
+
+@media (max-width: 520px) {
+  .licenca-faixa { flex-direction: column; align-items: flex-start; }
+  .licenca-tela .licenca-caixa { padding: 24px 18px 18px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .licenca-tela * { transition: none !important; animation: none !important; }
+}

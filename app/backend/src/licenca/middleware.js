@@ -32,13 +32,20 @@ let carregando = null;
  * Consulta o estado e guarda em memoria. Chamado no boot e pelo intervalo
  * de 24h. Nunca lanca: falha de rede vira estado 'offline'.
  */
-async function atualizar(banco, raiz) {
-  if (carregando) return carregando;
+async function atualizar(banco, raiz, opcoes = {}) {
+  // forcar=true ignora o cache de 24h: e' o que o botao "Consultar agora" usa
+  // quando o fornecedor acabou de cadastrar o CNPJ e o cliente nao pode
+  // esperar ate' amanha.
+  if (carregando && !opcoes.forcar) return carregando;
 
   carregando = (async () => {
     try {
       const c = conf.ler(raiz);
-      const r = await lic.consultar(banco, { url: c.url, chave: c.chave, cnpj: c.cnpj });
+      const r = await lic.consultar(
+        banco,
+        { url: c.url, chave: c.chave, cnpj: c.cnpj },
+        opcoes.forcar ? { forcar: true } : {}
+      );
       estadoAtual = { ...r, cnpj: c.cnpj, consultadoEm: new Date().toISOString() };
       return estadoAtual;
     } catch (erro) {

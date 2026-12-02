@@ -182,6 +182,21 @@
     }
     clearTimeout(temporizador);
 
+    // 402 = licenca negada. Precisa ser distinguido do 401: o 401 manda a
+    // pessoa para o login, e o 402 tem que mostrar o aviso com o botao
+    // "Consultar agora". Tratar os dois igual deixava o cliente num loop de
+    // login sem entender por que nao entra.
+    if (resposta.status === 402) {
+      var corpoLic = null;
+      try { corpoLic = await resposta.json(); } catch (_) { /* sem corpo */ }
+      throw new ErroApi(
+        'LICENCA_BLOQUEADA',
+        (corpoLic && corpoLic.mensagem) || 'Este sistema esta bloqueado.',
+        402,
+        corpoLic
+      );
+    }
+
     if (resposta.status === 401 || resposta.status === 403) {
       var corpoErro = null;
       try { corpoErro = await resposta.json(); } catch (_) { /* sem corpo */ }
@@ -299,6 +314,20 @@
     montarQuery: montarQuery,
 
     // ---------------------------------------------------------- ponto
+    // ---------------------------------------------------------- licenca
+    // Sem token de proposito: a tela precisa reconsultar justamente quando a
+    // licenca esta' negada, e nesse estado nao ha sessao.
+    estadoLicenca: function () {
+      return requisitar('/api/licenca/estado', { timeoutMs: 8000 });
+    },
+
+    consultarLicenca: function () {
+      return requisitar('/api/licenca/consultar', {
+        metodo: 'POST',
+        timeoutMs: 20000,
+      });
+    },
+
     login: function (usuario, senha) {
       return requisitar('/api/ponto/login', {
         metodo: 'POST',

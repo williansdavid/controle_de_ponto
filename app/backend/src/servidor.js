@@ -46,6 +46,7 @@ const { registrarRotasFechamento } = require('./rotas/rotas-fechamento.js');
 const { registrarRotasRelatorio, garantirPastaRelatorios, PASTA_RELATORIOS } = require('./rotas/rotas-relatorio.js');
 const { registrarRotasAuditoria } = require('./rotas/rotas-auditoria.js');
 const { registrarRotasTeste } = require('./rotas/rotas-teste.js');
+const { registrarRotasLicenca } = require('./rotas/rotas-licenca.js');
 const sessao = require('./seguranca/sessao.js');
 const { sincronizar: sincronizarBanco } = require('./banco/migracoes.js');
 const licenca = require('./licenca/middleware.js');
@@ -217,6 +218,9 @@ async function iniciar() {
 
   registrarRotasPonto(roteador, obterBanco);
   registrarRotasAdmin(roteador, obterBanco, RAIZ_INSTALACAO);
+  // Rotas da licenca ficam FORA da trava: a tela precisa conseguir
+  // reconsultar justamente quando a licenca esta' negada.
+  registrarRotasLicenca(roteador, obterBanco, RAIZ_INSTALACAO);
   registrarRotasCalculo(roteador, obterBanco);
   registrarRotasTriagem(roteador, obterBanco);
   registrarRotasFechamento(roteador, obterBanco);
