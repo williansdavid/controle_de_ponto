@@ -40,6 +40,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
+const { verificarPacote } = require('./regras-pacote.js');
 
 const RAIZ = path.resolve(__dirname, '..', '..');
 /* O palco do pacote e montado em DISCO LOCAL, nao no workspace.
@@ -57,6 +58,10 @@ const NOME = 'controle-de-ponto-' + VERSAO;
 /* Exclusoes aplicadas na copia. Caminhos relativos a RAIZ. */
 const EXCLUIR_PASTAS = new Set([
   'dados', 'work', 'tmp', 'node_modules', '.git', 'docs/historico',
+  /* ferramentas/ e' laboratorio: supabase falso, teste do SQL, script de
+   * suites. Nada disso serve ao cliente e o supabase-falso.js aponta para
+   * uma porta local que nao existe na maquina dele. */
+  'ferramentas',
   /* CRITICO: o proprio pacote e o resultado do build moram dentro de
    * instalador/. Sem estas duas linhas o script copiava a si mesmo e o
    * pacote saiu com 384 MB (vs 24 MB do projeto) — o .zip de uma execucao
@@ -65,6 +70,15 @@ const EXCLUIR_PASTAS = new Set([
 ]);
 const EXCLUIR_ARQUIVOS = new Set([
   'VARREDURA.md', 'SUBIR-GIT.bat', '.gitignore',
+  /* CRITICO: licenca.ini guarda o CNPJ de UMA instalacao. Dentro do pacote
+   * ele viajaria para TODOS os clientes, e o sistema sairia "ativado" no
+   * CNPJ errado — bloqueando administracao de quem pagou e liberando a de
+   * quem nao pagou. O arquivo nasce no destino, pelo passo 6.5 do
+   * instalar.ps1.
+   *
+   * Ele ja' esteve versionado por engano (removido no 794ad0d) e o .gitignore
+   * nao protege o pacote: o build copia do disco, nao do git. */
+  'licenca.ini',
 ]);
 /* Dentro de app/scripts: suites e diagnosticos nao vao para producao. */
 function excluirScript(nome) {
@@ -146,6 +160,17 @@ function principal() {
     'Esta pasta guarda o banco de producao (ponto.db), criado na instalacao.\r\n' +
     'Faca backup copiando o arquivo ponto.db com o servidor parado.\r\n'
   );
+
+  /* ---- CONFERENCIA DO CONTEUDO, ANTES DE COMPACTAR ---- */
+  /* O pacote foi ao cliente com o banco de desenvolvimento uma vez e com
+   * scripts de teste outra. Lista de exclusao erra em silencio; esta
+   * verificacao erra alto. Roda sobre o palco (barato) e nao sobre o zip. */
+  const problemas = verificarPacote(palco);
+  if (problemas.length) {
+    console.error('\nPACOTE REPROVADO. Nada foi gerado. Corrija antes de distribuir:');
+    problemas.forEach((x) => console.error('  ! ' + x));
+    process.exit(1);
+  }
 
   const total = contar(palco);
 

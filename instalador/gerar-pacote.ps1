@@ -1,5 +1,5 @@
 # ============================================================================
-#  gerar-pacote.ps1 — monta o ZIP de instalacao
+#  gerar-pacote.ps1 - monta o ZIP de instalacao
 # ----------------------------------------------------------------------------
 #  Chamado por GERAR-PACOTE.bat (na raiz do projeto).
 #
@@ -8,7 +8,7 @@
 #    nao ter. PowerShell existe em todo Windows 10/11. O .js continua no repo
 #    como a versao que roda em Linux (e a que eu uso no sandbox para testar).
 #
-#  ATENCAO — LISTA DE EXCLUSAO EM DOIS LUGARES
+#  ATENCAO - LISTA DE EXCLUSAO EM DOIS LUGARES
 #    Esta lista e a de instalador/pacote/build-pacote.js precisam andar
 #    juntas. Sao duas implementacoes do mesmo pacote, uma por sistema
 #    operacional. Se mudar aqui, mudar la tambem.
@@ -47,13 +47,20 @@ $ExcluirPastas = @(
     'tmp',
     'docs\historico',     # 22 .docx de roadmaps antigos
     'instalador\pacote\dist',
-    'instalador\dist'
+    'instalador\dist',
+    'ferramentas'         # laboratorio: supabase falso, SQL de teste, bateria
 )
 
 # Arquivos descartados por nome, em qualquer pasta.
 $ExcluirArquivos = @(
     'VARREDURA.md',
-    'SUBIR-GIT.bat'
+    'SUBIR-GIT.bat',
+    # CRITICO: guarda o CNPJ de UMA instalacao. Dentro do pacote ele viajaria
+    # para TODOS os clientes, e o sistema sairia ativado no CNPJ errado -
+    # bloqueando a administracao de quem pagou e liberando a de quem nao
+    # pagou. Nasce no destino, pelo passo 6.5 do instalar.ps1. O .gitignore
+    # nao protege isto: o build copia do disco, nao do git.
+    'licenca.ini'
 )
 
 # Em app\scripts: suites e diagnosticos nao vao para producao.
@@ -177,6 +184,59 @@ Set-Content -LiteralPath (Join-Path $Staging 'LEIA-ME-INSTALACAO.txt') -Value $l
 
 # ---------------------------------------------------------------- compacta
 Write-Host "  Compactando $copiados arquivos ($([math]::Round($bytes/1MB,1)) MB)..." -ForegroundColor Cyan
+
+# --------------------------------------------------- conferencia do conteudo
+# Lista de exclusao erra em silencio: o pacote sai, instala, e o problema so'
+# aparece no cliente. Esta checagem erra alto, antes de compactar.
+# Mesma regra do instalador/pacote/build-pacote.js (Linux); se mudar num,
+# mude no outro.
+$Proibidos = @(
+    @{ Padrao = '(^|[\\/])licenca\.ini$';              Motivo = 'CNPJ de uma instalacao vazaria para todos' },
+    @{ Padrao = '(^|[\\/])dados[\\/].*\.(db|db-wal|db-shm|db-journal)$'; Motivo = 'banco de desenvolvimento junto' },
+    @{ Padrao = '^app[\\/]scripts[\\/](testar-|diag-|medir-|verificar-|capturar-|patch-fetch)'; Motivo = 'suite de teste no pacote' },
+    @{ Padrao = '^ferramentas[\\/]';                    Motivo = 'laboratorio no pacote' },
+    @{ Padrao = '^instalador[\\/](pacote|dist)[\\/]';  Motivo = 'o build copiando a si mesmo' },
+    @{ Padrao = '\.zip$';                                Motivo = 'zip de execucao anterior' }
+)
+
+$Obrigatorios = @(
+    'instalador\instalar.ps1',
+    'instalador\iniciar-servidor.cmd',
+    'app\backend\src\licenca\cnpj.js',
+    'app\backend\src\licenca\configuracao.js',
+    'app\backend\src\licenca\cliente-supabase.js',
+    'app\backend\src\licenca\middleware.js',
+    'app\scripts\configurar-licenca.js',
+    'app\backend\src\banco\migrations\001_schema.sql'
+)
+
+$Problemas = New-Object System.Collections.ArrayList
+
+Get-ChildItem -LiteralPath $Staging -Recurse -File | ForEach-Object {
+    $rel = $_.FullName.Substring($Staging.Length + 1) -replace '\\', '/'
+    foreach ($p in $Proibidos) {
+        if ($rel -match $p.Padrao) {
+            [void]$Problemas.Add("$rel - $($p.Motivo)")
+        }
+    }
+}
+
+foreach ($o in $Obrigatorios) {
+    $cam = Join-Path $Staging $o
+    if (-not (Test-Path -LiteralPath $cam)) {
+        [void]$Problemas.Add("FALTANDO: $o")
+    }
+}
+
+if ($Problemas.Count -gt 0) {
+    Write-Host ''
+    Write-Host '  PACOTE REPROVADO. Nada foi gerado.' -ForegroundColor Red
+    foreach ($pr in $Problemas) { Write-Host "    ! $pr" -ForegroundColor Red }
+    Write-Host ''
+    Remove-Item -LiteralPath $Staging -Recurse -Force
+    Read-Host 'Pressione Enter para fechar'
+    exit 1
+}
 
 Compress-Archive -Path (Join-Path $Staging '*') -DestinationPath $ZipFinal -CompressionLevel Optimal -Force
 
