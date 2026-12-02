@@ -65,7 +65,9 @@ param(
     [switch]$ComDadosDeTeste,
     [string]$AdminUsuario = 'administrador',
     [string]$AdminSenha = 'ponto123',
-    [string]$AdminNome = 'Administrador'
+    [string]$AdminNome = 'Administrador',
+    [string]$Cnpj = '',
+    [switch]$SemPerguntas
 )
 
 $ErrorActionPreference = 'Stop'
@@ -428,7 +430,7 @@ if ($instalacaoNova) {
         # da pra trocar ou excluir".
         #
         # Sem esta flag o admin nasce sem escala, cai em 'folga' todo dia por
-        # sem_escala_para_a_data e nao consegue registrar batida — ele fica
+        # sem_escala_para_a_data e nao consegue registrar batida - ele fica
         # pela metade: usa a administracao e nao usa o ponto. Com a flag ele
         # e um colaborador completo, igual aos demais: tem escala, bate
         # ponto, pode ser editado e desativado pela propria tela.
@@ -467,6 +469,147 @@ if ($instalacaoNova) {
     }
 } else {
     Ok 'banco existente mantido - inicializacao NAO executada'
+}
+
+# ------------------------------------------- 6.5) licenca (CNPJ do cliente)
+
+# POR QUE O CNPJ E' PERGUNTADO AQUI
+#
+# O CNPJ e' a unica coisa que varia por instalacao: a URL e a chave do
+# Supabase sao iguais para todos e vem no pacote. Pedir aqui evita mandar um
+# arquivo pronto por cliente e evita o cliente editar arquivo de configuracao
+# a mao.
+#
+# A VALIDACAO DO DIGITO VERIFICADOR E' FEITA PELO NODE, NAO AQUI.
+#
+# O CNPJ alfanumerico (Receita Federal, desde 31/07/2026) usa regra propria:
+# valor do caractere = codigo ASCII - 48, pesos 2 a 9 da direita para a
+# esquerda, resto < 2 -> digito 0. Reimplementar essa conta em PowerShell
+# criaria uma segunda versao do mesmo calculo - e quando uma divergir, o
+# instalador aceita CNPJ que o sistema recusa (ou o contrario), sem ninguem
+# perceber. Uma implementacao so': app/backend/src/licenca/cnpj.js, coberta
+# por 39 assercoes com os CNPJs de referencia da Receita.
+
+Passo 6.5 'Configurando a licenca (CNPJ do cliente)'
+
+$scriptLicenca = Join-Path $PastaApp 'scripts\configurar-licenca.js'
+$cnpjFinal = $Cnpj
+
+if (-not (Test-Path -LiteralPath $scriptLicenca)) {
+    Falhar "configurar-licenca.js nao encontrado em $scriptLicenca. A pasta app copiada esta incompleta."
+}
+
+# Instalacao que ja tem CNPJ gravado nao pergunta de novo: e' upgrade, nao
+# instalacao nova, e regravar perguntando arriscaria trocar o CNPJ por engano.
+$jaConfigurada = $false
+$saidaMostrar = & $ExeNode $scriptLicenca --mostrar 2>&1
+$textoMostrar = ($saidaMostrar | Out-String)
+try {
+    $jm = $textoMostrar | ConvertFrom-Json
+    if ($jm.configurado) {
+        $jaConfigurada = $true
+        Ok ("licenca ja configurada: " + $jm.cnpj)
+    }
+} catch {
+    # sem licenca.ini legivel: segue como instalacao nova
+}
+
+if (-not $jaConfigurada -and -not $cnpjFinal -and -not $SemPerguntas) {
+    Write-Host ''
+    Write-Host '  Informe o CNPJ do cliente que vai usar este sistema.'
+    Write-Host '  Aceita o formato numerico (00.000.000/0000-00) e o alfanumerico'
+    Write-Host '  novo, que pode ter letras (12.ABC.345/01DE-35).'
+    Write-Host ''
+    Write-Host '  Deixe em branco para configurar depois: neste caso a area' -ForegroundColor DarkGray
+    Write-Host '  administrativa fica bloqueada ate a liberacao, e a marcacao' -ForegroundColor DarkGray
+    Write-Host '  de ponto funciona normalmente.' -ForegroundColor DarkGray
+    Write-Host ''
+
+    for ($tentativa = 1; $tentativa -le 3; $tentativa++) {
+        $digitado = Read-Host '  CNPJ'
+
+        if ([string]::IsNullOrWhiteSpace($digitado)) { break }
+
+        $saidaVal = & $ExeNode $scriptLicenca --cnpj $digitado 2>&1
+        $codigoVal = $LASTEXITCODE
+        $textoVal = ($saidaVal | Out-String)
+
+        if ($codigoVal -eq 0) {
+            $cnpjFinal = $digitado
+            break
+        }
+
+        # codigo 2 = CNPJ invalido, com a mensagem explicando o que corrigir.
+        # Qualquer outro codigo e' falha de ambiente (Node, permissao): nao
+        # adianta digitar de novo, entao para aqui.
+        if ($codigoVal -eq 2) {
+            $linhaErro = ($textoVal -split "`r?`n" | Where-Object { $_ -match '^\s*\{' } | Select-Object -Last 1)
+            try {
+                $je = $linhaErro | ConvertFrom-Json
+                Write-Host ('    ' + $je.mensagem) -ForegroundColor Yellow
+            } catch {
+                Write-Host '    CNPJ invalido.' -ForegroundColor Yellow
+            }
+            if ($tentativa -lt 3) {
+                Write-Host '  Tente de novo, ou deixe em branco para configurar depois.' -ForegroundColor DarkGray
+            } else {
+                Write-Host '  Tres tentativas invalidas.' -ForegroundColor Yellow
+                Write-Host '  Vou instalar NAO ATIVADO. Depois, rode:' -ForegroundColor DarkGray
+                Write-Host ('    node app\scripts\configurar-licenca.js --cnpj "00.000.000/0000-00"') -ForegroundColor DarkGray
+            }
+        } else {
+            Write-Host $textoVal -ForegroundColor DarkGray
+            break
+        }
+    }
+}
+
+if ($cnpjFinal) {
+    # --consultar grava e ja' pergunta ao servidor, para o instalador poder
+    # dizer na hora se o cliente esta liberado. Sem internet a gravacao
+    # continua valida: a conferencia acontece no primeiro boot.
+    $saidaLic = & $ExeNode $scriptLicenca --cnpj $cnpjFinal --consultar 2>&1
+    $codigoLic = $LASTEXITCODE
+    $textoLic = ($saidaLic | Out-String)
+    $linhaLic = ($textoLic -split "`r?`n" | Where-Object { $_ -match '^\s*\{' } | Select-Object -Last 1)
+
+    if ($codigoLic -ne 0) {
+        Write-Host $textoLic -ForegroundColor DarkGray
+        Falhar "nao foi possivel gravar a licenca (codigo $codigoLic)."
+    }
+
+    try {
+        $jl = $linhaLic | ConvertFrom-Json
+        Ok ("CNPJ gravado: " + $jl.cnpj)
+
+        if ($jl.consulta) {
+            switch ($jl.consulta.estado) {
+                'ok' {
+                    Ok 'licenca LIBERADA no servidor'
+                }
+                'bloqueado' {
+                    Write-Host '    ATENCAO: o servidor respondeu BLOQUEADO.' -ForegroundColor Yellow
+                    Write-Host ('    ' + $jl.consulta.mensagem) -ForegroundColor Yellow
+                    Write-Host '    A marcacao de ponto funciona; a administracao fica bloqueada.' -ForegroundColor DarkGray
+                }
+                'desconhecido' {
+                    Write-Host '    ATENCAO: este CNPJ nao esta cadastrado no servidor.' -ForegroundColor Yellow
+                    Write-Host '    Confira o numero. Se estiver certo, cadastre o cliente antes' -ForegroundColor DarkGray
+                    Write-Host '    de entregar o sistema: a administracao fica bloqueada.' -ForegroundColor DarkGray
+                }
+                default {
+                    Write-Host '    Nao foi possivel confirmar a licenca agora (sem conexao).' -ForegroundColor Yellow
+                    Write-Host '    A gravacao esta feita; a conferencia acontece no proximo boot.' -ForegroundColor DarkGray
+                }
+            }
+        }
+    } catch {
+        Ok 'licenca gravada (nao consegui interpretar a resposta)'
+    }
+} elseif (-not $jaConfigurada) {
+    Write-Host '    Sem CNPJ: o sistema sera instalado NAO ATIVADO.' -ForegroundColor Yellow
+    Write-Host '    A area administrativa responde 402 ate a liberacao.' -ForegroundColor Yellow
+    Write-Host '    A marcacao de ponto funciona normalmente.' -ForegroundColor DarkGray
 }
 
 # ------------------------------------------------------ 7) launcher (cmd)

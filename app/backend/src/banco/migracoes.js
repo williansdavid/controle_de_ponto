@@ -46,6 +46,18 @@ const { DatabaseSync } = require('node:sqlite');
 
 const CAMINHO_SCHEMA = path.join(__dirname, 'migrations', '001_schema.sql');
 
+// ---------------------------------------------------------------------------
+// Tabelas que o CODIGO cria, nao o schema.
+//
+// licenca_cache e' criada por licenca/cliente-supabase.js no primeiro uso e
+// de proposito nao esta em 001_schema.sql: o schema e' o banco do ponto, e
+// a licenca e' um anexo dele. Sem esta lista, todo boot avisa
+//   "tabela licenca_cache existe no banco e nao no schema"
+// e o aviso verdadeiro (alguem mexeu a mao no banco) se perde no meio do
+// ruido. Tabela nova criada por codigo entra aqui.
+// ---------------------------------------------------------------------------
+const TABELAS_DO_CODIGO = new Set(['licenca_cache']);
+
 /**
  * Remove comentarios de linha (-- ...) do SQL.
  *
@@ -160,6 +172,7 @@ function planejar(banco) {
   // (perderia dado), mas e sinal de que alguem mexeu a mao. Vira aviso.
   for (const [tabela, dados] of reais) {
     if (!mapaSchema.has(tabela)) {
+      if (TABELAS_DO_CODIGO.has(tabela)) continue;
       plano.avisos.push(`tabela "${tabela}" existe no banco e nao no schema`);
       continue;
     }

@@ -75,6 +75,7 @@ const ponto = require('../dominio/ponto.js');
 const sessao = require('../seguranca/sessao.js');
 const { verificarSenha } = require('../seguranca/senha.js');
 const auditoria = require('../util/auditoria.js');
+const { exigirLicenca } = require('../licenca/middleware.js');
 const { exigirSessaoAdmin } = require('../middleware/autenticacao.js');
 
 // ---------------------------------------------------------------------------
@@ -181,8 +182,26 @@ function auditar(banco, { operacao, alvoId, detalhe, autorId }) {
   }
 }
 
-function registrarRotasAdmin(roteador, obterBanco) {
+function registrarRotasAdmin(roteador, obterBanco, raizInstalacao) {
   const sessaoAdmin = exigirSessaoAdmin(obterBanco);
+
+  // Raiz da instalacao: onde mora o licenca.ini. O servidor passa
+  // process.cwd()-independente; quando nao vem, o middleware usa a raiz
+  // derivada do proprio arquivo.
+  const raiz = raizInstalacao || require('node:path').resolve(__dirname, '..', '..', '..', '..');
+
+  // ---------------------------------------------------------------------------
+  // TRAVA DE LICENCA (Portaria MTP 671/2021, art. 74, I e IV)
+  //
+  // Entra DEPOIS do login nesta cadeia? Nao: antes. Quem esta com a licenca
+  // bloqueada nao deve nem autenticar na area administrativa — a resposta 402
+  // ja' diz o que resolver. A marcacao de ponto continua em outro arquivo e
+  // nao passa por aqui.
+  //
+  // A licenca NAO protege contra acesso indevido: isso e' papel do
+  // sessaoAdmin. Sao camadas diferentes e nenhuma substitui a outra.
+  // ---------------------------------------------------------------------------
+  const comLicenca = exigirLicenca(obterBanco, raiz);
 
   // ==========================================================================
   // LOGIN ADMINISTRATIVO (Etapa 8.5 — item entregue em 06/11/2026)
@@ -194,6 +213,9 @@ function registrarRotasAdmin(roteador, obterBanco) {
   // Corpo: { usuario, senha }
   // Devolve: { ok, tipo: 'admin', token, validadeSegundos, expiraEm, colaborador }
   // --------------------------------------------------------------------------
+  // LOGIN fica de proposito FORA da trava de licenca: e' o unico caminho
+  // para a tela mostrar o aviso de licenca ao administrador.
+  // Ele nao devolve dado de negocio, so' prova de identidade.
   roteador.post('/api/admin/login', async (req, res) => {
     const corpo = req.body || {};
 
@@ -324,7 +346,7 @@ function registrarRotasAdmin(roteador, obterBanco) {
   // --------------------------------------------------------------------------
   // GET /api/colaboradores
   // --------------------------------------------------------------------------
-  roteador.get('/api/colaboradores', sessaoAdmin, async (req, res) => {
+  roteador.get('/api/colaboradores', comLicenca, sessaoAdmin, async (req, res) => {
     try {
       const banco = obterBanco();
       const somenteAtivos = req.query && req.query.ativos === '1';
@@ -339,7 +361,7 @@ function registrarRotasAdmin(roteador, obterBanco) {
   // --------------------------------------------------------------------------
   // GET /api/colaboradores/:id
   // --------------------------------------------------------------------------
-  roteador.get('/api/colaboradores/:id', sessaoAdmin, async (req, res) => {
+  roteador.get('/api/colaboradores/:id', comLicenca, sessaoAdmin, async (req, res) => {
     const id = lerId(req.params && req.params.id);
     if (!id) {
       erro(res, 400, 'DADOS_INVALIDOS', 'Id de colaborador invalido.');
@@ -363,7 +385,7 @@ function registrarRotasAdmin(roteador, obterBanco) {
   // --------------------------------------------------------------------------
   // GET /api/escalas?colaboradorId=X
   // --------------------------------------------------------------------------
-  roteador.get('/api/escalas', sessaoAdmin, async (req, res) => {
+  roteador.get('/api/escalas', comLicenca, sessaoAdmin, async (req, res) => {
     const colaboradorId = Number(req.query && req.query.colaboradorId);
     if (!Number.isInteger(colaboradorId) || colaboradorId <= 0) {
       erro(res, 400, 'DADOS_INVALIDOS', 'Colaborador invalido.');
@@ -398,7 +420,7 @@ function registrarRotasAdmin(roteador, obterBanco) {
   // A ordem de registro importa: esta rota precisa vir ANTES de uma eventual
   // /api/escalas/:id, senao "vigente" seria tratado como id.
   // --------------------------------------------------------------------------
-  roteador.get('/api/escalas/vigente', sessaoAdmin, async (req, res) => {
+  roteador.get('/api/escalas/vigente', comLicenca, sessaoAdmin, async (req, res) => {
     const colaboradorId = Number(req.query && req.query.colaboradorId);
     const data = (req.query && req.query.data) || ponto.dataLocal();
 
@@ -458,7 +480,7 @@ function registrarRotasAdmin(roteador, obterBanco) {
   // --------------------------------------------------------------------------
   // POST /api/colaboradores
   // --------------------------------------------------------------------------
-  roteador.post('/api/colaboradores', sessaoAdmin, async (req, res) => {
+  roteador.post('/api/colaboradores', comLicenca, sessaoAdmin, async (req, res) => {
     try {
       const banco = obterBanco();
       const resultado = colaborador.criar(banco, req.body || {});
@@ -488,7 +510,7 @@ function registrarRotasAdmin(roteador, obterBanco) {
   // --------------------------------------------------------------------------
   // PUT /api/colaboradores/:id
   // --------------------------------------------------------------------------
-  roteador.put('/api/colaboradores/:id', sessaoAdmin, async (req, res) => {
+  roteador.put('/api/colaboradores/:id', comLicenca, sessaoAdmin, async (req, res) => {
     const id = lerId(req.params && req.params.id);
     if (!id) {
       erro(res, 400, 'DADOS_INVALIDOS', 'Id de colaborador invalido.');
@@ -533,7 +555,7 @@ function registrarRotasAdmin(roteador, obterBanco) {
   // --------------------------------------------------------------------------
   // PUT /api/colaboradores/:id/senha
   // --------------------------------------------------------------------------
-  roteador.put('/api/colaboradores/:id/senha', sessaoAdmin, async (req, res) => {
+  roteador.put('/api/colaboradores/:id/senha', comLicenca, sessaoAdmin, async (req, res) => {
     const id = lerId(req.params && req.params.id);
     if (!id) {
       erro(res, 400, 'DADOS_INVALIDOS', 'Id de colaborador invalido.');
@@ -591,7 +613,7 @@ function registrarRotasAdmin(roteador, obterBanco) {
   // singular cria uma vigencia, e a checagem de sobreposicao recusaria a
   // segunda. A semana e um ato, nao sete.
   // --------------------------------------------------------------------------
-  roteador.post('/api/colaboradores/:id/escala-semana', sessaoAdmin, async (req, res) => {
+  roteador.post('/api/colaboradores/:id/escala-semana', comLicenca, sessaoAdmin, async (req, res) => {
     const id = lerId(req.params && req.params.id);
     if (!id) {
       erro(res, 400, 'DADOS_INVALIDOS', 'Id de colaborador invalido.');
@@ -626,7 +648,7 @@ function registrarRotasAdmin(roteador, obterBanco) {
     }
   });
 
-  roteador.post('/api/colaboradores/:id/escala', sessaoAdmin, async (req, res) => {
+  roteador.post('/api/colaboradores/:id/escala', comLicenca, sessaoAdmin, async (req, res) => {
     const id = lerId(req.params && req.params.id);
     if (!id) {
       erro(res, 400, 'DADOS_INVALIDOS', 'Id de colaborador invalido.');

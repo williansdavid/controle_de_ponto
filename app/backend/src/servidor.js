@@ -48,6 +48,11 @@ const { registrarRotasAuditoria } = require('./rotas/rotas-auditoria.js');
 const { registrarRotasTeste } = require('./rotas/rotas-teste.js');
 const sessao = require('./seguranca/sessao.js');
 const { sincronizar: sincronizarBanco } = require('./banco/migracoes.js');
+const licenca = require('./licenca/middleware.js');
+const licencaConf = require('./licenca/configuracao.js');
+
+// Raiz da instalacao: onde fica licenca.ini e a pasta dados/.
+const RAIZ_INSTALACAO = path.resolve(__dirname, '..', '..', '..');
 
 const PORTA_PADRAO = 3000;
 const HOST_PADRAO = '127.0.0.1';
@@ -211,7 +216,7 @@ async function iniciar() {
   const roteador = criarRoteador();
 
   registrarRotasPonto(roteador, obterBanco);
-  registrarRotasAdmin(roteador, obterBanco);
+  registrarRotasAdmin(roteador, obterBanco, RAIZ_INSTALACAO);
   registrarRotasCalculo(roteador, obterBanco);
   registrarRotasTriagem(roteador, obterBanco);
   registrarRotasFechamento(roteador, obterBanco);
@@ -219,6 +224,35 @@ async function iniciar() {
   registrarRotasAuditoria(roteador, obterBanco);
 
   const teste = registrarRotasTeste(roteador);
+
+  // ---------------------------------------------------------------------------
+  // LICENCA — consulta no boot e a cada 24h
+  //
+  // O plano Free do Supabase pausa o projeto apos 7 dias de baixa atividade.
+  // Uma consulta por dia mantem o projeto acordado e custa uma requisicao.
+  // A primeira acontece agora, sem bloquear o start: se a rede estiver fora,
+  // o servidor sobe e a licenca entra como 'offline', que NAO bloqueia.
+  // ---------------------------------------------------------------------------
+  const confLic = licencaConf.ler(RAIZ_INSTALACAO);
+  if (!confLic.configurado) {
+    console.log('\nLicenca: NAO CONFIGURADA.');
+    if (!confLic.existe) {
+      console.log('  Arquivo ausente: ' + confLic.caminho);
+    } else if (!confLic.cnpj) {
+      console.log('  Arquivo sem CNPJ: ' + confLic.caminho);
+    } else {
+      console.log('  O pacote ainda tem a URL/chave de exemplo (configuracao.js).');
+    }
+    console.log('  A administracao vai responder 402 ate a licenca ser configurada.');
+    console.log('  A marcacao de ponto continua funcionando normalmente.');
+  } else {
+    console.log('\nLicenca: CNPJ ' + confLic.cnpj + ' (consultando...)');
+  }
+
+  const intervaloLicenca = licenca.iniciarAtualizacaoPeriodica(
+    obterBanco(),
+    RAIZ_INSTALACAO
+  );
 
   const servidor = http.createServer(async (req, res) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -259,6 +293,23 @@ async function iniciar() {
       console.log('\nRotas de teste desativadas (NODE_ENV=production).');
     }
 
+    // Mostra em que pe' ficou a licenca, sem esperar a proxima consulta.
+    setTimeout(() => {
+      const e = licenca.estado();
+      if (!e) return;
+      const rotulo = {
+        ok: 'LIBERADA',
+        bloqueado: 'BLOQUEADA',
+        sem_chave: 'SEM CHAVE',
+        desconhecido: 'CNPJ NAO ENCONTRADO',
+        offline: 'SEM CONTATO COM O SERVIDOR (administracao liberada)',
+      }[e.estado] || e.estado;
+      console.log('Licenca: ' + rotulo + (e.origem ? ' [' + e.origem + ']' : ''));
+      if (e.bloqueia) {
+        console.log('  A administracao responde 402. Marcacao de ponto: normal.');
+      }
+    }, 1500).unref();
+
     console.log('\nPronto. Ctrl+C para encerrar.\n');
   });
 
@@ -281,6 +332,7 @@ async function iniciar() {
     console.log('\nRecebido ' + sinal + '. Encerrando...');
 
     clearInterval(intervalo);
+    clearInterval(intervaloLicenca);
 
     servidor.close(() => {
       try { fecharBanco(); } catch (_) { /* ja fechado */ }

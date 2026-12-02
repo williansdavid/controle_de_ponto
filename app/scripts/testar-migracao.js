@@ -139,7 +139,11 @@ const rota = fs.readFileSync(path.join(RAIZ, 'backend', 'src', 'rotas', 'rotas-a
 chk('rota PUT .../senha marca redefinirPorTerceiro: true',
   /redefinirPorTerceiro:\s*true/.test(rota));
 chk('rota continua protegida por sessaoAdmin',
-  /roteador\.put\('\/api\/colaboradores\/:id\/senha', sessaoAdmin/.test(rota));
+  // A cadeia ganhou comLicenca quando a licenca entrou (02/12/2026). A
+  // asserção confere a PRESENCA de sessaoAdmin na rota, nao a posicao dele:
+  // prender o teste a string exata quebra a cada middleware novo e nao prova
+  // nada a mais sobre a protecao.
+  /roteador\.put\('\/api\/colaboradores\/:id\/senha',[^)]*sessaoAdmin/.test(rota));
 
 // Formato compativel com ferramentas/rodar-suites.sh, que le
 // "N passaram, N falharam". Antes esta suite imprimia "N OK, N falha(s)" e a
