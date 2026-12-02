@@ -1,6 +1,27 @@
 <!DOCTYPE html>
-<html lang="pt-BR" data-theme="light">
+<html lang="pt-BR">
 <head>
+<script>
+/* PONTE DE TEMA (02/12/2026) — o manual estava SEMPRE claro.
+ *
+ * Esta pagina e' HTML estatico, servido fora do SPA, entao nao passa pelo
+ * tema.js do sistema: abria branca mesmo com o usuario no modo escuro
+ * ("no modo dark faltou deixar um fundo do sistema escuro"). Medido:
+ * data-theme=null e fundo rgb(246,248,250).
+ *
+ * Aqui ele le' a mesma chave (ponto.tema) e traduz o vocabulario do sistema
+ * (claro/escuro) para o desta folha (light/dark). Roda no <head>, sem defer,
+ * para nao piscar claro antes de escurecer.
+ */
+(function(){
+  try {
+    var t = localStorage.getItem('ponto.tema');
+    var claro = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches;
+    var escuro = (t === 'escuro') || (t !== 'claro' && !claro);
+    document.documentElement.setAttribute('data-theme', escuro ? 'dark' : 'light');
+  } catch (e) { /* sem localStorage: fica no padrao da folha */ }
+})();
+</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Manual do Colaborador — Controle de Ponto</title>
@@ -1081,6 +1102,75 @@ body { background: #fff; }
 .part-title-print { display: none; }
 </style>
   <link rel="icon" type="image/png" href="./img/ponto.png">
+<style>
+/* ============ TEMA ESCURO DAS PAGINAS DO MANUAL (02/12/2026) ============
+ * O manual e' HTML estatico fora do SPA: nao passa pelo tema.css nem pelo
+ * tema.js. Com o sistema no escuro ele continuava branco ("no modo dark
+ * faltou deixar um fundo do sistema escuro").
+ *
+ * A ponte no <head> ja' marca data-theme="dark"; faltava o CSS reagir a ele,
+ * porque esta folha fixa background e cores em hex. Medido antes: corpo
+ * rgb(246,248,250), 15 de 16 blocos claros.
+ *
+ * Escopo :root[data-theme="dark"] para vencer as regras de mesma
+ * especificidade que vem antes, sem !important. Nao afeta impressao: o
+ * @media print desta pagina continua branco.
+ * ==================================================================== */
+:root[data-theme="dark"] { color-scheme: dark; }
+:root[data-theme="dark"] body,
+:root[data-theme="dark"] .man-wrap { background: #10141a; color: #e6eaf0; }
+:root[data-theme="dark"] .card-box,
+:root[data-theme="dark"] .faq-card,
+:root[data-theme="dark"] .no-result,
+:root[data-theme="dark"] .man-header,
+:root[data-theme="dark"] .tab-pills,
+:root[data-theme="dark"] .search-sticky,
+:root[data-theme="dark"] .panel-part { background: #171c23; border-color: #2b333f; color: #e6eaf0; }
+:root[data-theme="dark"] .callout { background: #16351f; border-color: #2b5c37; color: #d8f0e0; }
+:root[data-theme="dark"] .fig-box,
+:root[data-theme="dark"] .fig img { background: #0d1116; border-color: #2b333f; }
+:root[data-theme="dark"] h1, :root[data-theme="dark"] h2,
+:root[data-theme="dark"] h3, :root[data-theme="dark"] h4,
+:root[data-theme="dark"] .faq-card p strong,
+:root[data-theme="dark"] .part-title { color: #f0f3f7; }
+:root[data-theme="dark"] p,
+:root[data-theme="dark"] li,
+:root[data-theme="dark"] .faq-card p,
+:root[data-theme="dark"] .man-footer { color: #c3cbd6; }
+:root[data-theme="dark"] code,
+:root[data-theme="dark"] kbd { background: #232a34; color: #e6eaf0; border-color: #37404e; }
+:root[data-theme="dark"] table { background: #171c23; }
+:root[data-theme="dark"] th { background: #1f252e; color: #f0f3f7; border-color: #2b333f; }
+:root[data-theme="dark"] td { border-color: #2b333f; color: #dbe1e9; }
+:root[data-theme="dark"] tr:nth-child(even) td { background: #1a1f27; }
+:root[data-theme="dark"] a { color: #7fb0ff; }
+:root[data-theme="dark"] .link-btn { color: #7fb0ff; border-color: #2b333f; }
+:root[data-theme="dark"] .tab-pills .tab { color: #c3cbd6; }
+:root[data-theme="dark"] .tab-pills .tab.ativo { background: #232a34; color: #fff; }
+/* .btn-ctl tinha background:#fff fixo (medido rgb(255,255,255) no escuro). */
+:root[data-theme="dark"] .btn-ctl { background: #232a34; color: #e6eaf0; border-color: #37404e; }
+:root[data-theme="dark"] .btn-ctl:hover { background: #2b333f; }
+/* Legenda da figura: #5b6b7f em fundo escuro da' 3,14:1 (reprova AA). */
+:root[data-theme="dark"] .fig figcaption { color: #b8c1ce; }
+:root[data-theme="dark"] .tab-pill { color: #b8c1ce; border-color: #37404e; }
+/* A aba SELECIONADA tem background:#fff fixo (regra .tab-pill[aria-selected]).
+ * Meu tema deixou o texto claro e nao trocou o fundo: 1,82:1, medido.
+ * Aqui o par vai junto — fundo escuro e texto claro. */
+:root[data-theme="dark"] .tab-pills { background: #1f252e; }
+:root[data-theme="dark"] .tab-pill[aria-selected="true"] {
+  background: #2b333f; color: #f0f3f7; border-color: #37404e;
+}
+:root[data-theme="dark"] .search-input { background: #171c23; color: #e6eaf0; border-color: #37404e; }
+/* .part-title-print e' o titulo "Operacao"/"Duvidas": no escuro herdava
+   verde sobre o fundo escuro e dava 1,82:1. */
+:root[data-theme="dark"] .part-title-print,
+:root[data-theme="dark"] .part-title { color: #f0f3f7; }
+@media print {
+  :root[data-theme="dark"] body { background: #fff !important; color: #000 !important; }
+  :root[data-theme="dark"] .card-box,
+  :root[data-theme="dark"] .faq-card { background: #fff !important; color: #000 !important; }
+}
+</style>
 </head>
 <body>
 <div class="man-wrap">

@@ -70,7 +70,7 @@ $ExcluirArquivos = @(
     # nao existe no pacote
     'gerar-pacote.ps1',
     # o .gitignore nao serve ao cliente e revela a estrutura do repositorio.
-    # O .js ja' excluia; o .ps1 nao — divergencia achada pelo
+    # O .js ja' excluia; o .ps1 nao - divergencia achada pelo
     # testar-listas-pacote.js.
     '.gitignore'
 )
@@ -214,6 +214,8 @@ $Proibidos = @(
 $Obrigatorios = @(
     'instalador\instalar.ps1',
     'instalador\iniciar-servidor.cmd',
+    'instalador\atualizar.ps1',
+    'instalador\ATUALIZAR.bat',
     'app\backend\src\licenca\cnpj.js',
     'app\backend\src\licenca\configuracao.js',
     'app\backend\src\licenca\cliente-supabase.js',

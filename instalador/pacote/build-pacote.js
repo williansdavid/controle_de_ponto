@@ -368,4 +368,8 @@ end;
     path.join('instalador', 'dist', NOME + '.iss'));
 }
 
-principal();
+// So' roda quando executado direto. Sem esta guarda, QUEM IMPORTA o modulo
+// gera pacote sem querer: testar-listas-pacote.js importa EXCLUIR_PASTAS
+// daqui e disparava o build inteiro a cada execucao (2,92 MB de zip e o
+// diretorio dist criado do nada).
+if (require.main === module) principal();

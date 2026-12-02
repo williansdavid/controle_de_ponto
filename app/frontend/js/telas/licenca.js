@@ -31,6 +31,64 @@
     return C.el(tag, attrs, filhos);
   }
 
+  // ==========================================================================
+  // CONTADOR DO INTERVALO MINIMO
+  //
+  // DEFEITO RELATADO (02/12/2026): "o contador do relogio de tempo em aguarde
+  // para consultar de novo fica parado no clique".
+  //
+  // O servidor recusa consulta dentro de 60s e devolve esperarSegundos. O front
+  // escrevia o texto UMA VEZ ("Aguarde 43 segundo(s)...") e nao tinha relogio
+  // algum — o numero nunca mudava, e o botao voltava a ficar clicavel antes da
+  // hora, para tomar 429 de novo. Parecia travado porque era texto estatico
+  // fingindo de contador.
+  //
+  // Aqui o contador e' de verdade: um setInterval de 1s que decrementa ate' 0,
+  // desabilita o botao enquanto espera e reabilita ao terminar. O horario-alvo
+  // vem do relogio do SERVIDOR (esperarSegundos), nunca de um Date.now() local
+  // deslocado.
+  // ==========================================================================
+  function criarContador(botao, aoTerminar) {
+    var timer = null;
+    var rotuloOriginal = botao ? botao.textContent : '';
+
+    function parar() {
+      if (timer) { global.clearInterval(timer); timer = null; }
+    }
+
+    function iniciar(segundos) {
+      parar();
+      if (!botao || !(segundos > 0)) { if (typeof aoTerminar === 'function') aoTerminar(); return; }
+
+      var restantes = Math.ceil(segundos);
+      botao.disabled = true;
+
+      function pintar() {
+        botao.textContent = 'Aguarde ' + restantes + 's';
+      }
+      pintar();
+
+      timer = global.setInterval(function () {
+        restantes -= 1;
+        if (restantes <= 0) {
+          parar();
+          botao.disabled = false;
+          botao.textContent = rotuloOriginal || 'Consultar agora';
+          if (typeof aoTerminar === 'function') aoTerminar();
+          return;
+        }
+        pintar();
+      }, 1000);
+    }
+
+    // ativo() e' o que impede o finally de reabilitar o botao no meio da
+    // contagem — foi o bug do "botao clicavel antes da hora".
+    function ativo() { return timer !== null; }
+
+    return { iniciar: iniciar, parar: parar, ativo: ativo };
+  }
+
+
   /**
    * Tela cheia de bloqueio.
    *
@@ -97,6 +155,10 @@
 
     var consultando = false;
 
+    // O contador devolve o rotulo original ao terminar, entao precisa nascer
+    // depois que o texto do botao ja' e' "Consultar agora".
+    var contador = criarContador(botao);
+
     botao.addEventListener('click', async function () {
       if (consultando) return;
       consultando = true;
@@ -136,7 +198,18 @@
         }
       } catch (e) {
         if (e && e.codigo === 'AGUARDE') {
-          status.textContent = e.mensagem || 'Aguarde antes de consultar de novo.';
+          // O servidor diz quantos segundos faltam. Usar esse numero (e nao
+          // uma mensagem parada) e' o que conserta o "contador parado".
+          var faltam = Number(e.esperarSegundos) || 0;
+          status.textContent = faltam > 0
+            ? 'Aguarde ' + faltam + ' segundo(s) antes de consultar de novo.'
+            : (e.mensagem || 'Aguarde antes de consultar de novo.');
+          consultando = false;
+          if (faltam > 0) {
+            botao.disabled = false;
+            contador.iniciar(faltam);
+          }
+          return;
         } else {
           status.textContent =
             'Não foi possível consultar agora. O sistema continua funcionando; ' +
@@ -144,9 +217,13 @@
         }
       } finally {
         consultando = false;
-        botao.disabled = false;
-        if (botao.textContent === 'Consultando...') {
-          botao.textContent = 'Consultar agora';
+        // Nao reabilitar se o contador esta' rodando: e' justamente ele que
+        // controla o botao durante a espera.
+        if (!contador.ativo()) {
+          botao.disabled = false;
+          if (botao.textContent === 'Consultando...') {
+            botao.textContent = 'Consultar agora';
+          }
         }
       }
     });
@@ -186,7 +263,10 @@
     ]);
 
     var botao = raiz.querySelector('#licenca-faixa-consultar');
+    var contador = criarContador(botao);
+
     botao.addEventListener('click', async function () {
+      if (contador.ativo()) return;
       botao.disabled = true;
       botao.textContent = 'Consultando...';
       try {
@@ -199,10 +279,21 @@
         botao.textContent = 'Ainda bloqueado';
         raiz.querySelector('.licenca-faixa-texto').textContent =
           (r && r.mensagem) || texto;
+        contador.iniciar(3);
       } catch (e) {
+        // Mesmo tratamento da tela cheia: a faixa tambem recebia 429 e
+        // voltava clicavel em 3s fixos, antes da hora.
+        if (e && e.codigo === 'AGUARDE') {
+          var faltam = Number(e.esperarSegundos) || 0;
+          raiz.querySelector('.licenca-faixa-texto').textContent =
+            faltam > 0
+              ? 'Aguarde ' + faltam + ' segundo(s) antes de consultar de novo.'
+              : (e.mensagem || texto);
+          if (faltam > 0) { botao.disabled = false; contador.iniciar(faltam); return; }
+        }
         botao.textContent = 'Tentar de novo';
       } finally {
-        setTimeout(function () { botao.disabled = false; }, 3000);
+        if (!contador.ativo()) setTimeout(function () { botao.disabled = false; }, 3000);
       }
     });
 

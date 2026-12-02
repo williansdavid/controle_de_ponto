@@ -830,6 +830,52 @@ h1, h2, h3, h4,
     color-scheme: light;
   }
 
+  /* ======================================================================
+     FUNDO DO BODY NO TEMA ESCURO  (defeito relatado em 02/12/2026:
+     "no modo dark faltou deixar um fundo do sistema escuro, ainda esta
+     branco")
+
+     A causa nao era --plano-fundo (ele ja' estava #12161c). Era o
+     background-image do base.css, que tem TRES camadas com cores FIXAS:
+
+       1. halo radial  rgba(255,255,255,0.92) no topo  <- o culpado
+       2. malha de pontos
+       3. gradiente linear terminando em #dfe5ef
+
+     A camada 1 e' branca a 92% e cobre "ellipse 120% 70% at 50% -10%":
+     a metade de cima da tela inteira. No tema escuro o body escuro existia,
+     mas o halo branco pintado por cima dele e' o que se ve. Medido:
+     substituir apenas a cor de fundo nao mudava nada na tela.
+
+     Aqui as tres camadas sao redesenhadas com valores escuros. O halo vira
+     uma luz fria e fraca (6%) so' para dar volume; a malha fica mais clara
+     que o fundo, nao mais escura; o gradiente desce de #171c23 para #0d1116.
+     ====================================================================== */
+  [data-tema="escuro"] body {
+    background-color: var(--plano-fundo);
+    background-image:
+      radial-gradient(
+        ellipse 120% 70% at 50% -10%,
+        rgba(120, 170, 255, 0.06) 0%,
+        rgba(120, 170, 255, 0.025) 34%,
+        rgba(120, 170, 255, 0) 62%
+      ),
+      radial-gradient(
+        circle 1px at center,
+        rgba(255, 255, 255, 0.045) 1px,
+        transparent 1px
+      ),
+      linear-gradient(
+        180deg,
+        #171c23 0%,
+        #12161c 46%,
+        #0d1116 100%
+      );
+    background-size: 100% 100%, 22px 22px, 100% 100%;
+    background-repeat: no-repeat, repeat, no-repeat;
+    background-attachment: fixed, fixed, fixed;
+  }
+
   /* Sem !important: o seletor [data-tema="escuro"] body e' mais especifico
      que a regra do tema escuro acima, entao vence por especificidade. */
   [data-tema="escuro"] body {

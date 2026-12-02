@@ -1,6 +1,28 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
+<script>
+/* PONTE DE TEMA (02/12/2026) — o manual estava SEMPRE claro.
+ *
+ * Esta pagina e' HTML estatico, servido fora do SPA, entao nao passa pelo
+ * tema.js do sistema: abria branca mesmo com o usuario no modo escuro
+ * ("no modo dark faltou deixar um fundo do sistema escuro"). Medido:
+ * data-theme=null e fundo rgb(246,248,250).
+ *
+ * Aqui ele le' a mesma chave (ponto.tema) e traduz o vocabulario do sistema
+ * (claro/escuro) para o desta folha (light/dark). Roda no <head>, sem defer,
+ * para nao piscar claro antes de escurecer.
+ */
+(function(){
+  try {
+    var t = localStorage.getItem('ponto.tema');
+    var claro = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches;
+    var escuro = (t === 'escuro') || (t !== 'claro' && !claro);
+    document.documentElement.setAttribute('data-theme', escuro ? 'dark' : 'light');
+  } catch (e) { /* sem localStorage: fica no padrao da folha */ }
+})();
+</script>
+
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Manual do Administrador — Controle de Ponto</title>
@@ -117,6 +139,76 @@
   }
 </style>
   <link rel="icon" type="image/png" href="./img/ponto.png">
+<style>
+/* ============ TEMA ESCURO DAS PAGINAS DO MANUAL (02/12/2026) ============
+ * O manual e' HTML estatico fora do SPA: nao passa pelo tema.css nem pelo
+ * tema.js. Com o sistema no escuro ele continuava branco.
+ *
+ * A CORRECAO E' POR TOKENS, NAO POR CLASSE. A primeira tentativa listou
+ * classes (.card-box, .faq-card) que existem apenas no OUTRO manual — esta
+ * pagina usa .card, .secao, .item e os proprios tokens. Medido depois da
+ * tentativa errada: header, btn-sec, indice, section, figcaption e os avisos
+ * seguiam em rgb(255,255,255).
+ *
+ * Aqui :root[data-theme="dark"] redefine os tokens da pagina. Como todo o
+ * resto do CSS ja' consome var(--branco), var(--fundo) e var(--texto), o
+ * tema inteiro vira de uma vez e nenhuma regra precisa ser repetida.
+ * ==================================================================== */
+:root[data-theme="dark"],
+:root[data-theme="dark"]{
+  color-scheme: dark;
+  --branco:#171c23;
+  --fundo:#10141a;
+  --linha:#2b333f;
+  --texto:#e6eaf0;
+  --texto-medio:#b8c1ce;
+  --texto-tenue:#a2adbc;
+  --verde:#6ee89e;
+  --verde-claro:#16351f;
+  --verde-borda:#2b5c37;
+  --ambar:#fbbf24;
+  --ambar-bg:#332708;
+  --ambar-borda:#6b5314;
+  --vermelho:#f87171;
+  --vermelho-bg:#3a1414;
+}
+:root[data-theme="dark"] body { background:#10141a; color:#e6eaf0; }
+:root[data-theme="dark"] header,
+:root[data-theme="dark"] nav.indice,
+:root[data-theme="dark"] section,
+:root[data-theme="dark"] .card { background:#171c23; border-color:#2b333f; }
+:root[data-theme="dark"] nav.indice a.ativo { background:#16351f; color:#6ee89e; }
+:root[data-theme="dark"] figure.print { background:#0d1116; border-color:#2b333f; }
+:root[data-theme="dark"] figure.print figcaption { background:#171c23; color:#a2adbc; border-color:#2b333f; }
+:root[data-theme="dark"] .aviso { background:#16351f; color:#d8f0e0; }
+:root[data-theme="dark"] .aviso.atencao { background:#332708; color:#ffe9b3; }
+:root[data-theme="dark"] .aviso.erro { background:#3a1414; color:#ffd5d5; }
+:root[data-theme="dark"] .btn-sec { background:#232a34; color:#6ee89e; border-color:#2b5c37; }
+/* O botao generico usa background:var(--verde) com color:#fff. No escuro
+   --verde vira #6ee89e (verde claro) e branco sobre ele da' 1,53:1 —
+   medido. Aqui o texto passa a ser escuro sobre o verde claro. */
+:root[data-theme="dark"] button,
+:root[data-theme="dark"] .btn { background:#2f9e5f; color:#08170f; }
+:root[data-theme="dark"] button:hover,
+:root[data-theme="dark"] .btn:hover { background:#3cb873; color:#08170f; }
+/* .marca-tela tinha background:#f0f3f6 fixo: bloco claro no escuro. */
+:root[data-theme="dark"] .marca-tela { background:#232a34; color:#b8c1ce; }
+:root[data-theme="dark"] .rodape { color:#a2adbc; }
+/* .num segue o mesmo caso do botao: background var(--verde) com color:#fff.
+   No escuro o verde fica claro e o branco some (1,53:1, medido). */
+:root[data-theme="dark"] .num { background:#2f9e5f; color:#08170f; }
+:root[data-theme="dark"] table { background:#171c23; }
+:root[data-theme="dark"] th { background:#1f252e; color:#f0f3f7; border-color:#2b333f; }
+:root[data-theme="dark"] td { border-color:#2b333f; color:#dbe1e9; }
+:root[data-theme="dark"] code, :root[data-theme="dark"] kbd { background:#232a34; color:#e6eaf0; }
+:root[data-theme="dark"] img { background:#0d1116; }
+@media print {
+  :root[data-theme="dark"] body { background:#fff !important; color:#000 !important; }
+  :root[data-theme="dark"] header,
+  :root[data-theme="dark"] section,
+  :root[data-theme="dark"] .card { background:#fff !important; color:#000 !important; }
+}
+</style>
 </head>
 <body>
 

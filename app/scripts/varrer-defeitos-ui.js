@@ -160,7 +160,8 @@ const SCRIPT_VARREDURA = `
     semTema: problemas.semTema,
     noCabecalho: problemas.noCabecalho,
     vazia: problemas.vazia,
-    tema: document.documentElement.getAttribute('data-tema'),
+    tema: document.documentElement.getAttribute('data-tema') ||
+          document.documentElement.getAttribute('data-theme'),
   });
 })()
 `;
@@ -306,13 +307,26 @@ const SCRIPT_VARREDURA = `
     ['auditoria', '#/auditoria', true],
     ['verificacao', '#/verificacao', true],
     ['marcacao', '#/marcacao', false],
+    // Paginas estaticas do manual: HTML proprio, servido FORA do SPA, com
+    // folha de estilo propria. Ficaram de fora da primeira varredura e foi
+    // por isso que o defeito escapou — "no modo dark o manual continua
+    // branco". A terceira coluna passa a ser a URL completa.
+    ['manual', '/manual.html', 'estatica'],
+    ['manual-admin', '/manual-admin.html', 'estatica'],
   ];
 
   for (const [nome, hash, exigeAdmin] of ROTAS) {
+    const estatica = exigeAdmin === 'estatica';
     // Navigate com hash diferente NAO recarrega a pagina: o tema.js nao roda
     // de novo e o atributo fica o anterior. Recarregar e' o que garante que a
     // tela foi montada do zero, como o usuario ve ao abrir.
-    await enviar('Page.navigate', { url: base + '/?_=' + Date.now() + hash });
+    // Rota estatica: 'hash' ja' e' o caminho completo no servidor. Recarregar
+    // e' obrigatorio aqui tambem, senao o tema aplicado seria o da tela
+    // anterior e o manual seria medido no tema errado.
+    const destino = exigeAdmin === 'estatica'
+      ? base + hash + '?_=' + Date.now()
+      : base + '/?_=' + Date.now() + hash;
+    await enviar('Page.navigate', { url: destino });
     await esperar(1500);
 
     const bruto = await avaliar(ws, SCRIPT_VARREDURA, idRef);
@@ -332,12 +346,21 @@ const SCRIPT_VARREDURA = `
     }
 
     const TEMA = process.env.TEMA || 'escuro';
-    checa('tela ' + nome + ': tema ' + TEMA + ' ativo', d.tema === TEMA, 'tema=' + d.tema);
+    // Vocabulario diferente de proposito: o SPA usa data-tema="escuro", as
+    // paginas do manual usam data-theme="dark" (a folha delas ja' era assim).
+    // Comparar direto dava falso negativo nas paginas estaticas.
+    const esperado = estatica ? (TEMA === 'escuro' ? 'dark' : 'light') : TEMA;
+    checa('tela ' + nome + ': tema ' + TEMA + ' ativo', d.tema === esperado, 'tema=' + d.tema);
     checa('tela ' + nome + ': nao esta vazia', !d.vazia);
-    checa('tela ' + nome + ': botao de tema VISIVEL', !d.semTema);
+    if (estatica) {
+      // O manual nao tem botao de tema: ele apenas SEGUE o tema do sistema.
+      // Exigir botao ali seria exigir uma funcionalidade que nao existe.
+    } else {
+      checa('tela ' + nome + ': botao de tema VISIVEL', !d.semTema);
+    }
     // Nas telas com barra do topo o botao tem que estar no cabecalho; nas
     // outras (login, marcacao) ele e' flutuante — as duas posicoes servem.
-    checa('tela ' + nome + ': botao de tema acessivel', !d.semTema);
+    if (!estatica) checa('tela ' + nome + ': botao de tema acessivel', !d.semTema);
     // Branco no tema CLARO e' o esperado: a checagem so' vale no escuro.
     if (TEMA === 'escuro') {
       checa('tela ' + nome + ': sem superficie branca no escuro',

@@ -42,6 +42,7 @@ const OBRIGATORIOS = [
   'instalador/instalar.ps1',
   'instalador/iniciar-servidor.cmd',
   'instalador/atualizar.ps1',
+  'instalador/ATUALIZAR.bat',
   'app/backend/src/licenca/cnpj.js',
   'app/backend/src/licenca/configuracao.js',
   'app/backend/src/licenca/cliente-supabase.js',

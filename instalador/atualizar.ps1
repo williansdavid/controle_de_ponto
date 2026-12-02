@@ -216,13 +216,16 @@ foreach ($item in @('app', 'docs', 'instalador')) {
     # robocopy espelha: apaga na destino o que nao existe na origem. E' o que
     # remove arquivo obsoleto de versao antiga. /XD protege o que nao pode
     # tocar; /XF protege licenca.ini caso ele esteja dentro de app algum dia.
-    $args = @(
+    # NAO usar $args: e' variavel AUTOMATICA do PowerShell (os argumentos do
+    # script). Atribuir nela funciona ate' alguem chamar o script com
+    # parametro extra, e entao o robocopy recebe os argumentos errados.
+    $opcoes = @(
         $de, $para,
         '/MIR', '/NFL', '/NDL', '/NJH', '/NJS', '/nc', '/ns', '/np',
         '/XD', 'dados', 'node_modules',
         '/XF', 'licenca.ini', '*.db', '*.db-wal', '*.db-shm', '*.log'
     )
-    $saida = & robocopy @args
+    $saida = & robocopy @opcoes
     $codigo = $LASTEXITCODE
 
     # robocopy: 0-7 e' sucesso (1=copiou, 3=copiou+apagou). 8+ e' erro.

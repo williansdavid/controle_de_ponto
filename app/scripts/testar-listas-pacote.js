@@ -22,7 +22,7 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
-const { EXCLUIR_PASTAS, EXCLUIR_ARQUIVOS } = require('../../instalador/pacote/build-pacote.js');
+const { EXCLUIR_PASTAS, EXCLUIR_ARQUIVOS, OBRIGATORIOS } = require('../../instalador/pacote/build-pacote.js');
 
 const RAIZ = path.resolve(__dirname, '..', '..');
 const PS1 = path.join(RAIZ, 'instalador', 'gerar-pacote.ps1');
@@ -132,10 +132,24 @@ if (Array.isArray(proibidos)) {
   }
 }
 
+// Comparar CONTAGEM (=== 8) envelhece: toda vez que nasce um arquivo
+// obrigatorio o teste vira falso negativo. O que importa e' os DOIS
+// empacotadores exigirem O MESMO CONJUNTO, comparado item por item.
 const obrigPs1 = ps1.match(/\$Obrigatorios\s*=\s*@\(([\s\S]*?)\n\)/);
-const contObrig = obrigPs1 ? (obrigPs1[1].match(/'[^']+'/g) || []).length : 0;
-checa('a conferencia do .ps1 exige os mesmos 8 obrigatorios', contObrig === 8,
-  'encontrou ' + contObrig);
+const listaPs1 = obrigPs1
+  ? (obrigPs1[1].match(/'[^']+'/g) || []).map(x => x.slice(1, -1).replace(/\\/g, '/'))
+  : [];
+const listaJs = OBRIGATORIOS.slice();
+
+const faltamNoPs1 = listaJs.filter(x => !listaPs1.includes(x));
+const sobramNoPs1 = listaPs1.filter(x => !listaJs.includes(x));
+checa('o .ps1 exige os MESMOS obrigatorios do .js (' + listaJs.length + ')',
+  listaPs1.length > 0 && faltamNoPs1.length === 0 && sobramNoPs1.length === 0,
+  'falta no .ps1: ' + JSON.stringify(faltamNoPs1) + ' | sobra no .ps1: ' + JSON.stringify(sobramNoPs1));
+
+checa('ATUALIZAR.bat e atualizar.ps1 sao obrigatorios nos dois',
+  listaJs.includes('instalador/ATUALIZAR.bat') && listaJs.includes('instalador/atualizar.ps1') &&
+  listaPs1.includes('instalador/ATUALIZAR.bat') && listaPs1.includes('instalador/atualizar.ps1'));
 
 console.log('\n--- o que o .ps1 copia de instalador/ ---');
 
