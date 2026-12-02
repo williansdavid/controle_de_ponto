@@ -40,7 +40,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
-const { verificarPacote } = require('./regras-pacote.js');
+const { verificarPacote, PROIBIDOS, OBRIGATORIOS } = require('./regras-pacote.js');
 
 const RAIZ = path.resolve(__dirname, '..', '..');
 /* O palco do pacote e montado em DISCO LOCAL, nao no workspace.
@@ -67,6 +67,11 @@ const EXCLUIR_PASTAS = new Set([
    * pacote saiu com 384 MB (vs 24 MB do projeto) — o .zip de uma execucao
    * anterior entrava na execucao seguinte. */
   'instalador/pacote', 'instalador/dist',
+  /* Defesa em profundidade: se este arquivo for movido para outra pasta um
+   * dia, a linha acima deixa de casar e o build volta a copiar a si mesmo.
+   * Aqui a exclusao e' a PROPRIA pasta deste script, calculada — nao um
+   * caminho digitado. */
+  path.relative(RAIZ, __dirname).split(path.sep).join('/'),
 ]);
 const EXCLUIR_ARQUIVOS = new Set([
   'VARREDURA.md', 'SUBIR-GIT.bat', '.gitignore',
@@ -79,6 +84,10 @@ const EXCLUIR_ARQUIVOS = new Set([
    * Ele ja' esteve versionado por engano (removido no 794ad0d) e o .gitignore
    * nao protege o pacote: o build copia do disco, nao do git. */
   'licenca.ini',
+  /* gerar-pacote.ps1 e' a ferramenta que MONTA o pacote: e' do fornecedor,
+   * nao do cliente. No destino ela referencia instalador/pacote, que nao
+   * existe no pacote — rodar daria erro. */
+  'instalador/gerar-pacote.ps1',
 ]);
 /* Dentro de app/scripts: suites e diagnosticos nao vao para producao. */
 function excluirScript(nome) {
@@ -120,6 +129,8 @@ function copiar(origem, destino, rel) {
     fs.copyFileSync(de, para);
   }
 }
+
+module.exports = { EXCLUIR_PASTAS, EXCLUIR_ARQUIVOS, PROIBIDOS, OBRIGATORIOS, verificarPacote };
 
 function principal() {
   console.log('Pacote de instalacao — versao ' + VERSAO + '\n');
@@ -166,6 +177,16 @@ function principal() {
    * scripts de teste outra. Lista de exclusao erra em silencio; esta
    * verificacao erra alto. Roda sobre o palco (barato) e nao sobre o zip. */
   const problemas = verificarPacote(palco);
+
+  /* O defeito de fundo desta entrega: as regras existem em DOIS arquivos
+   * (este .js e o gerar-pacote.ps1) e divergiram. O pacote gerado no Windows
+   * saiu diferente do gerado no Linux. Este aviso nao conserta a divergencia,
+   * mas a torna visivel no momento do build. */
+  const avisoPacoteNoPalco = fs.existsSync(path.join(palco, 'instalador', 'pacote'));
+  if (avisoPacoteNoPalco) {
+    problemas.push('instalador/pacote/ foi copiado: a exclusao da pasta do ' +
+      'proprio empacotador falhou (veja EXCLUIR_PASTAS e a lista do .ps1)');
+  }
   if (problemas.length) {
     console.error('\nPACOTE REPROVADO. Nada foi gerado. Corrija antes de distribuir:');
     problemas.forEach((x) => console.error('  ! ' + x));

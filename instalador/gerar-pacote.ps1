@@ -46,7 +46,12 @@ $ExcluirPastas = @(
     'work',
     'tmp',
     'docs\historico',     # 22 .docx de roadmaps antigos
-    'instalador\pacote\dist',
+    # instalador\pacote INTEIRO, nao so' o dist: a pasta tem o proprio
+    # empacotador (build-pacote.js, regras-pacote.js). Excluindo so' o dist,
+    # o build copiava a si mesmo e a conferencia reprovava o pacote por isso.
+    # Falha real do dono em 02/12/2026 no Windows. O .js ja' excluia certo;
+    # a divergencia entre as DUAS listas e' o defeito de fundo.
+    'instalador\pacote',
     'instalador\dist',
     'ferramentas'         # laboratorio: supabase falso, SQL de teste, bateria
 )
@@ -60,7 +65,14 @@ $ExcluirArquivos = @(
     # bloqueando a administracao de quem pagou e liberando a de quem nao
     # pagou. Nasce no destino, pelo passo 6.5 do instalar.ps1. O .gitignore
     # nao protege isto: o build copia do disco, nao do git.
-    'licenca.ini'
+    'licenca.ini',
+    # ferramenta do fornecedor: no destino referencia instalador\pacote, que
+    # nao existe no pacote
+    'gerar-pacote.ps1',
+    # o .gitignore nao serve ao cliente e revela a estrutura do repositorio.
+    # O .js ja' excluia; o .ps1 nao — divergencia achada pelo
+    # testar-listas-pacote.js.
+    '.gitignore'
 )
 
 # Em app\scripts: suites e diagnosticos nao vao para producao.
