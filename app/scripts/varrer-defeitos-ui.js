@@ -101,7 +101,62 @@ const SCRIPT_VARREDURA = `
   const bt = document.querySelector('.botao-tema');
   const btVisivel = Boolean(bt && bt.offsetParent !== null && bt.getBoundingClientRect().width > 0);
   const noCabecalho = Boolean(bt && bt.closest('.topo, header, #topo-direita'));
-  const problemas = { brancos: [], textoRuim: [], semTema: !btVisivel, noCabecalho: noCabecalho, vazia: false };
+  const problemas = { brancos: [], textoRuim: [], campos: [], semTema: !btVisivel, noCabecalho: noCabecalho, vazia: false };
+
+  // ==========================================================================
+  // (4) CAMPOS DE FORMULARIO — a varredura NAO ENXERGAVA ISTO
+  //
+  // DEFEITO QUE ESCAPOU (02/12/2026): "ao digitar na caixa texto de login nao
+  // aparece o digitado". O campo em foco ficava com fundo branco
+  // (input:focus { background:#fff } sem escopo de tema) e o texto claro
+  // (#e6eaf0) por cima: branco sobre branco.
+  //
+  // Esta varredura passou verde porque so' media NOS DE TEXTO: o valor de um
+  // <input> e' o atributo value, nao um no de texto, entao nenhum campo entrava
+  // na conta. Um medidor que nao olha o campo nao pode reprovar o campo.
+  //
+  // Aqui cada campo e' medido em DOIS estados: parado e EM FOCO (o estado em
+  // que a pessoa digita, que e' onde o defeito vivia).
+  // ==========================================================================
+  function medirCampos() {
+    const campos = Array.from(document.querySelectorAll('input, textarea, select'))
+      .filter((e) => e.type !== 'hidden' && e.offsetParent !== null);
+
+    for (const campo of campos) {
+      const estados = [['parado', false], ['foco', true]];
+      for (const [nomeEstado, focar] of estados) {
+        if (focar) {
+          try { campo.focus(); } catch (_) { /* sem foco */ }
+          // focus() NAO aplica :focus quando a aba nao esta em primeiro
+          // plano. Sem esta checagem o medidor media o estado "parado" duas
+          // vezes, dava verde e o defeito passava — foi exatamente o que
+          // aconteceu na primeira versao deste teste (o teste do teste pegou).
+          // (Sem crases neste comentario: o bloco inteiro e uma template string.)
+          if (document.activeElement !== campo) {
+            problemas.focoNaoAplicou = true;
+            continue;
+          }
+        }
+        const st = getComputedStyle(campo);
+        const cor = rgb(st.webkitTextFillColor || st.color);
+        const fundo = fundoDe(campo);
+        if (!cor || !fundo) continue;
+        const c = contraste(cor, fundo);
+        if (c < 4.5 * 0.9) {
+          problemas.campos.push({
+            id: campo.id || campo.name || campo.tagName.toLowerCase(),
+            estado: nomeEstado,
+            contraste: c.toFixed(2),
+            cor: st.color,
+            fill: st.webkitTextFillColor,
+            fundo: st.backgroundColor,
+          });
+        }
+      }
+      try { campo.blur(); } catch (_) { /* sem blur */ }
+    }
+  }
+  medirCampos();
 
   const todos = document.querySelectorAll('body *');
   const vistos = new Set();
@@ -157,6 +212,9 @@ const SCRIPT_VARREDURA = `
   return JSON.stringify({
     brancos: problemas.brancos.slice(0, 8),
     textoRuim: problemas.textoRuim.slice(0, 8),
+    campos: problemas.campos.slice(0, 8),
+    camposMedidos: document.querySelectorAll('input:not([type=hidden]), textarea, select').length,
+    focoNaoAplicou: Boolean(problemas.focoNaoAplicou),
     semTema: problemas.semTema,
     noCabecalho: problemas.noCabecalho,
     vazia: problemas.vazia,
@@ -329,6 +387,10 @@ const SCRIPT_VARREDURA = `
     await enviar('Page.navigate', { url: destino });
     await esperar(1500);
 
+    // `:focus` so' existe com a aba em primeiro plano. Sem isto o estado de
+    // foco nunca e' medido de verdade.
+    try { await enviar('Page.bringToFront'); } catch (_) { /* segue */ }
+    await esperar(150);
     const bruto = await avaliar(ws, SCRIPT_VARREDURA, idRef);
     let d;
     try { d = JSON.parse(bruto); } catch (_) { d = null; }
@@ -370,6 +432,18 @@ const SCRIPT_VARREDURA = `
     checa('tela ' + nome + ': texto legivel',
       d.textoRuim.length === 0,
       d.textoRuim.map((t) => '"' + t.texto + '" ' + t.contraste + ':1').join(' | '));
+
+    // O campo precisa ser legivel PARADO e EM FOCO. Foi o estado de foco que
+    // deixou o texto do login invisivel.
+    // Se o medidor nao conseguiu aplicar o foco, o resultado do estado de foco
+    // nao vale nada: reprova em vez de dar verde sem ter medido.
+    checa('tela ' + nome + ': estado de foco medido de verdade',
+      !(d.camposMedidos > 0 && d.focoNaoAplicou),
+      'focus() nao aplicou :focus em ' + d.camposMedidos + ' campo(s)');
+    checa('tela ' + nome + ': campo de formulario legivel (parado e em foco)',
+      (d.campos || []).length === 0,
+      (d.campos || []).map((c) => '#' + c.id + ' ' + c.estado + ' ' + c.contraste +
+        ':1 (texto ' + c.cor + ' em fundo ' + c.fundo + ')').join(' | '));
   }
 
   ws.close();

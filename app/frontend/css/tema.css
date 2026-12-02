@@ -613,6 +613,42 @@ html[data-tema] .triagem-sobrelinha {
   color: var(--texto-forte);
 }
 
+/* ==========================================================================
+   TODO TIPO DE CAMPO, EM TODA TELA — nao so' os seis da regra acima
+   --------------------------------------------------------------------------
+   DEFEITO MEDIDO (02/12/2026): os filtros de mes (#triagem-mes,
+   #fechamento-mes, #relatorios-mes) sao input[type="month"] e ficavam com
+   fundo rgb(251,252,253) e texto rgb(230,234,240) — 1,18:1. O mes digitado
+   era invisivel.
+
+   A regra generica acima usa o seletor de atributo sem tipo
+   ([data-tema="escuro"] input = 0,1,1) e perdia para
+   input[type="month"] { background:#fbfcfd } das folhas de tela (0,2,1).
+   Especificidade ganha de ordem de carga, de novo.
+
+   Em vez de listar as telas uma a uma, aqui vai o tipo explicito: cobre
+   month, week, datetime-local e qualquer outro que apareca depois.
+   ========================================================================== */
+[data-tema="escuro"] input[type="text"],
+[data-tema="escuro"] input[type="password"],
+[data-tema="escuro"] input[type="date"],
+[data-tema="escuro"] input[type="time"],
+[data-tema="escuro"] input[type="month"],
+[data-tema="escuro"] input[type="week"],
+[data-tema="escuro"] input[type="datetime-local"],
+[data-tema="escuro"] input[type="number"],
+[data-tema="escuro"] input[type="search"],
+[data-tema="escuro"] input[type="email"],
+[data-tema="escuro"] input[type="tel"],
+[data-tema="escuro"] input[type="url"],
+[data-tema="escuro"] input:not([type]),
+[data-tema="escuro"] select,
+[data-tema="escuro"] textarea {
+  background: var(--tema-campo-fundo);
+  color: var(--texto-forte);
+  border-color: var(--tema-campo-borda);
+}
+
 /* Label flutuante e texto de apoio de campo, que ficam sobre o branco. */
 [data-tema="escuro"] label,
 [data-tema="escuro"] .campo-rotulo,
@@ -798,6 +834,129 @@ h1, h2, h3, h4,
 }
 
 /* ==========================================================================
+   7.1 FUNDO DO BODY NO TEMA ESCURO  (fora do @media print)
+   --------------------------------------------------------------------------
+   ERRO CORRIGIDO em 02/12/2026: este bloco foi escrito DENTRO do @media
+   print. Regra dentro de @media print so' vale ao imprimir, entao na tela
+   nada mudava — o body continuava com o gradiente claro do profundidade.css
+   e "o fundo do dark ainda esta branco", exatamente como o dono relatou.
+   Medido depois: 50,9% da pagina em area clara. Agora vale na tela.
+   ========================================================================== */
+/* ======================================================================
+   FUNDO DO BODY NO TEMA ESCURO  (defeito relatado em 02/12/2026:
+   "no modo dark faltou deixar um fundo do sistema escuro, ainda esta
+   branco")
+
+   A causa nao era --plano-fundo (ele ja' estava #12161c). Era o
+   background-image do base.css, que tem TRES camadas com cores FIXAS:
+
+     1. halo radial  rgba(255,255,255,0.92) no topo  <- o culpado
+     2. malha de pontos
+     3. gradiente linear terminando em #dfe5ef
+
+   A camada 1 e' branca a 92% e cobre "ellipse 120% 70% at 50% -10%":
+   a metade de cima da tela inteira. No tema escuro o body escuro existia,
+   mas o halo branco pintado por cima dele e' o que se ve. Medido:
+   substituir apenas a cor de fundo nao mudava nada na tela.
+
+   Aqui as tres camadas sao redesenhadas com valores escuros. O halo vira
+   uma luz fria e fraca (6%) so' para dar volume; a malha fica mais clara
+   que o fundo, nao mais escura; o gradiente desce de #171c23 para #0d1116.
+   ====================================================================== */
+[data-tema="escuro"] body {
+  background-color: var(--plano-fundo);
+  background-image:
+    radial-gradient(
+      ellipse 120% 70% at 50% -10%,
+      rgba(120, 170, 255, 0.06) 0%,
+      rgba(120, 170, 255, 0.025) 34%,
+      rgba(120, 170, 255, 0) 62%
+    ),
+    radial-gradient(
+      circle 1px at center,
+      rgba(255, 255, 255, 0.045) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      180deg,
+      #171c23 0%,
+      #12161c 46%,
+      #0d1116 100%
+    );
+  background-size: 100% 100%, 22px 22px, 100% 100%;
+  background-repeat: no-repeat, repeat, no-repeat;
+  background-attachment: fixed, fixed, fixed;
+}
+
+
+/* ==========================================================================
+   7.2 CAMPOS DE FORMULARIO NO TEMA ESCURO — ESTADO DE FOCO
+   --------------------------------------------------------------------------
+   DEFEITO RELATADO (02/12/2026): "ao digitar na caixa texto de login nao
+   aparece o digitado, pois deve estar branco".
+
+   O que acontecia, medido no navegador: ao focar, o campo ia para
+   background rgb(255,255,255) por uma regra de profundidade.css:
+
+     input[type="text"]:focus { background: #fff; ... }
+
+   que nao tem escopo de tema (0,2,1). O texto, porem, continuava em
+   rgb(230,234,240) — claro. Branco sobre branco: o que se digitava ficava
+   invisivel. A regra generica do tema escuro
+   ([data-tema="escuro"] input, ...) nao cobre :focus, por isso so' aparecia
+   DEPOIS do clique, e nao antes.
+
+   Aqui o estado de foco no escuro tem fundo proprio e texto claro. O mesmo
+   vale para hover, que tambem trocava a borda sem trocar o fundo.
+   ========================================================================== */
+[data-tema="escuro"] input:focus,
+[data-tema="escuro"] select:focus,
+[data-tema="escuro"] textarea:focus,
+[data-tema="escuro"] input[type="text"]:focus,
+[data-tema="escuro"] input[type="password"]:focus,
+[data-tema="escuro"] input[type="date"]:focus,
+[data-tema="escuro"] input[type="time"]:focus,
+[data-tema="escuro"] input[type="number"]:focus,
+[data-tema="escuro"] input[type="month"]:focus,
+[data-tema="escuro"] input[type="week"]:focus,
+[data-tema="escuro"] input[type="datetime-local"]:focus,
+[data-tema="escuro"] input[type="email"]:focus,
+[data-tema="escuro"] input[type="tel"]:focus,
+[data-tema="escuro"] input[type="url"]:focus,
+[data-tema="escuro"] input[type="search"]:focus {
+  background: var(--tema-campo-fundo);
+  color: var(--texto-forte);
+  -webkit-text-fill-color: var(--texto-forte);
+  border-color: var(--cor-primaria);
+  box-shadow: 0 0 0 3px rgba(110, 232, 158, .18);
+}
+
+/* Autofill do Chrome: pinta o campo com amarelo/azul do sistema, ignorando
+   background e color. Sem esta correcao o campo fica claro e o texto claro
+   some de novo — justamente no login, onde o navegador preenche sozinho. */
+[data-tema="escuro"] input:-webkit-autofill,
+[data-tema="escuro"] input:-webkit-autofill:hover,
+[data-tema="escuro"] input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--texto-forte);
+  -webkit-box-shadow: 0 0 0 1000px var(--tema-campo-fundo) inset;
+  caret-color: var(--texto-forte);
+}
+
+/* Cursor de digitacao: com color claro ele herda, mas alguns navegadores
+   usam a cor do background quando ha pouca diferenca. Explicito. */
+[data-tema="escuro"] input,
+[data-tema="escuro"] textarea {
+  caret-color: var(--texto-forte);
+}
+
+/* Selecao de texto: no escuro a selecao padrao (azul sobre claro) some. */
+[data-tema="escuro"] input::selection,
+[data-tema="escuro"] textarea::selection {
+  background: rgba(110, 232, 158, .35);
+  color: var(--texto-forte);
+}
+
+/* ==========================================================================
    8. IMPRESSAO — sempre no tema claro
    --------------------------------------------------------------------------
    Relatorio de ponto e espelho vao para papel (e para PDF assinado). Imprimir
@@ -828,52 +987,6 @@ h1, h2, h3, h4,
     --linha-media: #bbbbbb;
     --linha-fraca: #dddddd;
     color-scheme: light;
-  }
-
-  /* ======================================================================
-     FUNDO DO BODY NO TEMA ESCURO  (defeito relatado em 02/12/2026:
-     "no modo dark faltou deixar um fundo do sistema escuro, ainda esta
-     branco")
-
-     A causa nao era --plano-fundo (ele ja' estava #12161c). Era o
-     background-image do base.css, que tem TRES camadas com cores FIXAS:
-
-       1. halo radial  rgba(255,255,255,0.92) no topo  <- o culpado
-       2. malha de pontos
-       3. gradiente linear terminando em #dfe5ef
-
-     A camada 1 e' branca a 92% e cobre "ellipse 120% 70% at 50% -10%":
-     a metade de cima da tela inteira. No tema escuro o body escuro existia,
-     mas o halo branco pintado por cima dele e' o que se ve. Medido:
-     substituir apenas a cor de fundo nao mudava nada na tela.
-
-     Aqui as tres camadas sao redesenhadas com valores escuros. O halo vira
-     uma luz fria e fraca (6%) so' para dar volume; a malha fica mais clara
-     que o fundo, nao mais escura; o gradiente desce de #171c23 para #0d1116.
-     ====================================================================== */
-  [data-tema="escuro"] body {
-    background-color: var(--plano-fundo);
-    background-image:
-      radial-gradient(
-        ellipse 120% 70% at 50% -10%,
-        rgba(120, 170, 255, 0.06) 0%,
-        rgba(120, 170, 255, 0.025) 34%,
-        rgba(120, 170, 255, 0) 62%
-      ),
-      radial-gradient(
-        circle 1px at center,
-        rgba(255, 255, 255, 0.045) 1px,
-        transparent 1px
-      ),
-      linear-gradient(
-        180deg,
-        #171c23 0%,
-        #12161c 46%,
-        #0d1116 100%
-      );
-    background-size: 100% 100%, 22px 22px, 100% 100%;
-    background-repeat: no-repeat, repeat, no-repeat;
-    background-attachment: fixed, fixed, fixed;
   }
 
   /* Sem !important: o seletor [data-tema="escuro"] body e' mais especifico
