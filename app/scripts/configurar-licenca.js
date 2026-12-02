@@ -37,8 +37,39 @@ function jaTem(nome) {
   return process.argv.includes(nome);
 }
 
+// ---------------------------------------------------------------------------
+// O PROCESSO FECHA O BANCO ANTES DE SAIR
+//
+// RELATO DO DONO (Windows, PowerShell 7.6, Node 26):
+//   {"ok":true,...,"estado":"ok"}
+//   Assertion failed: !(handle->flags & UV_HANDLE_CLOSING),
+//                     file src\win\async.c, line 76
+//
+// O JSON saia certo e o processo ainda abortava DEPOIS de imprimir. Causa: o
+// --consultar abre o SQLite de verdade (obterBanco) e chama process.exit()
+// com a conexao aberta; no Windows o libuv aborta ao encerrar com handle de
+// arquivo do SQLite pendente.
+//
+// Nao e' cosmetico: codigo de saida errado faz o instalador (.ps1), que
+// decide por $LASTEXITCODE, tratar sucesso como falha e desfazer a instalacao.
+//
+// Correcao: fechar o banco e so' entao sair. close() e' idempotente aqui,
+// porque fecharBanco() zera a instancia e a segunda chamada nao faz nada.
+// ---------------------------------------------------------------------------
+const bancoAberto = { instancia: null };
+
 function sair(codigo, corpo) {
   console.log(JSON.stringify(corpo));
+  try {
+    if (bancoAberto.instancia) {
+      bancoAberto.instancia.close();
+      bancoAberto.instancia = null;
+    }
+  } catch (_) {
+    // ja' fechado, ou nunca abriu: sair mesmo assim
+  }
+  process.exitCode = codigo;
+  // deixa o libuv encerrar naturalmente quando nao ha' handle pendente
   process.exit(codigo);
 }
 
@@ -193,6 +224,7 @@ function sair(codigo, corpo) {
     try {
       const { obterBanco } = require('../backend/src/config/banco.js');
       banco = obterBanco();
+      bancoAberto.instancia = banco;
     } catch (_) {
       const { DatabaseSync } = require('node:sqlite');
       banco = new DatabaseSync(':memory:');
@@ -216,6 +248,9 @@ function sair(codigo, corpo) {
       };
     } finally {
       if (temporario && banco) { try { banco.close(); } catch (_) { /* ok */ } }
+      // O banco real fica aberto de proposito: sair() fecha antes de encerrar.
+      // Fechar aqui e' inofensivo, mas deixar um caminho so' de fechamento
+      // evita a chance de dois fechamentos divergirem no futuro.
     }
   }
 
