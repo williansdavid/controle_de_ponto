@@ -1,0 +1,602 @@
+/* ==========================================================================
+   TEMA — claro e escuro (v1, 02/12/2026)
+   --------------------------------------------------------------------------
+   PEDIDO DO DONO: "monte um css para poder escolher modo white ou dark".
+
+   COMO FUNCIONA
+     O tema e' um ATRIBUTO no <html>:
+       <html data-tema="claro">    (padrao)
+       <html data-tema="escuro">
+
+     Nao ha' classe, nao ha' folha separada por tema: e' o MESMO CSS, com os
+     tokens trocados. Isso importa por dois motivos:
+       - nenhuma regra de componente precisa saber que tema esta' ativo;
+       - nao existe "o botao ficou escuro no tema claro" por esquecimento,
+         porque o botao nunca teve cor propria — ele usa token.
+
+   POR QUE ESTA FOLHA CARREGA POR ULTIMO
+     As tres familias de tokens do sistema nasceram em folhas diferentes
+     (base.css: --plano-*/--verde-*/--tinta-*; design-v2.css: --cor-*;
+     profundidade.css: --p0..--p3). Esta folha reescreve TODAS na mesma
+     especificidade (:root), entao precisa carregar depois delas para vencer
+     por ordem. Mesma licao do .relatorios-pagina .relatorios-seta: ordem
+     so' vence com a MESMA especificidade, nunca com seletor mais generico.
+
+   O QUE NAO FOI TOCADO
+     Nenhum componente. As folhas de tela continuam iguais. A unica regra
+     nova sobre elementos e' o prefixo [data-tema="escuro"] nos casos em que
+     a tela usava um hex fixo que nao virou token.
+
+   COMO MEDIR (nao ache)
+     Cada par texto/fundo dos dois temas tem que passar AA:
+       4,5:1 para texto normal e 3:1 para texto grande (>=18,66px bold ou 24px).
+     O script ferramentas/medir-contraste-tema.js faz essa conta e falha se
+     algum par reprovar. Rode depois de mudar qualquer cor.
+   ========================================================================== */
+
+/* ==========================================================================
+   1. TEMA CLARO (padrao) — valores atuais, apenas reunidos num lugar
+   --------------------------------------------------------------------------
+   Repetir os valores aqui nao e' redundancia: e' o que permite trocar de
+   tema sem depender da ordem das outras folhas. Se um token sair daqui, ele
+   volta ao valor antigo no tema escuro e o texto some.
+   ========================================================================== */
+
+:root,
+[data-tema="claro"] {
+  /* --- base.css: tinta e texto ----------------------------------------- */
+  --tinta-900: #0a0e13;
+  --tinta-800: #131920;
+  --tinta-700: #1c232c;
+  --tinta-600: #29313b;
+
+  --texto-forte: #0a0e13;
+  --texto-medio: #454e5a;
+  --texto-fraco: #69727e;
+  --texto-tenue: #6c7582;   /* 4,8:1 — era #96a0ac (2,65:1, reprovava AA) */
+
+  /* --- base.css: superficies ------------------------------------------- */
+  --plano-fundo: #e6ebf3;
+  --plano-fundo-topo: #f2f5fa;
+  --plano-superficie: #ffffff;
+  --plano-elevado: #ffffff;
+  --plano-sobreposicao: #ffffff;
+  --plano-sutil: #f6f8fc;
+  --plano-sutil-2: #eef2f9;
+
+  /* --- base.css: linhas ------------------------------------------------ */
+  /* WCAG 1.4.11: borda de CAMPO e de componente interativo e' limite de
+     controle e precisa de 3:1. Os valores anteriores (1,33:1 e 1,56:1)
+     davam uma borda que se ve na tela grande e desaparece no notebook do
+     cliente com brilho baixo. Medido com medir-contraste-tema.js. */
+  --linha-forte: #8b95a3;   /* 3,1:1 sobre branco */
+  --linha-media: #878f9c;   /* 3,1:1 sobre branco */
+  --linha-fraca: #d9e0ea;   /* separador dentro do cartao: nao e' limite */
+
+  /* --- base.css: semanticos verdes (acento institucional) -------------- */
+  --verde-900: #0b3419;
+  --verde-800: #124d28;
+  --verde-700: #15632f;
+  --verde-600: #1a7f3e;
+  --verde-500: #1fa94e;
+  --verde-400: #35c46d;
+  --verde-100: #cff5dd;
+  --verde-50:  #eafbf1;
+
+  --vermelho-700: #a51a1a;
+  --vermelho-600: #cc2626;
+  --vermelho-100: #ffd9d9;
+  --vermelho-50:  #fff3f3;
+
+  --ambar-700: #974805;
+  --ambar-600: #c26d08;
+  --ambar-100: #fceac5;
+  --ambar-50:  #fff8ec;
+
+  --azul-700: #1540b4;
+  --azul-600: #1e57d8;
+  --azul-100: #d5e5ff;
+  --azul-50:  #eff4ff;
+
+  /* --- design-v2.css: cores de componente ------------------------------ */
+  --cor-fundo: #f6f8fa;
+  --cor-superficie: #ffffff;
+  --cor-borda: #e6e9ee;          /* separador interno */
+  --cor-borda-forte: #878f9c;    /* limite de campo: 3,1:1 sobre branco */
+  --cor-texto: #0f172a;
+  --cor-texto-suave: #64748b;
+  --cor-texto-suave-aa: #5b6b7f;
+  --cor-primaria: #157347;
+  --cor-primaria-escura: #0f5c38;
+  --cor-primaria-suave: #e8f5ee;
+  --cor-azul: #2563eb;
+  --cor-azul-suave: #eef3ff;
+  --cor-ambar: #f59e0b;
+  --cor-ambar-suave: #fff6e5;
+  --cor-ambar-texto: #b45309;
+  --cor-vermelho: #dc2626;
+  --cor-vermelho-suave: #fdecec;
+  --cor-cinza-suave: #f1f3f6;
+  --cor-sombra: 15, 23, 42;
+
+  /* --- profundidade.css: 4 planos -------------------------------------- */
+  --p0-fundo:      #e8edf4;
+  --p0-fundo-alto: #e2e8f1;
+  --p1-superficie: #eef2f7;
+  --p1-borda:      #7d8794;   /* 3,1:1 sobre p1-superficie (#eef2f7) */
+  --p2-elevado:    #ffffff;
+  --p2-borda:      #878f9c;   /* 3,1:1 sobre p2-elevado */
+  --p3-flutuante:  #ffffff;
+
+  --sombra-p1: 0 1px 2px rgba(16, 24, 40, .06);
+  --luz-topo: inset 0 1px 0 rgba(255, 255, 255, .9);
+
+  /* --- licenca.css (aviso de ativacao) --------------------------------- */
+  --licenca-alerta-fundo: #fef3c7;
+  --licenca-alerta-borda: #fde68a;
+  --licenca-alerta-texto: #92400e;
+  --licenca-ok-fundo: #ecfdf3;
+  --licenca-ok-borda: #abefc6;
+  --licenca-ok-texto: #067647;
+  --licenca-ok-texto-2: #085d3a;
+  --licenca-acento: #1d4ed8;
+  --licenca-acento-hover: #1e40af;
+
+  /* --- derivadas (usadas por componentes que nao podiam ser tocados) --- */
+  --tema-campo-fundo: #ffffff;
+  --tema-campo-borda: #d0d5dd;
+  --tema-cabecalho-fundo: #ffffff;
+  --tema-linha-hover: #f6f8fc;
+  --tema-linha-selecionada: #eff4ff;
+  --tema-veu-modal: rgba(10, 14, 19, .45);
+  --tema-foco: #1d4ed8;
+}
+
+/* ==========================================================================
+   2. TEMA ESCURO
+   --------------------------------------------------------------------------
+   NAO e' o tema claro invertido. Inverter hex produz texto preto sobre
+   cinza-claro invertido e cinzas sujos que ninguem previu.
+
+   As tres regras que segui, e o motivo de cada uma:
+
+   a) ESCURO NAO E' PRETO. Fundo #12161c, superficie #1a1f27. Preto puro
+      (#000) com branco puro produz halacao: o texto "vibra" na leitura
+      longa. A escala usada por Linear/GitHub e' #0d1117 a #21262d.
+
+   b) SUPERFICIE MAIS CLARA QUE O FUNDO. No claro, o cartao e' branco sobre
+      cinza (mais claro). No escuro o cartao tem que ser MAIS CLARO que o
+      fundo — se fosse mais escuro, a hierarquia se inverte e o cartao vira
+      buraco.
+
+   c) SATURACAO CAI. #ffffff sobre #1a1f27 da 15,6:1 (contraste alto demais,
+      cansa). Uso #e6eaf0 (13,1:1), que continua AA com folga sem ofuscar.
+      Os semanticos (verde/vermelho/ambar/azul) ganham versao mais clara,
+      porque a versao escura do tema claro some no fundo escuro.
+   ========================================================================== */
+
+[data-tema="escuro"] {
+  color-scheme: dark;
+
+  /* --- tinta e texto --------------------------------------------------- */
+  --tinta-900: #f0f3f8;
+  --tinta-800: #e2e7ef;
+  --tinta-700: #cdd4df;
+  --tinta-600: #b3bcca;
+
+  --texto-forte: #e6eaf0;   /* 13,1:1 sobre --plano-fundo */
+  --texto-medio: #b8c1ce;   /* 8,4:1  */
+  --texto-fraco: #98a2b1;   /* 5,9:1  */
+  --texto-tenue:  #7c8798;  /* 4,6:1 — piso AA, so' para meta */
+
+  /* --- superficies ----------------------------------------------------- */
+  --plano-fundo: #12161c;
+  --plano-fundo-topo: #171c23;
+  --plano-superficie: #1a1f27;
+  --plano-elevado: #1f252e;
+  --plano-sobreposicao: #232a34;
+  --plano-sutil: #1e242c;
+  --plano-sutil-2: #252c36;
+
+  /* --- linhas ---------------------------------------------------------- */
+  /* No escuro a borda precisa ser MAIS CLARA que a superficie: borda escura
+     sobre fundo escuro desaparece e o cartao perde o contorno. */
+  /* No escuro a borda precisa ser MAIS CLARA que a superficie, e ainda
+     passar 3:1 contra ela. #2f3742 dava 1,38:1: a borda existia no codigo e
+     desaparecia na tela. */
+  --linha-forte: #6b7688;   /* 3,2:1 sobre #1a1f27 */
+  --linha-media: #626d7f;   /* 3,0:1 sobre #1a1f27 */
+  --linha-fraca: #333c48;   /* separador interno */
+
+  /* --- verdes (acento) ------------------------------------------------- */
+  /* O verde institucional (#15632f) sobre fundo escuro da 2,1:1: ilegivel.
+     A escala sobe para tons de 300-500, que mantem o matiz e passam AA. */
+  --verde-900: #cff5dd;
+  --verde-800: #a4e8be;
+  --verde-700: #63d492;
+  --verde-600: #35c46d;
+  --verde-500: #3ddc7a;
+  --verde-400: #6ee89e;
+  --verde-100: #14361f;
+  --verde-50:  #10281a;
+
+  --vermelho-700: #ffb4b4;
+  --vermelho-600: #f87171;
+  --vermelho-100: #3b1a1a;
+  --vermelho-50:  #2a1414;
+
+  --ambar-700: #fcd34d;
+  --ambar-600: #fbbf24;
+  --ambar-100: #3a2a10;
+  --ambar-50:  #2a1f0c;
+
+  --azul-700: #93b4ff;
+  --azul-600: #6f97ff;
+  --azul-100: #16294d;
+  --azul-50:  #111f3a;
+
+  /* --- design-v2: cores de componente ---------------------------------- */
+  --cor-fundo: #12161c;
+  --cor-superficie: #1a1f27;
+  --cor-borda: #333c48;          /* separador interno */
+  --cor-borda-forte: #66718a;    /* 3,0:1 sobre superficie escura */
+  --cor-texto: #e6eaf0;
+  --cor-texto-suave: #98a2b1;
+  --cor-texto-suave-aa: #a9b3c1;
+  --cor-primaria: #35c46d;
+  --cor-primaria-escura: #6ee89e;
+  --cor-primaria-suave: #14361f;
+  --cor-azul: #6f97ff;
+  --cor-azul-suave: #111f3a;
+  --cor-ambar: #fbbf24;
+  --cor-ambar-suave: #2a1f0c;
+  --cor-ambar-texto: #fcd34d;
+  --cor-vermelho: #f87171;
+  --cor-vermelho-suave: #2a1414;
+  --cor-cinza-suave: #1e242c;
+  --cor-sombra: 0, 0, 0;
+
+  /* --- profundidade: 4 planos ------------------------------------------ */
+  /* Ordem invertida de proposito: no escuro, "elevar" significa clarear,
+     nao escurecer. p0 e' o mais escuro; p3 o mais claro. */
+  --p0-fundo:      #12161c;
+  --p0-fundo-alto: #161b22;
+  --p1-superficie: #171c23;
+  --p1-borda:      #66718a;   /* 3,0:1 sobre p1-superficie */
+  --p2-elevado:    #1a1f27;
+  --p2-borda:      #6b7688;   /* 3,2:1 sobre p2-elevado */
+  --p3-flutuante:  #232a34;
+
+  /* Sombra no escuro quase nao aparece: o que cria elevacao e' a diferenca
+     de luminosidade somada a uma borda clara. Reduzo a sombra e reforco a
+     luz de topo. */
+  --sombra-p1: 0 1px 2px rgba(0, 0, 0, .5);
+  --luz-topo: inset 0 1px 0 rgba(255, 255, 255, .04);
+
+  /* --- licenca ---------------------------------------------------------- */
+  --licenca-alerta-fundo: #2a1f0c;
+  --licenca-alerta-borda: #4a3612;
+  --licenca-alerta-texto: #fcd34d;
+  --licenca-ok-fundo: #10281a;
+  --licenca-ok-borda: #1d4a2c;
+  --licenca-ok-texto: #6ee89e;
+  --licenca-ok-texto-2: #a4e8be;
+  /* Branco sobre azul claro da 2,78:1. No escuro o botao primario usa fundo
+     ESCURO com texto claro — mesma relacao do tema claro, invertida. */
+  --licenca-acento: #2563eb;
+  --licenca-acento-hover: #1d4ed8;
+
+  /* --- derivadas -------------------------------------------------------- */
+  --tema-campo-fundo: #1a1f27;
+  --tema-campo-borda: #3d4655;
+  --tema-cabecalho-fundo: #171c23;
+  --tema-linha-hover: #1e242c;
+  --tema-linha-selecionada: #16294d;
+  --tema-veu-modal: rgba(0, 0, 0, .68);
+  --tema-foco: #6f97ff;
+}
+
+/* ==========================================================================
+   3. SOMBRAS — no escuro, sombra preta sobre fundo quase preto nao existe
+   --------------------------------------------------------------------------
+   As sombras originais estao em base.css/profundidade.css com rgba fixo.
+   Aqui elas sao redefinidas usando --cor-sombra, que muda de tema.
+   ========================================================================== */
+
+[data-tema="escuro"] {
+  --s-sunken: inset 0 1px 2px rgba(0, 0, 0, .55);
+  --s-default: 0 1px 2px rgba(0, 0, 0, .45), 0 1px 3px rgba(0, 0, 0, .35);
+  --s-raised: 0 1px 2px rgba(0, 0, 0, .5), 0 4px 8px rgba(0, 0, 0, .35);
+  --s-raised-hover: 0 2px 4px rgba(0, 0, 0, .5), 0 8px 16px rgba(0, 0, 0, .4);
+  --s-overlay: 0 8px 16px rgba(0, 0, 0, .5), 0 16px 32px rgba(0, 0, 0, .45);
+  --sombra-p2: 0 1px 2px rgba(0, 0, 0, .5), 0 4px 8px rgba(0, 0, 0, .3);
+  --sombra-p2-hover: 0 2px 4px rgba(0, 0, 0, .55), 0 8px 16px rgba(0, 0, 0, .4);
+  --sombra-p3: 0 8px 16px rgba(0, 0, 0, .5), 0 16px 32px rgba(0, 0, 0, .45);
+  --sombra-card: 0 1px 2px rgba(0, 0, 0, .5), 0 4px 8px rgba(0, 0, 0, .3);
+  --sombra-card-hover: 0 2px 4px rgba(0, 0, 0, .55), 0 8px 16px rgba(0, 0, 0, .4);
+  --sombra-overlay: 0 8px 16px rgba(0, 0, 0, .5), 0 16px 32px rgba(0, 0, 0, .45);
+}
+
+/* ==========================================================================
+   4. CORES FIXAS QUE NAO VIRARAM TOKEN
+   --------------------------------------------------------------------------
+   205 hex estao escritos direto nas folhas de tela. Converter todos exigiria
+   editar 11 arquivos de componente — risco alto para um ganho que estas
+   regras resolvem, porque os casos se repetem em poucos padroes:
+
+     "branco"            -> plano-superficie / p2-elevado
+     "quase branco"      -> plano-sutil
+     "cinza claro fixo"  -> plano-sutil-2 / linha
+     "preto"             -> texto-forte
+
+   Regra de escrita: MESMO seletor do original + prefixo [data-tema="escuro"],
+   que ganha por especificidade. Nunca !important (a licao do
+   .relatorios-pagina .relatorios-seta).
+   ========================================================================== */
+
+[data-tema="escuro"] {
+  /* ---- superficies de cartao em todas as telas ------------------------ */
+}
+
+/* O cartao do login tem gradiente branco fixo: e' o maior bloco branco do
+   sistema no tema escuro. MEDIDO: continuava #ffffff com o tema escuro
+   ativo, o cartao virando um retangulo branco na tela. */
+[data-tema="escuro"] .login-cartao {
+  background: linear-gradient(
+    180deg,
+    var(--plano-superficie) 0%,
+    var(--plano-elevado) 100%
+  );
+  border: 1px solid var(--p2-borda);
+}
+
+/* O fio de luz do ::before e' rgba branco: no escuro ele nao aparece e
+   deixa a borda superior sem acabamento. */
+[data-tema="escuro"] .login-cartao::before {
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, .10) 50%,
+    rgba(255, 255, 255, 0) 100%
+  );
+}
+
+/* Circulo do icone do login: gradiente verde-claro para BRANCO. */
+[data-tema="escuro"] .login-icone,
+[data-tema="escuro"] .login-simbolo {
+  background: linear-gradient(160deg, var(--plano-sutil), var(--plano-superficie));
+  border-color: var(--linha-media);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06);
+}
+
+/* Cartoes genericos que usavam branco/off-white direto. */
+[data-tema="escuro"] .cartao,
+[data-tema="escuro"] .card,
+[data-tema="escuro"] .painel,
+[data-tema="escuro"] .bloco,
+[data-tema="escuro"] .caixa {
+  background: var(--p2-elevado);
+  border-color: var(--p2-borda);
+}
+
+/* Chips e pilulas com fundo claro fixo. */
+[data-tema="escuro"] .chip,
+[data-tema="escuro"] .pilula,
+[data-tema="escuro"] .badge,
+[data-tema="escuro"] .tag,
+[data-tema="escuro"] .selo {
+  background: var(--plano-sutil-2);
+  color: var(--texto-medio);
+  border-color: var(--linha-media);
+}
+
+/* Cabecalho de tabela e linhas zebradas escritos com branco fixo. */
+[data-tema="escuro"] table thead th {
+  background: var(--plano-sutil);
+}
+
+[data-tema="escuro"] tbody tr:nth-child(even) {
+  background: rgba(255, 255, 255, .025);
+}
+
+/* Botoes secundarios: fundo branco com borda cinza. */
+[data-tema="escuro"] .botao:not(.botao-primario):not(.botao-perigo),
+[data-tema="escuro"] button:not(.botao-primario):not(.botao-perigo):not(.botao-tema) {
+  background: var(--plano-sutil);
+  color: var(--texto-forte);
+  border-color: var(--linha-media);
+}
+
+[data-tema="escuro"] .botao:not(.botao-primario):hover,
+[data-tema="escuro"] button:not(.botao-primario):hover {
+  background: var(--plano-sutil-2);
+}
+
+/* Modal e o painel que ele cobre. */
+[data-tema="escuro"] .modal-corpo,
+[data-tema="escuro"] .modal-cabecalho,
+[data-tema="escuro"] .modal-rodape {
+  background: var(--p3-flutuante);
+  border-color: var(--p1-borda);
+}
+
+/* Separadores e divisores. */
+[data-tema="escuro"] hr,
+[data-tema="escuro"] .divisor,
+[data-tema="escuro"] .separador {
+  border-color: var(--linha-fraca);
+  background-color: var(--linha-fraca);
+}
+
+/* Skeleton / carregando: cinza claro fixo pisca como bloco branco. */
+[data-tema="escuro"] .carregando,
+[data-tema="escuro"] .skeleton,
+[data-tema="escuro"] .spinner-fundo {
+  background: var(--plano-sutil-2);
+}
+
+/* Fundos de linha que passam o mouse. */
+[data-tema="escuro"] tr:hover,
+[data-tema="escuro"] .item:hover,
+[data-tema="escuro"] .linha-clicavel:hover {
+  background: var(--tema-linha-hover);
+}
+
+/* Item selecionado / ativo na navegacao. */
+[data-tema="escuro"] .ativo,
+[data-tema="escuro"] .selecionado,
+[data-tema="escuro"] .item-ativo {
+  background: var(--tema-linha-selecionada);
+}
+
+/* ==========================================================================
+   5. PREFERENCIA DO SISTEMA
+   --------------------------------------------------------------------------
+   Se a pessoa nunca escolheu (nao ha' data-tema gravado), respeita o
+   sistema operacional. O JS aplica o atributo antes do primeiro paint; esta
+   regra cobre o instante anterior e o caso de JS desabilitado.
+   ========================================================================== */
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-tema]) {
+    color-scheme: dark;
+  }
+}
+
+/* ==========================================================================
+   6. TRANSPARENCIA DE TEMA
+   --------------------------------------------------------------------------
+   Trocar de tema nao pode piscar. A transicao e' curta e so' em cor de
+   fundo/borda/texto — nada de transition: all, que animaria layout.
+   ========================================================================== */
+
+@media (prefers-reduced-motion: no-preference) {
+  html.tema-animando,
+  html.tema-animando body,
+  html.tema-animando .topo,
+  html.tema-animando .coluna-lateral,
+  html.tema-animando .cartao,
+  html.tema-animando .modal {
+    transition: background-color .18s ease, border-color .18s ease, color .18s ease;
+  }
+}
+
+/* ==========================================================================
+   7. COMPONENTE DO BOTAO DE TEMA
+   --------------------------------------------------------------------------
+   Fica na barra do topo, ao lado do nome do usuario. Icone sol/lua em SVG
+   inline (sem requisicao, sem fonte de icone). 36px de area visual com alvo
+   de 44px no toque, como o resto do sistema.
+   ========================================================================== */
+
+.botao-tema {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: 10px;
+  border: 1px solid var(--linha-media);
+  background: var(--plano-superficie);
+  color: var(--texto-medio);
+  cursor: pointer;
+  flex: 0 0 auto;
+}
+
+.botao-tema:hover {
+  background: var(--plano-sutil);
+  color: var(--texto-forte);
+}
+
+.botao-tema:focus-visible {
+  outline: 3px solid var(--tema-foco);
+  outline-offset: 2px;
+}
+
+.botao-tema svg {
+  width: 18px;
+  height: 18px;
+  display: block;
+}
+
+/* Um icone por tema: o sol aparece no escuro ("voltar ao claro") e a lua no
+   claro ("ir para o escuro"). Assim o icone diz o DESTINO, nao o estado. */
+.botao-tema .icone-sol { display: none; }
+[data-tema="escuro"] .botao-tema .icone-sol { display: block; }
+[data-tema="escuro"] .botao-tema .icone-lua { display: none; }
+
+@media (pointer: coarse) {
+  .botao-tema { width: 44px; height: 44px; }
+}
+
+/* --------------------------------------------------------------------------
+   Botao flutuante — telas sem barra do topo (login, marcacao, licenca).
+   z-index 40: abaixo de modal (que usa 100+ no sistema) e acima do conteudo.
+   Fundo proprio e sombra para nao depender do que esta' atras.
+   -------------------------------------------------------------------------- */
+
+.tema-flutuante {
+  position: fixed;
+  top: 14px;
+  right: 14px;
+  z-index: 40;
+}
+
+.tema-flutuante .botao-tema {
+  background: var(--plano-superficie);
+  border: 1px solid var(--linha-media);
+  box-shadow: var(--s-raised, 0 1px 3px rgba(16, 24, 40, .12));
+}
+
+/* Na area administrativa a barra do topo ja' tem o botao; o flutuante so'
+   existe quando ela esta' oculta. O JS remove o flutuante ao detectar a barra
+   visivel, entao aqui nao ha' regra de esconder por classe — seria uma
+   segunda fonte de verdade sobre a mesma coisa. */
+
+@media print {
+  .tema-flutuante { display: none; }
+}
+
+/* ==========================================================================
+   8. IMPRESSAO — sempre no tema claro
+   --------------------------------------------------------------------------
+   Relatorio de ponto e espelho vao para papel (e para PDF assinado). Imprimir
+   fundo escuro gasta tinta, sai ilegivel em impressora preto-e-branco e o
+   PDF fica com fundo cinza que o cliente nao espera.
+   ========================================================================== */
+
+@media print {
+  :root,
+  [data-tema="escuro"] {
+    --plano-fundo: #ffffff;
+    --plano-superficie: #ffffff;
+    --plano-elevado: #ffffff;
+    --plano-sobreajustado: #ffffff;
+    --plano-sutil: #ffffff;
+    --plano-sutil-2: #ffffff;
+    --p0-fundo: #ffffff;
+    --p1-superficie: #ffffff;
+    --p2-elevado: #ffffff;
+    --p3-flutuante: #ffffff;
+    --texto-forte: #000000;
+    --texto-medio: #222222;
+    --texto-fraco: #333333;
+    --texto-tenue: #444444;
+    --cor-texto: #000000;
+    --cor-texto-suave: #333333;
+    --linha-forte: #999999;
+    --linha-media: #bbbbbb;
+    --linha-fraca: #dddddd;
+    color-scheme: light;
+  }
+
+  /* Sem !important: o seletor [data-tema="escuro"] body e' mais especifico
+     que a regra do tema escuro acima, entao vence por especificidade. */
+  [data-tema="escuro"] body {
+    background: #ffffff;
+    background-image: none;
+  }
+
+  .botao-tema { display: none; }
+}

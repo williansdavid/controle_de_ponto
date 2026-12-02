@@ -248,6 +248,17 @@
       host.removeChild(host.firstChild);
     }
     var C = global.Componentes;
+
+    // --- botao de tema -----------------------------------------------------
+    //
+    // Fica FORA do bloco de sessao de proposito: a preferencia de tema nao
+    // depende de estar logado, e quem esta' na tela de login tambem tem
+    // direito a escolher. Por isso e' montado antes do retorno antecipado
+    // que existe quando nao ha' sessao admin.
+    if (global.Tema && typeof global.Tema.montarEm === 'function') {
+      global.Tema.montarEm(host);
+    }
+
     if (!C) return;
 
     var sessao = lerSessaoAdmin();

@@ -1,17 +1,29 @@
-# Tarefa — licença com CNPJ digitado na instalação
+# Plano — tema claro/escuro + padronização + pente fino
 
-## Entregar
-- [ ] `licenca/cnpj.js` — normalizar, validar DV (numérico E alfanumérico), formatar
-- [ ] `licenca/configuracao.js` — INI criptografado (AES-256-GCM, chave do MachineGuid)
-- [ ] `scripts/configurar-licenca.js` — CLI que valida e grava (usado pelo instalador)
-- [ ] `licenca/middleware.js` — exigirLicenca nas rotas admin
-- [ ] Ligar no servidor.js (heartbeat no boot) e rotas-admin.js
-- [ ] Instalador: perguntar CNPJ e chamar a CLI
-- [ ] Testes das 3 partes
+## Fase 1 — Tema
+- [ ] Ler tokens atuais (base.css, design-v2.css, profundidade.css, sistema.css)
+- [ ] Criar tokens semânticos únicos (`--cor-*`) que os dois temas alimentam
+- [ ] tema.css: `:root` (claro) + `[data-tema="escuro"]`
+- [ ] Botão de alternância (acessível, persistente, respeita prefers-color-scheme)
+- [ ] Verificar contraste AA em ambos os temas (medir, não achar)
+- [ ] Imagens/ícones/PDF que dependem de cor
+- [ ] Gráficos e tabelas
 
-## Verificar
-- [ ] DV oficial: 00.000.000/E08G-12 (primeiro CNPJ alfanumérico, Receita 31/07/2026)
-- [ ] CNPJ numérico conhecido continua válido
-- [ ] Rejeitar DV errado, letra em posição de DV, tamanho errado
-- [ ] Criptografia: descriptografa com a mesma máquina, falha em outra
-- [ ] Marcação de ponto NUNCA bloqueada
+## Fase 2 — Padronização
+- [ ] Alturas de controle, raios, paddings coerentes (já há padrão em sistema.css — aplicar no que falta)
+- [ ] Estados: hover/focus/disabled/loading uniformes
+- [ ] Espaçamento em escala única
+- [ ] Verificar as 9 telas admin + login + marcação
+
+## Fase 3 — Pente fino funcional
+- [ ] Suítes: 7 falhas pré-existentes (triagem 5, cadeia 2) — CORRIGIR
+- [ ] Testar todos os fluxos ponta a ponta no navegador
+- [ ] Rotas sem proteção, 401/402/403 corretos
+- [ ] Licença: bloqueio admin, ponto nunca bloqueado
+- [ ] Instalador: validar estático
+- [ ] Empacotador: build + inspeção
+
+## Fase 4 — Entrega
+- [ ] Bateria 100% verde
+- [ ] Commit
+- [ ] Aviso no WhatsApp
