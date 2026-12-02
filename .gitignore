@@ -90,3 +90,11 @@ xcuserdata/
 INSTALAR.log
 STATUS.log
 DESINSTALAR.log
+
+# ---------------------------------------------------------------------------
+# licenca.ini e' POR INSTALACAO (contem o CNPJ do cliente). Nao pertence ao
+# repositorio: commitado, o CNPJ de um cliente vaza para o zip de todos os
+# outros, e o pacote gerado a partir do repo sairia com o CNPJ errado.
+# Gerado na instalacao por app/scripts/configurar-licenca.js.
+# ---------------------------------------------------------------------------
+licenca.ini
