@@ -53,6 +53,7 @@ function sair(codigo, corpo) {
         '--chave <chave>  substitui a chave publicavel (teste/diagnostico)',
         '--mostrar        mostra a configuracao atual',
         '--finalizar      volta ao estado nao ativado (fim dos testes)',
+        '--verificar      diz se o pacote pode ser gerado (nao grava nada)',
       ],
     });
   }
@@ -78,6 +79,42 @@ function sair(codigo, corpo) {
       mensagem: d.configurado
         ? 'ATENCAO: continua configurado.'
         : 'Pacote de volta ao estado nao ativado (administracao 402, marcacao normal).',
+    });
+  }
+
+  // --verificar: responde "este pacote pode ir para o cliente?"
+  // Nao grava nada. Serve antes de gerar o ZIP e depois de qualquer mexida.
+  if (jaTem('--verificar')) {
+    const c = conf.ler(RAIZ);
+    const problemas = [];
+
+    if (!c.padroesSubstituidos) {
+      problemas.push(
+        'A URL/chave do Supabase ainda sao as de exemplo. Preencha em ' +
+        'app/backend/src/licenca/configuracao.js (const PADRAO) ou defina ' +
+        'PONTO_SUPABASE_URL e PONTO_SUPABASE_CHAVE.'
+      );
+    }
+    if (!/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(c.url_bruta || '')) {
+      problemas.push('URL em formato inesperado: ' + (c.url_bruta || '(vazia)') +
+        ' (esperado https://<projeto>.supabase.co)');
+    }
+    if (!/^sb_publishable_/.test(c.chave_bruta || '') &&
+        !/^eyJ/.test(c.chave_bruta || '')) {
+      problemas.push('Chave nao parece publicavel (sb_publishable_...) nem anon (eyJ...). ' +
+        'Nunca use sb_secret_ no pacote: ela ignora RLS e da acesso total.');
+    }
+    if (/^sb_secret_/.test(c.chave_bruta || '')) {
+      problemas.push('GRAVE: a chave e uma SECRET KEY. Ela ignora RLS. ' +
+        'Use a publishable.');
+    }
+
+    sair(problemas.length ? 2 : 0, {
+      ok: problemas.length === 0,
+      pronto_para_pacote: problemas.length === 0,
+      url: c.padroesSubstituidos ? c.url : '(exemplo - NAO configurada)',
+      chave: c.padroesSubstituidos ? 'definida' : '(exemplo - NAO configurada)',
+      problemas,
     });
   }
 

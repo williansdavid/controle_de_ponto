@@ -43,9 +43,22 @@ const path = require('node:path');
 //
 // PREENCHA ANTES DE GERAR O PACOTE. O CLI avisa se estiver vazio.
 // ---------------------------------------------------------------------------
+// Ordem de precedencia para a URL e a chave do Supabase (as duas sao iguais
+// para todos os clientes e publicas por natureza):
+//
+//   1. variavel de ambiente  PONTO_SUPABASE_URL / PONTO_SUPABASE_CHAVE
+//   2. constante abaixo, preenchida ANTES de gerar o pacote
+//
+// A variavel de ambiente existe para TRES casos concretos:
+//   - testar a ligacao agora, sem editar codigo;
+//   - apontar para o Supabase falso da bateria de testes;
+//   - trocar a chave numa urgencia (chave vazada) sem regerar o pacote.
+//
+// Ela NAO substitui o preenchimento abaixo: o pacote que vai para o cliente
+// nao tem variavel de ambiente definida, entao cai na constante.
 const PADRAO = {
-  url: 'https://SEU-PROJETO.supabase.co',
-  chave: 'sb_publishable_SUA_CHAVE_AQUI',
+  url: process.env.PONTO_SUPABASE_URL || 'https://SEU-PROJETO.supabase.co',
+  chave: process.env.PONTO_SUPABASE_CHAVE || 'sb_publishable_SUA_CHAVE_AQUI',
 };
 
 const NOME_ARQUIVO = 'licenca.ini';
@@ -137,8 +150,16 @@ function ler(raiz) {
     };
   }
 
-  const url = bruto['licenca.url'] || PADRAO.url;
-  const chave = bruto['licenca.chave'] || PADRAO.chave;
+  // Um valor de EXEMPLO gravado no arquivo nao conta como configuracao: cai
+  // no PADRAO (que pode vir da variavel de ambiente). Sem isso, o
+  // licenca.ini gravado por configurar-licenca.js guarda
+  // "https://SEU-PROJETO.supabase.co" e ele venceria a variavel de ambiente —
+  // a troca de chave por ambiente nao funcionaria com o arquivo ja' existente.
+  const ehExemplo = (v) =>
+    !v || v.includes('SEU-PROJETO') || v.includes('SUA_CHAVE');
+
+  const url = ehExemplo(bruto['licenca.url']) ? PADRAO.url : bruto['licenca.url'];
+  const chave = ehExemplo(bruto['licenca.chave']) ? PADRAO.chave : bruto['licenca.chave'];
   const cnpj = bruto['licenca.cnpj'] || '';
 
   // "Configurado" significa: tem CNPJ E os padroes do pacote foram
@@ -184,8 +205,11 @@ function gravar(raiz, valores) {
   if (valores.url) atual['licenca.url'] = valores.url;
   if (valores.chave) atual['licenca.chave'] = valores.chave;
 
-  if (!atual['licenca.url']) atual['licenca.url'] = PADRAO.url;
-  if (!atual['licenca.chave']) atual['licenca.chave'] = PADRAO.chave;
+  // Nao grava valor de EXEMPLO no arquivo: se ficar gravado, congela e
+  // impede a troca por variavel de ambiente ou por padrao novo do pacote.
+  const exemplo = (v) => !v || v.includes('SEU-PROJETO') || v.includes('SUA_CHAVE');
+  if (exemplo(atual['licenca.url'])) delete atual['licenca.url'];
+  if (exemplo(atual['licenca.chave'])) delete atual['licenca.chave'];
 
   atual['licenca.criado_em'] = atual['licenca.criado_em'] || new Date().toISOString();
 

@@ -66,10 +66,16 @@ checa('arquivo passa a existir', lido.existe === true);
 // consultar() devolve sem_chave, que bloqueia a administracao. Foi medido:
 // tratar o texto de exemplo como configuracao abria a administracao de um
 // pacote nao ativado.
+// O arquivo NAO recebe mais o texto de exemplo: ele congelaria a
+// configuracao e impediria a troca por variavel de ambiente ou por padrao
+// novo do pacote (medido: com o exemplo gravado, PONTO_SUPABASE_URL era
+// ignorada). O arquivo guarda so' o que varia por instalacao — o CNPJ.
 const textoArquivo = fs.readFileSync(caminho, 'utf8');
-checa('arquivo recebe url e chave padrao (completo para o dono)',
-  /url=https:\/\/SEU-PROJETO/.test(textoArquivo) && /chave=sb_publishable_SUA_CHAVE/.test(textoArquivo),
+checa('arquivo NAO congela url/chave de exemplo',
+  !/SEU-PROJETO/.test(textoArquivo) && !/SUA_CHAVE/.test(textoArquivo),
   textoArquivo);
+checa('arquivo guarda o CNPJ (o que varia por instalacao)',
+  /cnpj=11222333000181/.test(textoArquivo), textoArquivo);
 checa('ler() nao trata os padroes como configuracao',
   lido.url === '' && lido.chave === '',
   JSON.stringify({ url: lido.url, chave: lido.chave }));
