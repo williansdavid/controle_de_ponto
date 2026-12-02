@@ -193,6 +193,20 @@ revoke all on sequence public.licencas_ponto_maquinas_id_seq from anon, authenti
 alter table public.licencas_ponto_maquinas enable row level security;
 
 -- ---------------------------------------------------------------------------
+-- 6b. Recarregar o cache do PostgREST
+--
+-- O PostgREST (a camada que transforma o banco em API REST) guarda um cache
+-- do schema. Uma funcao criada agora responde
+--   404 {"code":"PGRST202","message":"Could not find the function ..."}
+-- ate esse cache ser recarregado — pode levar um minuto, ou nao acontecer
+-- sozinho. Nao e' erro de permissao nem de nome; e' cache velho.
+--
+-- Este NOTIFY forca o recarregamento na hora. Se voce criar OUTRA funcao
+-- depois, rode esta linha de novo.
+-- ---------------------------------------------------------------------------
+notify pgrst, 'reload schema';
+
+-- ---------------------------------------------------------------------------
 -- 7. Exemplos — descomente e troque pelo seu dado
 -- ---------------------------------------------------------------------------
 -- Cliente liberado:
