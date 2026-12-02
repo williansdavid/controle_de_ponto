@@ -841,6 +841,8 @@
       var corpoEl = document.getElementById('modal-corpo');
       var acoesEl = document.getElementById('modal-acoes');
       if (!fundo) return;
+      // Tamanho do modal: usa a largura da tela. O sistema nao e' mobile.
+      fundo.setAttribute('data-tamanho', 'amplo');
 
       // v10 (01/12/2026) — o titulo acompanha o botao que abre o modal.
       // O botao diz "Excecao por data"; o modal dizia "Nova escala", que nao

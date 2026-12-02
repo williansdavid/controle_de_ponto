@@ -371,7 +371,15 @@
         <strong>Escala errada aparece como falta</strong>
         Se a escala não existir para um dia, o sistema não cobra hora naquele dia — mas se existir com horário errado, o colaborador acumula saldo negativo. Confira a escala antes de acusar falta.
       </div>
-    </section>
+    
+      <div class="aviso atencao">
+        <strong>Colaborador sem escala não é calculado</strong>
+        Quem não tem jornada cadastrada não entra no cálculo do dia. Por isso
+        essa falta aparece como <strong>pendência de prioridade alta</strong> na
+        Triagem, com o tipo <em>Sem escala</em>, e não some como se fosse folga.
+        Cadastre a jornada aqui antes de esperar os dias fecharem.
+      </div>
+</section>
 
     <!-- ================================================================ -->
     <section id="s05" data-busca="alterar senha trocar redefinir">
@@ -951,6 +959,11 @@
             <td><strong>Dia decidido</strong></td>
             <td>Já houve decisão na Triagem e ela prevalece sobre o cálculo.</td>
             <td>Reverta a decisão (seção 08) antes de corrigir horário.</td>
+          </tr>
+          <tr>
+            <td><strong>Sem escala</strong></td>
+            <td>O colaborador não tem jornada cadastrada para essa data. Sem escala o sistema não calcula o dia.</td>
+            <td>Cadastre a jornada em Escalas (seção 04).</td>
           </tr>
         </tbody>
       </table>

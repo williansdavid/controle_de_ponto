@@ -722,6 +722,8 @@
       var corpoEl = document.getElementById('modal-corpo');
       var acoesEl = document.getElementById('modal-acoes');
       if (!fundo) return;
+      // Tamanho do modal: usa a largura da tela. O sistema nao e' mobile.
+      fundo.setAttribute('data-tamanho', 'largo');
 
       titulo.textContent = 'Novo colaborador';
       C.limpar(corpoEl);
@@ -787,7 +789,10 @@
       // Sao 7 campos; um clique acidental no fundo apagava o formulario
       // inteiro. Para sair, so o botao Cancelar.
       fundo.dataset.fundoFecha = 'nao';
-      fundo.dataset.tamanho = 'estreito';
+      // 'estreito' (400px) para 7 campos era apertado: nome e usuario
+      // ficavam na mesma largura de uma confirmacao de "excluir?". Agora
+      // 'largo' (920px), com o formulario em duas colunas acima de 1300px.
+      fundo.dataset.tamanho = 'largo';
       fundo.hidden = false;
       salvar.focus();
     }
@@ -845,6 +850,8 @@
       var corpoEl = document.getElementById('modal-corpo');
       var acoesEl = document.getElementById('modal-acoes');
       if (!fundo) return;
+      // Tamanho do modal: usa a largura da tela. O sistema nao e' mobile.
+      fundo.setAttribute('data-tamanho', 'largo');
 
       titulo.textContent = 'Editar colaborador';
       C.limpar(corpoEl);
@@ -918,6 +925,8 @@
       var corpoEl = document.getElementById('modal-corpo');
       var acoesEl = document.getElementById('modal-acoes');
       if (!fundo) return;
+      // Tamanho do modal: usa a largura da tela. O sistema nao e' mobile.
+      fundo.setAttribute('data-tamanho', 'largo');
 
       titulo.textContent = 'Trocar senha de ' + colaborador.nome;
       C.limpar(corpoEl);

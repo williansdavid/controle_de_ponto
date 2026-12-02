@@ -1,0 +1,140 @@
+/* ==========================================================================
+   Modais — largura util, sem barra de rolagem dupla
+   --------------------------------------------------------------------------
+   DEFEITOS RELATADOS (02/12/2026)
+     "algumas telas estao abrindo com duas barras de scroll"
+     "podemos usar mais a largura da tela para os campos pois o sistema nao
+      sera usado no mobile"
+
+   MEDIDO antes (janela 1600x900):
+     Corrigir horario  -> 460px = 29% da tela
+     Novo colaborador  -> 400px = 25%, e DUAS barras: .modal-corpo (833/774)
+                          e .modal ao mesmo tempo
+     Nova escala       -> formulario de 760px de altura em 460px de largura
+
+   AS DUAS CAUSAS
+
+   1) BARRA DUPLA: design-v2.css punha overflow-y:auto no .modal (com
+      max-height 100vh) E base.css punha overflow-y:auto no .modal-corpo
+      (com max-height 86vh). Os dois rolavam: o de dentro primeiro, o de fora
+      depois — e a barra de fora nao tinha o que rolar ate a de dentro chegar
+      ao fim, o que faz a roda do mouse "travar" no meio do formulario.
+
+      REGRA NOVA: SO' UM ROLADOR. O .modal tem overflow:hidden e e' um flex
+      de coluna; o .modal-corpo e' o unico que rola (min-height:0 para o flex
+      permitir o encolhimento). Titulo e acoes ficam sempre visiveis.
+
+   2) LARGURA: os campos eram desenhados para 460px mesmo em monitor de
+      1600px. O sistema nao vai para celular — a largura da tela pode ser
+      usada de verdade.
+
+      ESCALA DE TAMANHOS, por tipo de conteudo:
+        padrao     680px   confirmacao, texto curto
+        largo      920px   formularios de 2 colunas
+        amplo     1180px   formulario de escala (3 blocos, campos e horarios)
+        tela cheia  calculo de 2 colunas, tabelas densas
+
+      O que NAO pode acontecer: modal colado na borda. Fica 5vw de respiro ate
+      1800px, e daí em diante a largura maxima segura a leitura.
+   ========================================================================== */
+
+/* ---- estrutura: um unico rolador --------------------------------------- */
+
+.modal-fundo[hidden] { display: none; }
+
+.modal {
+  /* O modal NAO rola: quem rola e' o corpo. Isto vence design-v2.css porque
+     esta folha e' carregada depois (index.html: sistema.css, batidas.css,
+     tema.css e por fim modal.css). */
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  max-height: calc(100vh - 4vh);
+  width: min(680px, 92vw);
+  max-width: none;
+  padding: 24px;
+}
+
+/* Qualquer descendente que rolasse por conta propria deixa de rolar: havia
+   .modal com overflow-y:auto e .modal-corpo com overflow-y:auto. */
+.modal .modal-corpo {
+  flex: 1 1 auto;
+  min-height: 0;          /* sem isto o flex nao encolhe e a barra volta */
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  max-height: none;       /* o teto e' do .modal, nao do corpo */
+  padding-right: 4px;     /* respiro para a barra nao encostar no texto */
+}
+
+/* ---- tamanhos --------------------------------------------------------- */
+
+.modal-fundo[data-tamanho="estreito"] .modal {
+  width: min(440px, 90vw);
+}
+
+.modal-fundo[data-tamanho="largo"] .modal {
+  width: min(920px, 90vw);
+}
+
+.modal-fundo[data-tamanho="amplo"] .modal {
+  width: min(1180px, 92vw);
+}
+
+.modal-fundo[data-tamanho="tela"] .modal {
+  width: 94vw;
+  max-height: calc(100vh - 3vh);
+}
+
+/* ---- largura util: menos altura, mais linha --------------------------- */
+/* A grade ja' e' responsiva por conta propria (admin-v2.css usa
+   repeat(auto-fit, minmax(220px, 1fr))). O modal so' precisa dar a largura:
+   em 760px ela abre 3 colunas, em 1180px abre 5. Forcar 2 colunas aqui
+   brigaria com a regra do sistema e deixaria espaco vazio a direita. */
+
+/* Campo marcado como largo ocupa a linha inteira, inclusive dentro do modal. */
+.modal-fundo .formulario-grade > .campo-largo {
+  grid-column: 1 / -1;
+}
+
+/* ---- campos largos de verdade ----------------------------------------- */
+
+.modal-fundo .modal-corpo input,
+.modal-fundo .modal-corpo select,
+.modal-fundo .modal-corpo textarea {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* Textarea aproveita a largura do modal; em formulario de 2 colunas ocupa a
+   linha inteira, porque texto longo em coluna estreita e' pior de ler. */
+.modal-fundo .modal-corpo textarea {
+  min-height: 72px;
+  resize: vertical;
+}
+
+/* ---- titulo e acoes fixos --------------------------------------------- */
+
+.modal-titulo {
+  flex: 0 0 auto;
+  margin-bottom: 14px;
+}
+
+.modal-acoes {
+  flex: 0 0 auto;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--linha-fraca);
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* Em tela pequena de altura (notebook 768px) o modal perde o respiro, nao o
+   conteudo. */
+@media (max-height: 800px) {
+  .modal {
+    max-height: calc(100vh - 16px);
+    padding: 18px;
+  }
+  .modal-titulo { margin-bottom: 10px; }
+  .modal-acoes { margin-top: 12px; padding-top: 10px; }
+}

@@ -132,11 +132,20 @@
     divergencia_no_dia: 'Divergência no dia',
     relogio_divergente: 'Relógio divergente',
     dia_sem_presenca: 'Dia sem presença',
+    // v13 (02/12/2026)
+    sem_escala: 'Sem escala',
+    saldo_fora_tolerancia: 'Saldo fora do tolerado',
   };
 
   var AJUDA_TIPO = {
     colaborador_sem_marcacao: 'Escala prevista e nenhuma batida registrada.',
     divergencia_no_dia: 'Ciclo de batidas incompleto ou fora da escala.',
+    // Os dois casos em que o dia "parece normal" para o sistema mas exige
+    // conferencia — foram os que passavam invisiveis.
+    sem_escala: 'Colaborador sem jornada cadastrada para esta data. ' +
+      'Sem escala o sistema nao calcula o dia: cadastre em Escalas.',
+    saldo_fora_tolerancia: 'As batidas existem e a ordem esta certa, ' +
+      'mas a conta do dia nao fecha em mais de 30 minutos.',
     relogio_divergente: 'Marcação gravada com relógio fora da tolerância.',
     dia_sem_presenca: 'Dia com escala prevista e nenhuma batida de ninguém.',
   };

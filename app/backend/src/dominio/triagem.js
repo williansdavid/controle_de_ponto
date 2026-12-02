@@ -95,6 +95,21 @@ const TIPOS_PENDENCIA = {
   // normal para o sistema". A tela sozinha nao resolveria: o dado estava
   // escondido antes de chegar nela.
   SALDO_FORA_TOLERANCIA: 'saldo_fora_tolerancia',
+  // v15 (02/12/2026) — COLABORADOR SEM ESCALA
+  //
+  // PEDIDO DO DONO: "colaborador sem escala deve aparecer como prioridade
+  // para o administrador".
+  //
+  // O BURACO: o motor devolve FOLGA com motivo 'sem_escala_para_a_data' para
+  // quem nao tem jornada cadastrada. A triagem tratava TODO status FOLGA como
+  // "folga legitima" e fazia `continue`. Consequencia medida: colaborador
+  // recem-cadastrado, sem escala e com batida errada, NAO aparecia em lugar
+  // nenhum — nem na triagem, nem no painel. Ficava identico a quem
+  // legitimamente folgou.
+  //
+  // A distincao ja' existia no motor: 'escala_de_folga' e' folga de verdade;
+  // 'sem_escala_para_a_data' e' cadastro incompleto. Agora a triagem separa.
+  SEM_ESCALA: 'sem_escala',
 };
 
 const SEVERIDADE = {
@@ -102,6 +117,10 @@ const SEVERIDADE = {
   [TIPOS_PENDENCIA.COLABORADOR_SEM_MARCACAO]: 'alta',
   [TIPOS_PENDENCIA.DIVERGENCIA_NO_DIA]: 'media',
   [TIPOS_PENDENCIA.SALDO_FORA_TOLERANCIA]: 'media',
+  // Prioridade ALTA: sem jornada o sistema nao calcula nada daquela pessoa.
+  // E' erro de cadastro, nao fato do ponto — e bloqueia o fechamento, porque
+  // o mes nao pode ser conferido com alguem sem jornada.
+  [TIPOS_PENDENCIA.SEM_ESCALA]: 'alta',
 };
 
 /**
@@ -369,8 +388,37 @@ function pendenciasDaData(banco, data, opcoes = {}) {
       inicioContagem,
     });
 
-    // Folga legitima: sem marcacao e sem escala. Nao e pendencia.
-    if (resultado.status === calculo.STATUS.FOLGA) continue;
+    // Folga legitima: escala de folga cadastrada. Nao e pendencia.
+    //
+    // ATENCAO: FOLGA tambem cobre "sem escala para a data", que NAO e' folga
+    // — e' cadastro incompleto. Antes os dois caíam neste continue e o
+    // colaborador sem jornada desaparecia da triagem. Agora so' a folga
+    // explicita passa por aqui.
+    if (resultado.status === calculo.STATUS.FOLGA) {
+      if (resultado.motivo !== 'sem_escala_para_a_data') continue;
+
+      pendencias.push({
+        tipo: TIPOS_PENDENCIA.SEM_ESCALA,
+        data,
+        colaboradorId: c.id,
+        colaboradorNome: c.nome,
+        cargo: c.cargo,
+        matricula: c.matricula,
+        severidade: SEVERIDADE[TIPOS_PENDENCIA.SEM_ESCALA],
+        previsto_min: null,
+        realizado_min: null,
+        saldo_min: null,
+        detalhe: {
+          motivo_calculo: resultado.motivo,
+          total_marcacoes: doColaborador.length,
+          inicio_contagem: inicioContagem,
+          acao: 'cadastrar_escala',
+          descricao: 'Colaborador sem jornada cadastrada para esta data. ' +
+            'Sem escala o sistema nao calcula o dia: cadastre em Escalas.',
+        },
+      });
+      continue;
+    }
 
     // Nao iniciado nao e pendencia (defesa em profundidade).
     if (resultado.status === calculo.STATUS.NAO_INICIADO) continue;
@@ -533,6 +581,7 @@ function resumoDoPeriodo(banco, de, ate, opcoes = {}) {
     [TIPOS_PENDENCIA.COLABORADOR_SEM_MARCACAO]: 0,
     [TIPOS_PENDENCIA.DIVERGENCIA_NO_DIA]: 0,
     [TIPOS_PENDENCIA.SALDO_FORA_TOLERANCIA]: 0,
+    [TIPOS_PENDENCIA.SEM_ESCALA]: 0,
   };
 
   const porColaborador = new Map();
