@@ -186,6 +186,16 @@
     if (registrar('auditoria', Telas.login)) carregadas.push('auditoria');
   }
 
+  // v10 (02/12/2026): leitura das batidas do periodo. Nao existia tela para
+  // ver o que foi registrado: a Triagem so' mostra o que esta PENDENTE, e o
+  // dia com as quatro batidas fora de hora vira 'ok' e desaparece dela.
+  if (typeof Telas.batidas === 'function') {
+    if (registrar('batidas', Telas.batidas)) carregadas.push('batidas');
+  } else {
+    console.warn('[app] Telas.batidas ausente. A rota #/batidas usara o login.');
+    if (registrar('batidas', Telas.login)) carregadas.push('batidas');
+  }
+
   // ==========================================================================
   // BARRA SUPERIOR DIRETA
   // ==========================================================================

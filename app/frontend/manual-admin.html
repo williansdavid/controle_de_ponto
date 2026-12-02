@@ -512,6 +512,10 @@
 
       <h3>Corrigir um horário que está errado</h3>
       <span class="marca-tela">Tela Triagem → Corrigir horário</span>
+      <p>Este caminho serve quando o dia está <strong>pendente</strong> na Triagem.
+      Se o dia já está fechado e "normal" para o sistema — quatro batidas, ordem
+      certa — mas a pessoa bateu na hora errada, use a tela
+      <strong>Batidas</strong> (seção 20). A Triagem não mostra esse caso.</p>
       <ol>
         <li>Clique em <strong>Corrigir horário</strong>.</li>
         <li>O modal mostra <strong>todas as batidas do dia</strong> — é assim de propósito: quase sempre é preciso ver o dia inteiro para descobrir qual está errada.</li>
@@ -886,6 +890,105 @@
       </div>
     </section>
 
+    <!-- ================================================================ -->
+    <section id="s20" data-busca="batidas registros ver marcacoes conferir horario errado saldo">
+      <h2><span class="num">20</span>Ver as batidas do mês e corrigir horário errado</h2>
+      <p class="sub">Para quando o dia está "normal" para o sistema, mas a pessoa bateu na hora errada.</p>
+
+      <p>O sistema só mostra pendência quando o dia está <strong>incompleto</strong>. Um dia com as quatro batidas, na ordem certa, mas com horários errados, é calculado como <strong>dia ok</strong> — e por isso não aparece na Triagem. A tela <strong>Batidas</strong> existe para esse caso.</p>
+
+      <h3>Onde fica</h3>
+      <span class="marca-tela">Menu → Registros → Batidas</span>
+      <p>Lista uma linha por batida do mês, com o resultado do dia ao lado.</p>
+
+      <h3>O que cada coluna diz</h3>
+      <table>
+        <thead>
+          <tr><th>Coluna</th><th>O que significa</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Data</td><td>O dia da batida.</td></tr>
+          <tr><td>Colaborador</td><td>Quem registrou.</td></tr>
+          <tr><td>Batida</td><td>Entrada, saída almoço, retorno almoço ou saída.</td></tr>
+          <tr><td>Horário</td><td>O horário que vale no cálculo. Se foi corrigido, aparece "corrigido (era HH:MM)".</td></tr>
+          <tr><td>Situação do dia</td><td>O resultado do dia inteiro, e o saldo em horas.</td></tr>
+          <tr><td>Ação</td><td>O botão <strong>Corrigir horário</strong>.</td></tr>
+        </tbody>
+      </table>
+
+      <h3>As quatro situações do dia</h3>
+      <table>
+        <thead>
+          <tr><th>Situação</th><th>O que quer dizer</th><th>O que fazer</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Dia ok</strong></td>
+            <td>Quatro batidas, ordem certa, conta fechando.</td>
+            <td>Nada.</td>
+          </tr>
+          <tr>
+            <td><strong>Saldo fora do tolerado</strong></td>
+            <td>As quatro batidas existem e a ordem está certa, mas a conta do dia não fecha em mais de 30 minutos.</td>
+            <td>Confira os horários e corrija. É o caso mais comum de erro de batida.</td>
+          </tr>
+          <tr>
+            <td><strong>Ciclo incompleto</strong></td>
+            <td>Falta batida. O dia ainda está aberto.</td>
+            <td>Resolva pela Triagem: lançar a batida ou decidir a falta.</td>
+          </tr>
+          <tr>
+            <td><strong>Dia decidido</strong></td>
+            <td>Já houve decisão na Triagem e ela prevalece sobre o cálculo.</td>
+            <td>Reverta a decisão (seção 08) antes de corrigir horário.</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="aviso atencao">
+        <strong>Saldo fora do tolerado também aparece na Triagem</strong>
+        Desde esta versão, o dia com saldo fora de 30 minutos vira pendência própria na Triagem, com o tipo <em>saldo_fora_tolerancia</em>. A tela Batidas mostra o mês inteiro; a Triagem mostra só o que pede decisão.
+      </div>
+
+      <h3>Corrigir o horário</h3>
+      <ol>
+        <li>Encontre a batida. Use os filtros de colaborador, tipo ou situação — o filtro <strong>Saldo fora do tolerado</strong> é o caminho mais curto.</li>
+        <li>Clique em <strong>Corrigir horário</strong>.</li>
+        <li>O modal abre o dia inteiro: um campo de hora por batida. É assim porque quase sempre é preciso ver as quatro para descobrir qual está errada.</li>
+        <li>Troque a hora errada e escreva o <strong>motivo</strong> (obrigatório).</li>
+        <li>Salve.</li>
+      </ol>
+
+      <p>Se precisar corrigir mais de uma batida do mesmo dia, pode alterar várias antes de salvar: o sistema grava uma por vez, em ordem, e relata o que passou e o que foi recusado.</p>
+
+      <div class="aviso">
+        <strong>O horário original fica guardado</strong>
+        A correção não apaga nada. O horário de servidor continua no banco e na auditoria; o cálculo e o espelho passam a usar o corrigido. É a mesma regra da seção 09.
+      </div>
+
+      <div class="aviso atencao">
+        <strong>O que o sistema recusa</strong>
+        <ul>
+          <li>Mudar o <strong>dia</strong> da batida — só a hora.</li>
+          <li>Deixar a saída antes do retorno do almoço: a ordem do ciclo é conferida.</li>
+          <li>Corrigir mês <strong>fechado</strong>: reabra o período antes (seção 12).</li>
+          <li>Corrigir dia que já tem decisão: reverta antes (seção 08).</li>
+          <li>Batida <strong>cancelada</strong>: lance a batida novamente em vez de corrigir.</li>
+        </ul>
+      </div>
+
+      <h3>Diferença entre Batidas e Triagem</h3>
+      <table>
+        <thead>
+          <tr><th></th><th>Triagem</th><th>Batidas</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Mostra</td><td>Só o que está pendente</td><td>Todas as batidas do mês</td></tr>
+          <tr><td>Para quê</td><td>Decidir o que precisa de decisão</td><td>Conferir e corrigir horário</td></tr>
+          <tr><td>Dia ok com erro</td><td>Não aparece (antes desta versão, nem como pendência)</td><td>Aparece com o selo de saldo</td></tr>
+        </tbody>
+      </table>
+    </section>
 
   </main>
 </div>

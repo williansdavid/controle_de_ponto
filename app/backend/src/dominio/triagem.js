@@ -81,13 +81,36 @@ const TIPOS_PENDENCIA = {
   DIA_SEM_PRESENCA: 'dia_sem_presenca',
   COLABORADOR_SEM_MARCACAO: 'colaborador_sem_marcacao',
   DIVERGENCIA_NO_DIA: 'divergencia_no_dia',
+  // v14 (02/12/2026) — SALDO FORA DO TOLERADO
+  //
+  // O BURACO QUE ISTO FECHA: o motor devolve status 'ok' com
+  // motivo 'fora_da_tolerancia' quando o dia tem as 4 batidas mas a conta nao
+  // fecha. Como a triagem so' olhava status PENDENTE, esse dia NAO gerava
+  // pendencia nenhuma — ficava invisivel e fechava o mes sem ninguem ver.
+  //
+  // Medido com o cenario do dono (escala 08/12/13/17 e batidas as
+  // 13:34/13:35/17:00/18:00): status ok, saldo -419 min, ZERO pendencias.
+  //
+  // A mensagem ao dono era "podemos criar uma tela para ajustar o que parecer
+  // normal para o sistema". A tela sozinha nao resolveria: o dado estava
+  // escondido antes de chegar nela.
+  SALDO_FORA_TOLERANCIA: 'saldo_fora_tolerancia',
 };
 
 const SEVERIDADE = {
   [TIPOS_PENDENCIA.DIA_SEM_PRESENCA]: 'alta',
   [TIPOS_PENDENCIA.COLABORADOR_SEM_MARCACAO]: 'alta',
   [TIPOS_PENDENCIA.DIVERGENCIA_NO_DIA]: 'media',
+  [TIPOS_PENDENCIA.SALDO_FORA_TOLERANCIA]: 'media',
 };
+
+/**
+ * Saldo (em minutos) a partir do qual um dia 'ok' passa a pedir conferencia.
+ *
+ * 30 min: um dia de trabalho tem 480. Meia hora e' grande demais para ser
+ * arredondamento de relogio e pequena demais para passar sem explicacao.
+ */
+const LIMITE_SALDO_MIN = 30;
 
 /**
  * Lista as datas entre duas, inclusive.
@@ -415,6 +438,48 @@ function pendenciasDaData(banco, data, opcoes = {}) {
           detalhe_calculo: detalheCalculo,
         },
       });
+      continue;
+    }
+
+    // ---------------------------------------------------------------- ...
+    // Checagem 4: dia FECHADO com as batidas todas, mas com saldo grande
+    // ---------------------------------------------------------------- ...
+    //
+    // Status 'ok' + motivo 'fora_da_tolerancia' significa: o ciclo esta
+    // completo e a ordem correta, mas a conta do dia nao fecha. Antes isso
+    // nao virava pendencia, so' um numero no relatorio.
+    //
+    // Por que separar de DIVERGENCIA_NO_DIA: o problema e' outro. Ali falta
+    // batida (ciclo quebrado); aqui estao todas e alguem bateu na hora errada.
+    // A acao recomendada tambem difere: ali e' lancar a batida, aqui e'
+    // CORRIGIR O HORARIO de uma existente.
+    const saldo = resultado.saldo_min;
+    if (
+      resultado.status === calculo.STATUS.OK &&
+      typeof saldo === 'number' &&
+      Math.abs(saldo) > LIMITE_SALDO_MIN
+    ) {
+      pendencias.push({
+        tipo: TIPOS_PENDENCIA.SALDO_FORA_TOLERANCIA,
+        data,
+        colaboradorId: c.id,
+        colaboradorNome: c.nome,
+        cargo: c.cargo,
+        matricula: c.matricula,
+        severidade: SEVERIDADE[TIPOS_PENDENCIA.SALDO_FORA_TOLERANCIA],
+        previsto_min: resultado.previsto_min,
+        realizado_min: resultado.realizado_min,
+        saldo_min: saldo,
+        detalhe: {
+          motivo_calculo: resultado.motivo,
+          limite_min: LIMITE_SALDO_MIN,
+          total_marcacoes: doColaborador.length,
+          inicio_contagem: inicioContagem,
+          acao: 'conferir_horarios',
+          horarios: (resultado.detalhe && resultado.detalhe.horarios) || null,
+          detalhe_calculo: resultado.detalhe || {},
+        },
+      });
     }
   }
 
@@ -467,6 +532,7 @@ function resumoDoPeriodo(banco, de, ate, opcoes = {}) {
     [TIPOS_PENDENCIA.DIA_SEM_PRESENCA]: 0,
     [TIPOS_PENDENCIA.COLABORADOR_SEM_MARCACAO]: 0,
     [TIPOS_PENDENCIA.DIVERGENCIA_NO_DIA]: 0,
+    [TIPOS_PENDENCIA.SALDO_FORA_TOLERANCIA]: 0,
   };
 
   const porColaborador = new Map();
@@ -508,6 +574,7 @@ function resumoDoPeriodo(banco, de, ate, opcoes = {}) {
 module.exports = {
   TIPOS_PENDENCIA,
   SEVERIDADE,
+  LIMITE_SALDO_MIN,
   listarDatas,
   diaDaSemana,
   ehFeriado,

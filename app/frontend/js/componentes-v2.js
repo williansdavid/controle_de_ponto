@@ -522,6 +522,11 @@
     { rota: 'admin', rotulo: 'Início', icone: 'casa' },
     { rota: 'dashboard', rotulo: 'Painel', icone: 'grafico' },
     { rota: 'triagem', rotulo: 'Triagem', icone: 'alvo' },
+    // v11 (02/12/2026): BATIDAS. A Triagem so' mostra o que esta pendente; o
+    // dia com as quatro batidas fora de hora vira 'ok' e some dela. Sem esta
+    // tela, o administrador nao tinha onde sequer VER as batidas — e sem id
+    // nao ha como corrigir horario.
+    { rota: 'batidas', rotulo: 'Batidas', icone: 'documento' },
     { rota: 'colaboradores', rotulo: 'Colaboradores', icone: 'pessoas' },
     { rota: 'escala', rotulo: 'Escalas', icone: 'escala' },
     // v5 (18/11/2026): fechamento entra como SEXTO item.
@@ -559,6 +564,7 @@
     relatorios: true,
     ciencia: true,
     auditoria: true,
+    batidas: true,
   };
   function navAdmin(rotaAtiva, opcoes) {
     var op = opcoes || {};
@@ -593,7 +599,7 @@
     // Os mesmos nove itens, na mesma ordem, nenhuma rota mudou.
     var GRUPOS = [
       { titulo: 'Operação', rotas: ['admin', 'dashboard', 'triagem', 'colaboradores', 'escala'] },
-      { titulo: 'Registros', rotas: ['fechamento', 'relatorios', 'ciencia', 'auditoria'] },
+      { titulo: 'Registros', rotas: ['batidas', 'fechamento', 'relatorios', 'ciencia', 'auditoria'] },
     ];
 
     var porRota = {};

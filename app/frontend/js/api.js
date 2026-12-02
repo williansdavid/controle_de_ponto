@@ -382,6 +382,21 @@
       );
     },
 
+    // ---------------------------------------------------------- batidas
+    //
+    // Lista as batidas do mes com id, horario vigente e o estado calculado do
+    // dia. Antes desta rota o administrador nao tinha onde ver as batidas:
+    // calculoPeriodo devolve o dia calculado (sem id) e calculoDia exige um
+    // dia e um colaborador por chamada. Sem id nao ha como corrigir horario.
+    batidas: function (params, token) {
+      var p = params || {};
+      return requisitar('/api/batidas' + montarQuery({
+        mes: p.mes,
+        colaboradorId: p.colaboradorId,
+        tipo: p.tipo,
+      }), { token: token || null });
+    },
+
     calculoPeriodo: function (colaboradorId, mes, token) {
       return requisitar(
         '/api/calculo/periodo?colaboradorId=' + encodeURIComponent(colaboradorId) +

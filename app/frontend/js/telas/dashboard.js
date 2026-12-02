@@ -104,10 +104,24 @@
           texto: 'Situação da triagem no mês. Somente leitura.',
         }),
       ]);
+      // O MES DO PAINEL VAI JUNTO (02/12/2026).
+      //
+      // DEFEITO RELATADO: "nao aparece nenhum botao pra mim no computador de
+      // testes". O Painel mostrava dezembro com a pendencia da Maria; o botao
+      // levava para #/triagem, que abre no mes guardado em sessionStorage —
+      // novembro, de um teste anterior. A Triagem abria vazia, sem pendencia e
+      // portanto sem botao nenhum, enquanto o Painel dizia que havia uma.
+      //
+      // Duas telas, dois meses, e nenhuma pista para o usuario. Aqui o mes do
+      // painel e' gravado antes de navegar: a Triagem abre onde estavam as
+      // pendencias que a pessoa acabou de ver.
       var irTriagem = C.el('a', {
         href: '#/triagem',
         classe: 'botao',
         texto: 'Ir para a triagem',
+      });
+      irTriagem.addEventListener('click', function () {
+        try { sessionStorage.setItem('ponto.mes.operacao', estado.mes); } catch (e) { /* ignora */ }
       });
       var direita = C.el('div', { classe: 'admin-topo-acoes' }, [irTriagem]);
       return C.el('div', { classe: 'admin-topo' }, [esquerda, direita]);

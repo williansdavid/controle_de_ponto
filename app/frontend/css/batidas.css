@@ -1,0 +1,246 @@
+/* ==========================================================================
+   Tela de Batidas — estilos
+   --------------------------------------------------------------------------
+   Segue os tokens de sistema.css (alturas canonicas, raio de cartao unico).
+   Nasceu com o tema escuro junto: usa var() para tudo, nada de hex fixo, para
+   nao repetir o defeito dos campos de mes que ficaram claros no dark.
+   ========================================================================== */
+
+.batidas-pagina {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.batidas-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  padding: 14px 16px;
+  background: var(--plano-superficie);
+  border: 1px solid var(--linha-fraca);
+  border-radius: var(--raio-cartao);
+}
+
+.batidas-filtro {
+  height: var(--alto-campo, 42px);
+  min-height: var(--alto-campo, 42px);
+  padding: 0 12px;
+  font-size: 13px;
+  color: var(--texto-forte);
+  background: var(--tema-campo-fundo, var(--plano-superficie));
+  border: 1px solid var(--tema-campo-borda, var(--linha-media));
+  border-radius: 9px;
+}
+
+.batidas-filtro:focus {
+  outline: none;
+  border-color: var(--cor-primaria);
+  box-shadow: 0 0 0 3px rgba(110, 232, 158, .18);
+}
+
+/* ---- resumo em chips ---------------------------------------------------- */
+
+.batidas-resumo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+  font-size: 13px;
+  color: var(--texto-medio);
+}
+
+.batidas-chip {
+  height: var(--alt-mini, 30px);
+  padding: 0 12px;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  cursor: pointer;
+}
+
+.batidas-chip--alerta {
+  background: var(--ambar-bg, #fff8e6);
+  color: var(--ambar-forte, #8a5300);
+  border-color: var(--ambar-borda, #f2d488);
+}
+
+.batidas-chip--erro {
+  background: var(--vermelho-bg, #fdecec);
+  color: var(--vermelho-forte, #a51a1a);
+  border-color: var(--vermelho-borda, #f5c2c2);
+}
+
+/* ---- tabela ------------------------------------------------------------- */
+
+.batidas-tabela {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--plano-superficie);
+  border: 1px solid var(--linha-fraca);
+  border-radius: var(--raio-cartao);
+  overflow: hidden;
+  font-size: 13.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.batidas-tabela thead th {
+  text-align: left;
+  padding: 10px 14px;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--texto-medio);
+  background: var(--plano-sutil);
+  border-bottom: 1px solid var(--linha-fraca);
+  white-space: nowrap;
+}
+
+.batidas-tabela tbody td {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--linha-fraca);
+  color: var(--texto-forte);
+  vertical-align: middle;
+}
+
+.batidas-tabela tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.batidas-tabela tbody tr:hover td {
+  background: var(--plano-sutil);
+}
+
+.batidas-hora {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-weight: 600;
+}
+
+.batidas-ajustado {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--texto-medio);
+}
+
+.batidas-acao {
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* ---- selo da situacao do dia ------------------------------------------- */
+
+.batidas-dia {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  align-items: flex-start;
+}
+
+.batidas-selo {
+  display: inline-block;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.batidas-selo--ok {
+  background: var(--verde-suave, #eafbf1);
+  color: var(--verde-forte, #15632f);
+}
+
+.batidas-selo--alerta {
+  background: var(--ambar-bg, #fff8e6);
+  color: var(--ambar-forte, #8a5300);
+}
+
+.batidas-selo--erro {
+  background: var(--vermelho-bg, #fdecec);
+  color: var(--vermelho-forte, #a51a1a);
+}
+
+.batidas-selo--info {
+  background: var(--plano-sutil-2);
+  color: var(--texto-medio);
+}
+
+.batidas-saldo {
+  font-size: 11.5px;
+  color: var(--texto-medio);
+}
+
+/* ---- tema escuro -------------------------------------------------------- */
+/* Os tokens ja' viram no tema; o que precisa de ajuste sao os fundos de selo
+   pastel, que sao claros por natureza. */
+
+[data-tema="escuro"] .batidas-selo--ok {
+  background: #16351f;
+  color: #6ee89e;
+}
+
+[data-tema="escuro"] .batidas-selo--alerta {
+  background: #332708;
+  color: #fbbf24;
+}
+
+[data-tema="escuro"] .batidas-selo--erro {
+  background: #3a1414;
+  color: #f87171;
+}
+
+[data-tema="escuro"] .batidas-selo--info,
+[data-tema="escuro"] .batidas-chip--alerta,
+[data-tema="escuro"] .batidas-chip--erro {
+  background: #232a34;
+  color: #b8c1ce;
+  border-color: #37404e;
+}
+
+/* ---- modal de correcao (compartilhado com a Triagem) ------------------- */
+
+.modal-explicacao {
+  margin: 0 0 14px;
+  font-size: 13.5px;
+  color: var(--texto-medio);
+}
+
+.correcao-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.correcao-linha {
+  display: grid;
+  grid-template-columns: 140px 130px 1fr;
+  gap: 12px;
+  align-items: center;
+}
+
+.correcao-rotulo {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--texto-forte);
+  margin: 0;
+}
+
+.correcao-marcado {
+  font-size: 11.5px;
+  color: var(--texto-medio);
+}
+
+@media (max-width: 720px) {
+  .correcao-linha {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+}

@@ -41,6 +41,7 @@ const { obterBanco, fecharBanco } = require('./config/banco.js');
 const { registrarRotasPonto } = require('./rotas/rotas-ponto.js');
 const { registrarRotasAdmin } = require('./rotas/rotas-admin.js');
 const { registrarRotasCalculo } = require('./rotas/rotas-calculo.js');
+const { registrarRotasBatidas } = require('./rotas/rotas-batidas.js');
 const { registrarRotasTriagem } = require('./rotas/rotas-triagem.js');
 const { registrarRotasFechamento } = require('./rotas/rotas-fechamento.js');
 const { registrarRotasRelatorio, garantirPastaRelatorios, PASTA_RELATORIOS } = require('./rotas/rotas-relatorio.js');
@@ -222,6 +223,9 @@ async function iniciar() {
   // reconsultar justamente quando a licenca esta' negada.
   registrarRotasLicenca(roteador, obterBanco, RAIZ_INSTALACAO);
   registrarRotasCalculo(roteador, obterBanco);
+  // Listagem das batidas para o administrador conferir e corrigir. Fica ao
+  // lado de calculo porque as duas leem o mesmo estado e nao escrevem nada.
+  registrarRotasBatidas(roteador, obterBanco);
   registrarRotasTriagem(roteador, obterBanco);
   registrarRotasFechamento(roteador, obterBanco);
   registrarRotasRelatorio(roteador, obterBanco);
