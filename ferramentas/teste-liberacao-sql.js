@@ -1,18 +1,24 @@
 /* ==========================================================================
-   teste-liberacao-sql.js — valida liberacao-ponto.sql contra Postgres real
+   teste-liberacao-sql.js — valida liberacao-ponto.sql v2
    --------------------------------------------------------------------------
-   Roda em PGlite (Postgres compilado para WebAssembly), sem servidor.
+   Postgres 19 compilado para WebAssembly (PGlite), sem servidor.
 
-   O QUE ESTE TESTE COBRE
-     1. a tabela de exemplo replica o print do dono (cnpj char(20), sistemaponto
-        char(1) not null default '', sql_deleted enum)
-     2. o script roda inteiro, e roda DUAS vezes (idempotencia)
-     3. a view devolve 'ok' com SistemaPonto preenchido
-     4. a view devolve 'bloqueado' com SistemaPonto vazio
-     5. registro com sql_deleted='1' desaparece
-     6. CNPJ com e sem mascara e' encontrado (normalizacao)
-     7. o papel anon LE a view
-     8. o papel anon NAO le libcliente  <- o teste que importa
+   O teste roda num projeto VAZIO — so os papeis anon/authenticated, nenhuma
+   tabela. E' exatamente a situacao em que a versao 1 falhou com
+   "relation public.libcliente does not exist".
+
+   COBRE
+     1. roda em projeto vazio
+     2. idempotente (roda 2x)
+     3. liberado -> ok
+     4. sistemas_ponto=false -> bloqueado
+     5. ativo=false -> bloqueado
+     6. CNPJ desconhecido -> 0 linhas
+     7. CNPJ com mascara casa com sem mascara
+     8. CNPJ ALFANUMERICO (Receita 31/07/2026) nao colide
+     9. anon executa a funcao
+    10. anon NAO le a tabela           <- o teste que importa
+    11. duplicata nao bloqueia quem pagou
    ========================================================================== */
 'use strict';
 
@@ -30,176 +36,153 @@ let falhas = 0;
 async function checa(nome, fn) {
   try {
     const r = await fn();
-    if (r === true || r === undefined) {
-      ok++; console.log('OK    ' + nome);
-    } else {
-      falhas++; console.log('FALHA ' + nome + ' :: ' + r);
-    }
+    if (r === true || r === undefined) { ok++; console.log('OK    ' + nome); }
+    else { falhas++; console.log('FALHA ' + nome + ' :: ' + r); }
   } catch (e) {
     falhas++; console.log('FALHA ' + nome + ' :: ' + e.message);
   }
 }
 
-const ESQUEMA_BASE = `
-  -- Reproduz o print da tabela de clientes do dono.
-  create type sql_deleted_enum as enum ('0','1');
-
-  create table public.libcliente (
-      libcliente    bigint generated always as identity primary key,
-      cnpj          char(20)      not null default '',
-      razaosocial   varchar(200),
-      nomefantasia  varchar(150),
-      sistema       char(1)       not null default '',
-      sistemaponto  char(1)       not null default '',
-      sql_deleted   sql_deleted_enum not null default '0',
-      ult_acesso    varchar(20)
-  );
-
-  create index idx_libcliente_cnpj on public.libcliente (cnpj);
-
-  -- Papel que a chave publicavel assume. No Supabase ele ja existe.
+/* Projeto vazio: os papeis existem em todo projeto Supabase, nada mais. */
+const PROJETO_VAZIO = `
   create role anon nologin;
   create role authenticated nologin;
   grant usage on schema public to anon, authenticated;
-
-  -- Supabase concede tudo por padrao; simulamos isso para provar que o
-  -- script consegue fechar a porta.
-  grant all on public.libcliente to anon, authenticated;
 `;
 
 (async () => {
   const db = await PGlite.create();
-
-  await db.exec(ESQUEMA_BASE);
-  console.log('esquema de exemplo criado\n');
+  await db.exec(PROJETO_VAZIO);
+  console.log('projeto vazio criado (nenhuma tabela)\n');
 
   const sql = fs.readFileSync(CAMINHO_SQL, 'utf8');
 
-  // --- 1. roda o script
-  await checa('script roda inteiro sem erro', async () => {
-    await db.exec(sql);
-    return true;
+  await checa('1. script roda em projeto VAZIO', async () => {
+    await db.exec(sql); return true;
   });
 
-  // --- 2. roda de novo (idempotencia)
-  await checa('script roda duas vezes (idempotente)', async () => {
-    await db.exec(sql);
-    return true;
+  await checa('2. script roda duas vezes (idempotente)', async () => {
+    await db.exec(sql); return true;
   });
 
-  // --- dados de teste
   await db.exec(`
-    insert into public.libcliente (cnpj, razaosocial, sistemaponto, sql_deleted)
-    values
-      ('11111111000111', 'Cliente Pago Ltda',       'S', '0'),
-      ('22222222000122', 'Cliente Inadimplente SA', '',  '0'),
-      ('33333333000133', 'Cliente Excluido ME',     'S', '1');
+    insert into public.licencas_ponto (cnpj, razao_social, sistemas_ponto)
+    values ('11.111.111/0001-11', 'PAGA LTDA', true);
+
+    insert into public.licencas_ponto (cnpj, razao_social, sistemas_ponto)
+    values ('22.222.222/0001-22', 'SEM PONTO LTDA', false);
+
+    insert into public.licencas_ponto (cnpj, razao_social, sistemas_ponto, ativo, bloqueado_motivo)
+    values ('33.333.333/0001-33', 'CANCELADA LTDA', true, false, 'Mensalidade em aberto');
+
+    insert into public.licencas_ponto (cnpj, razao_social, sistemas_ponto)
+    values ('44444444000144', 'SEM MASCARA LTDA', true);
   `);
 
-  // --- 3. liberado
-  await checa('CNPJ pago devolve estado=ok', async () => {
-    const r = await db.query(
-      "select estado from public.licenca_ponto('11111111000111')"
-    );
-    return r.rows.length === 1 && r.rows[0].estado === 'ok'
-      ? true : JSON.stringify(r.rows);
+  await checa('3. liberado devolve ok', async () => {
+    const r = await db.query("select * from public.licenca_ponto('11.111.111/0001-11')");
+    return r.rows.length === 1 && r.rows[0].estado === 'ok' ? true : JSON.stringify(r.rows);
   });
 
-  // --- 4. bloqueado
-  await checa('CNPJ com SistemaPonto vazio devolve bloqueado', async () => {
-    const r = await db.query(
-      "select estado from public.licenca_ponto('22222222000122')"
-    );
+  await checa('4. sistemas_ponto=false devolve bloqueado', async () => {
+    const r = await db.query("select estado from public.licenca_ponto('22.222.222/0001-22')");
+    return r.rows.length === 1 && r.rows[0].estado === 'bloqueado' ? true : JSON.stringify(r.rows);
+  });
+
+  await checa('5. ativo=false devolve bloqueado + motivo', async () => {
+    const r = await db.query("select estado, motivo from public.licenca_ponto('33.333.333/0001-33')");
     return r.rows.length === 1 && r.rows[0].estado === 'bloqueado'
-      ? true : JSON.stringify(r.rows);
+      && r.rows[0].motivo === 'Mensalidade em aberto' ? true : JSON.stringify(r.rows);
   });
 
-  // --- 5. excluido some
-  await checa('registro sql_deleted=1 nao aparece', async () => {
-    const r = await db.query(
-      "select * from public.licenca_ponto('33333333000133')"
-    );
+  await checa('6. CNPJ desconhecido devolve 0 linhas', async () => {
+    const r = await db.query("select * from public.licenca_ponto('99.999.999/0001-99')");
     return r.rows.length === 0 ? true : 'veio ' + r.rows.length + ' linha(s)';
   });
 
-  // --- 6. normalizacao de mascara
-  await checa('CNPJ com mascara encontra o mesmo registro', async () => {
+  await checa('7. CNPJ com mascara casa com sem mascara', async () => {
+    const a = await db.query("select estado from public.licenca_ponto('44444444000144')");
+    const b = await db.query("select estado from public.licenca_ponto('44.444.444/0001-44')");
+    return a.rows.length === 1 && b.rows.length === 1 && b.rows[0].estado === 'ok'
+      ? true : JSON.stringify([a.rows, b.rows]);
+  });
+
+  // --- 8. CNPJ alfanumerico ------------------------------------------------
+  await checa('8a. CNPJ alfanumerico e aceito e encontrado', async () => {
     await db.exec(`
-      insert into public.libcliente (cnpj, razaosocial, sistemaponto)
-      values ('44.444.444/0001-44', 'Com Mascara Ltda', 'S');
+      insert into public.licencas_ponto (cnpj, razao_social, sistemas_ponto)
+      values ('00.000.000/E08G-12', 'BANCO ALFA LTDA', true);
     `);
-    const r = await db.query(
-      "select estado from public.licenca_ponto('44.444.444/0001-44')"
-    );
-    return r.rows.length === 1 && r.rows[0].estado === 'ok'
-      ? true : JSON.stringify(r.rows);
+    const r = await db.query("select estado from public.licenca_ponto('00000000E08G12')");
+    return r.rows.length === 1 && r.rows[0].estado === 'ok' ? true : JSON.stringify(r.rows);
   });
 
-  // --- 7. anon le a view
-  await checa('papel anon executa a funcao', async () => {
-    const r = await db.query(
-      "select estado from public.licenca_ponto('11111111000111')"
-    );
-    // simula o papel de verdade
+  await checa('8b. normalizacao NAO apaga as letras (bug da v1)', async () => {
+    // O bug: upper -> so digitos -> 0000000000812, que colidiria com outro CNPJ
+    const r = await db.query("select public.cnpj_normalizar('00.000.000/E08G-12') as n");
+    const n = r.rows[0].n;
+    return n === '00000000E08G12'
+      ? true
+      : 'normalizou para ' + n + ' (as letras foram perdidas)';
+  });
+
+  await checa('8c. dois CNPJs que colidiriam na v1 continuam distintos', async () => {
+    await db.exec(`
+      insert into public.licencas_ponto (cnpj, razao_social, sistemas_ponto)
+      values ('00.000.000/0000-12', 'BANCO BETA LTDA', false);
+    `);
+    const a = await db.query("select estado from public.licenca_ponto('00.000.000/E08G-12')");
+    const b = await db.query("select estado from public.licenca_ponto('00.000.000/0000-12')");
+    return a.rows[0]?.estado === 'ok' && b.rows[0]?.estado === 'bloqueado'
+      ? true : JSON.stringify([a.rows, b.rows]);
+  });
+
+  // --- permissoes ---------------------------------------------------------
+  await checa('9. papel anon executa a funcao', async () => {
     await db.exec('set role anon');
-    const r2 = await db.query(
-      "select estado from public.licenca_ponto('11111111000111')"
-    );
+    const r = await db.query("select estado from public.licenca_ponto('11.111.111/0001-11')");
     await db.exec('reset role');
-    return r2.rows.length === 1 ? true : 'sem linhas como anon (' + r.rows.length + ' antes)';
+    return r.rows.length === 1 ? true : 'sem linhas como anon';
   });
 
-  // --- 8. O TESTE QUE IMPORTA: anon nao le a tabela
-  await checa('papel anon NAO consegue ler libcliente', async () => {
+  await checa('10. papel anon NAO le a tabela', async () => {
     await db.exec('set role anon');
-    let deuErro = false;
+    let negado = false;
+    try { await db.query('select * from public.licencas_ponto limit 1'); }
+    catch (e) { negado = /permission denied|negada/i.test(e.message); }
+    await db.exec('reset role');
+    return negado ? true : 'LEU A TABELA — a porta ficou aberta';
+  });
+
+  await checa('10b. papel anon NAO escreve na tabela', async () => {
+    await db.exec('set role anon');
+    let negado = false;
     try {
-      await db.query('select * from public.libcliente limit 1');
-    } catch (e) {
-      deuErro = /permission denied|negada/i.test(e.message);
-    }
+      await db.query("insert into public.licencas_ponto (cnpj, sistemas_ponto) values ('1', true)");
+    } catch (e) { negado = /permission denied|negada/i.test(e.message); }
     await db.exec('reset role');
-    return deuErro ? true : 'LEU A TABELA — a porta ficou aberta';
+    return negado ? true : 'ESCREVEU — a porta ficou aberta';
   });
 
-  // --- 9. a funcao so devolve cnpj e estado (nao vaza razaosocial etc)
-  await checa('funcao devolve somente cnpj e estado', async () => {
-    const r = await db.query("select * from public.licenca_ponto('11111111000111')");
-    const cols = Object.keys(r.rows[0] || {});
-    return cols.length === 2 && cols.includes('cnpj') && cols.includes('estado')
-      ? true : 'colunas: ' + cols.join(',');
+  await checa('11. funcao nao devolve coluna administrativa', async () => {
+    const r = await db.query("select * from public.licenca_ponto('11.111.111/0001-11')");
+    const cols = Object.keys(r.rows[0] || {}).sort().join(',');
+    return cols === 'cnpj,estado,motivo,razao_social' ? true : 'colunas: ' + cols;
   });
 
-  // --- 10. CNPJ inexistente devolve 0 linhas (diferente de bloqueado)
-  await checa('CNPJ inexistente devolve zero linhas', async () => {
-    const r = await db.query("select * from public.licenca_ponto('99999999000199')");
-    return r.rows.length === 0 ? true : 'veio ' + r.rows.length + ' linha(s)';
-  });
-
-  // --- 11. a view antiga NAO deve existir
-  await checa('nenhuma view com nome licenca_ponto (so funcao)', async () => {
-    const r = await db.query(`
-      select table_name from information_schema.views
-       where table_schema='public' and table_name='licenca_ponto'
-    `);
-    return r.rows.length === 0 ? true : 'existe view homonima';
-  });
-
-  // --- 12. CNPJ duplicado na tabela (dois registros vivos, um pago e um nao)
-  await checa('CNPJ duplicado: predominancia do pago (limit 1 nao basta)', async () => {
+  // --- 12. duplicata ------------------------------------------------------
+  await checa('12. duplicata nao bloqueia quem pagou', async () => {
+    // remove o indice unico de proposito, simula carga manual bagunçada
+    await db.exec('drop index public.ux_licencas_ponto_cnpj');
     await db.exec(`
-      insert into public.libcliente (cnpj, razaosocial, sistemaponto)
-      values ('55555555000155', 'Filial Sem Ponto', ''),
-             ('55555555000155', 'Matriz Com Ponto', 'S');
+      insert into public.licencas_ponto (cnpj, razao_social, sistemas_ponto)
+      values ('55.555.555/0001-55', 'FILIAL SEM PONTO', false),
+             ('55.555.555/0001-55', 'MATRIZ COM PONTO', true);
     `);
-    const r = await db.query("select estado from public.licenca_ponto('55555555000155')");
-    return r.rows.length === 1 && r.rows[0].estado === 'ok'
-      ? true : 'CNPJ duplicado devolveu ' + JSON.stringify(r.rows);
+    const r = await db.query("select estado from public.licenca_ponto('55.555.555/0001-55')");
+    return r.rows.length === 1 && r.rows[0].estado === 'ok' ? true : JSON.stringify(r.rows);
   });
 
   console.log('\n' + ok + ' OK, ' + falhas + ' falha(s)');
   process.exit(falhas ? 1 : 0);
-})().catch((e) => {
-  console.error('erro fatal:', e.message);
-  process.exit(1);
-});
+})().catch((e) => { console.error('erro fatal:', e.message); process.exit(1); });
