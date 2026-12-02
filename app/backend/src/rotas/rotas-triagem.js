@@ -807,6 +807,12 @@ function registrarRotasTriagem(roteador, obterBancoFn) {
   roteador.get('/api/triagem/resumo', sessaoAdmin, async (req, res) => {
     const q = req.query || {};
     const mes = q.mes;
+    // MESMA REGRA DA LISTA (v13, 02/12/2026): a lista
+    // (/api/triagem/pendencias) aceita incluirHoje=1 e mostra o dia corrente;
+    // este resumo NAO aceitava, e os dois discordavam. Resultado na tela:
+    // a lista com as pendencias de hoje e os cartoes dizendo "Tudo em dia" e
+    // "Nenhuma pendencia neste mes".
+    const incluirHoje = q.incluirHoje === '1';
 
     let de;
     let ateEncerrado;
@@ -818,12 +824,12 @@ function registrarRotasTriagem(roteador, obterBancoFn) {
         return;
       }
       de = intervalo.de;
-      ateEncerrado = limitarAoDiaEncerrado(intervalo.ate);
+      ateEncerrado = tetoDoPeriodo(intervalo.ate, incluirHoje);
     } else {
       const d = new Date();
       d.setDate(1);
       de = ponto.dataLocal(d);
-      ateEncerrado = ontem();
+      ateEncerrado = incluirHoje ? hoje() : ontem();
     }
 
     try {

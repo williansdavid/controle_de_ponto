@@ -399,9 +399,15 @@
       }), { token: token || null });
     },
 
-    resumoTriagem: function (mes, token) {
-      return requisitar('/api/triagem/resumo' + montarQuery({ mes: mes }),
-        { token: token || null });
+    // O resumo precisa da MESMA janela da lista. A lista ja' pedia
+    // incluirHoje=1 e o resumo nao: a tela mostrava as pendencias de hoje
+    // na lista e "Tudo em dia" nos cartoes, com o backlog contando so' ate
+    // ontem. Sem este parametro os dois nunca concordam no dia corrente.
+    resumoTriagem: function (mes, token, incluirHoje) {
+      return requisitar('/api/triagem/resumo' + montarQuery({
+        mes: mes,
+        incluirHoje: incluirHoje ? '1' : null,
+      }), { token: token || null });
     },
 
     decididos: function (params, token) {
