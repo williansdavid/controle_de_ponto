@@ -274,9 +274,12 @@
       return id ? 'Colaborador ' + id : '--';
     }
 
+    // Administrador fica fora da lista (04/12/2026): nao bate ponto, logo
+    // nao tem espelho para emitir. Antes ele aparecia na selecao e a emissao
+    // ou saia com uma folha zerada ou era recusada pelo servidor.
     function colaboradoresAtivos() {
       return estado.colaboradores.filter(function (c) {
-        return c.ativo === 1 || c.ativo === true;
+        return (c.ativo === 1 || c.ativo === true) && c.papel !== 'admin';
       });
     }
 

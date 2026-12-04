@@ -424,9 +424,15 @@ function registrarRotasFechamento(roteador, obterBanco) {
           });
       }
 
-      // Snapshot
+      // Snapshot — so' quem bate ponto (corrigido em 04/12/2026).
+      // O snapshot e' o retrato operacional do mes; administrador nao tem
+      // jornada e entraria com totais zerados, inflando a contagem de
+      // colaboradores do periodo fechado.
       const colaboradores = banco
-        .prepare('SELECT id, nome FROM colaborador WHERE ativo = 1 ORDER BY id')
+        .prepare(
+          "SELECT id, nome FROM colaborador " +
+          "WHERE ativo = 1 AND papel = 'colaborador' ORDER BY id"
+        )
         .all();
 
       const porColaborador = colaboradores.map((c) => {

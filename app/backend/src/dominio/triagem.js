@@ -172,8 +172,18 @@ function ehFeriado(banco, data) {
  * Todos os colaboradores ativos.
  */
 function colaboradoresAtivos(banco) {
+  // SO' QUEM BATE PONTO (corrigido em 04/12/2026).
+  //
+  // Antes vinha todo ativo, inclusive o administrador. Enquanto o seed dava
+  // jornada ao admin isso passava despercebido; sem jornada ele viraria uma
+  // pendencia "Sem escala" de severidade ALTA todo dia util — ruido diario
+  // que esconderia as pendencias reais. Administrador nao e' dia de trabalho
+  // a conferir.
   return banco
-    .prepare('SELECT id, nome, cargo, matricula FROM colaborador WHERE ativo = 1 ORDER BY nome')
+    .prepare(
+      "SELECT id, nome, cargo, matricula FROM colaborador " +
+      "WHERE ativo = 1 AND papel = 'colaborador' ORDER BY nome"
+    )
     .all();
 }
 

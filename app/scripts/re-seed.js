@@ -191,17 +191,25 @@ const TABELAS = [
 ];
 
 /** Jornadas usadas para gerar os horarios das marcacoes. */
+// Sem a chave 6: o administrador nao tem jornada (ver IDS_COLABORADORES).
 const JORNADAS = {
   1: { entrada: '08:00', saidaAlmoco: '12:00', retornoAlmoco: '13:00', saida: '17:00' },
   2: { entrada: '09:00', saidaAlmoco: '12:30', retornoAlmoco: '13:30', saida: '18:00' },
   3: { entrada: '08:00', saidaAlmoco: '11:00', retornoAlmoco: '11:00', saida: '14:00' },
   4: { entrada: '14:00', saidaAlmoco: '18:00', retornoAlmoco: '19:00', saida: '23:00' },
   5: { entrada: '07:00', saidaAlmoco: '11:00', retornoAlmoco: '12:00', saida: '16:00' },
-  6: { entrada: '08:00', saidaAlmoco: '12:00', retornoAlmoco: '13:00', saida: '17:00' },
 };
 
-/** Os seis colaboradores do seed de desenvolvimento. */
-const IDS_COLABORADORES = [1, 2, 3, 4, 5, 6];
+/**
+ * Os CINCO colaboradores do seed de desenvolvimento.
+ *
+ * O 6 (usuario 'administrador') fica FORA (corrigido em 04/12/2026): o dono
+ * viu o administrador aparecendo no relatorio de ponto. Administrador nao
+ * bate ponto — o proprio dominio/colaborador.js registra a regra. Enquanto o
+ * re-seed gerava as 84 batidas dele, os testes validavam um cenario que nao
+ * existe na instalacao real, onde o admin e' criado sem jornada.
+ */
+const IDS_COLABORADORES = [1, 2, 3, 4, 5];
 
 /** Ciclo completo, na ordem do dia. Tambem serve de desempate na ordenacao. */
 const CICLO_COMPLETO = ['entrada', 'saida_almoco', 'retorno_almoco', 'saida'];
@@ -258,7 +266,6 @@ const PLANO = [
       3: ['entrada', 'saida_almoco', 'retorno_almoco', 'saida'],
       4: ['entrada', 'saida_almoco', 'retorno_almoco', 'saida'],
       5: ['entrada', 'saida_almoco', 'retorno_almoco', 'saida'],
-      6: ['entrada', 'saida_almoco', 'retorno_almoco', 'saida'],
     },
   },
   {
@@ -269,7 +276,6 @@ const PLANO = [
       3: ['entrada', 'saida_almoco', 'retorno_almoco', 'saida'],
       4: ['entrada', 'saida_almoco', 'retorno_almoco', 'saida'],
       5: ['entrada', 'saida_almoco', 'retorno_almoco', 'saida'],
-      6: ['entrada', 'saida_almoco', 'retorno_almoco', 'saida'],
     },
   },
   {
@@ -281,7 +287,6 @@ const PLANO = [
       3: ['entrada'],
       4: ['entrada', 'saida_almoco', 'retorno_almoco', 'saida'],
       5: ['entrada', 'saida_almoco', 'retorno_almoco', 'saida'],
-      6: ['entrada', 'saida_almoco', 'retorno_almoco', 'saida'],
     },
   },
   {
@@ -293,7 +298,6 @@ const PLANO = [
       3: ['entrada', 'saida_almoco', 'retorno_almoco', 'saida'],
       4: ['entrada', 'saida_almoco', 'retorno_almoco'],
       5: ['entrada', 'saida_almoco', 'retorno_almoco', 'saida'],
-      6: ['entrada', 'saida_almoco', 'retorno_almoco', 'saida'],
     },
   },
 ];

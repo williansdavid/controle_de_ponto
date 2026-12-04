@@ -89,15 +89,16 @@ SELECT 5, ds, '07:00', '11:00', '12:00', '16:00', 480, 60, 'trabalho',
        NULL
 FROM (SELECT 1 AS ds UNION SELECT 2 UNION SELECT 3 UNION SELECT 4 UNION SELECT 5);
 
--- Willians: 08:00-17:00, seg a sex
-INSERT INTO escala (colaborador_id, dia_semana, hora_entrada, hora_saida_almoco, hora_retorno_almoco, hora_saida, carga_liquida_min, intervalo_min, tipo, vigencia_inicio, vigencia_fim)
-SELECT 6, ds, '08:00', '12:00', '13:00', '17:00', 480, 60, 'trabalho', date('now','localtime','start of year'), NULL
-FROM (SELECT 1 AS ds UNION SELECT 2 UNION SELECT 3 UNION SELECT 4 UNION SELECT 5);
-
--- Excecao pontual: Willians trabalha no proximo sabado (D+7)
-INSERT INTO escala (colaborador_id, data_especifica, hora_entrada, hora_saida_almoco, hora_retorno_almoco, hora_saida, carga_liquida_min, intervalo_min, tipo, vigencia_inicio, vigencia_fim)
-VALUES (6, date('now','localtime','+7 days'), '08:00', '11:00', '12:00', '17:00', 480, 60, 'trabalho',
-        date('now','localtime','start of year'), NULL);
+-- Willians/Administrador: SEM escala de proposito (corrigido em 04/12/2026).
+--
+-- Antes o seed dava jornada seg-sex e uma excecao de sabado para o usuario
+-- 'Administrador', e o re-seed ainda gerava 84 batidas para ele. Nascia ali
+-- o defeito que o dono viu no relatorio: administrador aparecendo no espelho
+-- de ponto, quando administrador nao bate ponto.
+--
+-- O seed precisa se parecer com a instalacao real: na maquina do cliente o
+-- administrador e' criado sem jornada e nunca bate ponto. Se o seed der
+-- jornada a ele, os testes passam a validar um cenario que nao existe.
 
 -- ----------------------------------------------------------------------------
 -- Feriado de teste, 10 dias atras (cai em dia util proximo)

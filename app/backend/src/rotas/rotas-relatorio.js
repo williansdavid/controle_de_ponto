@@ -265,8 +265,24 @@ function resolverAlvos(banco, { escopo, colaboradorId, colaboradores }) {
   }
 
   if (escopo === 'consolidado') {
+    // SO' QUEM BATE PONTO (corrigido em 04/12/2026, a pedido do dono).
+    //
+    // O relatorio trazia o administrador porque a consulta filtrava apenas
+    // ativo = 1. O proprio dominio/colaborador.js ja' registrava a regra:
+    // "o administrador nao bate ponto e nao aparece nas listagens de
+    // operacao". O relatorio e' a ultima listagem de operacao que faltava
+    // obedecer.
+    //
+    // O CRITERIO E' O PAPEL, NAO A MARCAÇÃO. Filtrar por "tem batida no mes"
+    // deixaria de fora quem tem direito a folha em branco (admitido no meio
+    // do mes, mes inteiro de ferias): o relatorio precisa mostrar a linha
+    // zerada dele para o gestor ver que nao houve batida nenhuma. Papel e'
+    // atributo da pessoa, nao do mes.
     const todos = banco
-      .prepare('SELECT id, nome FROM colaborador WHERE ativo = 1 ORDER BY nome')
+      .prepare(
+        "SELECT id, nome FROM colaborador " +
+        "WHERE ativo = 1 AND papel = 'colaborador' ORDER BY nome"
+      )
       .all();
 
     if (todos.length === 0) {
@@ -291,6 +307,15 @@ function resolverAlvos(banco, { escopo, colaboradorId, colaboradores }) {
       const e = new Error('Colaborador nao encontrado ou inativo.');
       e.codigo = 'NAO_ENCONTRADO';
       e.status = 404;
+      throw e;
+    }
+    if (administradorAtivo(banco, id)) {
+      const e = new Error(
+        'Administrador nao bate ponto e nao entra no relatorio. ' +
+        'Escolha um colaborador.'
+      );
+      e.codigo = 'ADMINISTRADOR_NAO_ENTRA';
+      e.status = 422;
       throw e;
     }
     return { ids: [id], colaboradorIdPrincipal: id };
@@ -331,6 +356,15 @@ function resolverAlvos(banco, { escopo, colaboradorId, colaboradores }) {
       const e = new Error(`Colaborador ${id} nao encontrado ou inativo.`);
       e.codigo = 'NAO_ENCONTRADO';
       e.status = 404;
+      throw e;
+    }
+    if (administradorAtivo(banco, id)) {
+      const e = new Error(
+        `O id ${id} e' administrador: administrador nao bate ponto e nao ` +
+        'entra no relatorio. Remova-o da selecao.'
+      );
+      e.codigo = 'ADMINISTRADOR_NAO_ENTRA';
+      e.status = 422;
       throw e;
     }
   }

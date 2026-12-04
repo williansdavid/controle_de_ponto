@@ -75,6 +75,14 @@ const path = require('node:path');
 const { calendario } = require('../backend/src/compartilhado/calendario-cenarios.js');
 
 const BASE = process.env.PONTO_URL || 'http://127.0.0.1:3000';
+
+// Quantas vias o escopo 'consolidado' tem de criar (04/12/2026).
+//
+// Era 6 literal em nove assercoes. Passou a 5 quando o relatorio parou de
+// incluir o administrador: administrador nao bate ponto e nao tem espelho,
+// entao nao gera via de ciencia. Deixar o 6 fixo faria a suite exigir de
+// volta o defeito que o dono mandou corrigir.
+const VIAS_CONSOLIDADO = 5;
 const ADMIN = 6;
 const NAO_ADMIN = 1;
 // v2 (01/12/2026) — 15s nao bastava: gerar o espelho de 8 paginas leva
@@ -366,7 +374,7 @@ async function main() {
       e1.ciencia_criada === e1.colaboradores_incluidos,
       'ciencia_criada ' + e1.ciencia_criada + ' vs colaboradores ' + e1.colaboradores_incluidos);
 
-    verificar('Foram criadas 6 vias', e1.ciencia_criada === 6, 'veio ' + e1.ciencia_criada);
+    verificar('Foram criadas ' + VIAS_CONSOLIDADO + ' vias', e1.ciencia_criada === VIAS_CONSOLIDADO, 'veio ' + e1.ciencia_criada);
 
     // ======================================================================
     // 4. GET /ciencia
@@ -387,8 +395,8 @@ async function main() {
     const vias1 = c1.ciencia && Array.isArray(c1.ciencia.vias) ? c1.ciencia.vias : [];
     const res1 = c1.ciencia && c1.ciencia.resumo ? c1.ciencia.resumo : {};
 
-    verificar('Traz as 6 vias', vias1.length === 6, 'veio ' + vias1.length);
-    verificar('Resumo conta 6 pendentes', res1.pendentes === 6, 'veio ' + res1.pendentes);
+    verificar('Traz as ' + VIAS_CONSOLIDADO + ' vias', vias1.length === VIAS_CONSOLIDADO, 'veio ' + vias1.length);
+    verificar('Resumo conta ' + VIAS_CONSOLIDADO + ' pendentes', res1.pendentes === VIAS_CONSOLIDADO, 'veio ' + res1.pendentes);
     verificar('Resumo marca completa false', res1.completa === false,
       'veio ' + res1.completa);
     verificar('Todas as vias estao pendentes',
@@ -537,7 +545,7 @@ async function main() {
         : {};
 
       verificar('Resumo passa a 1 recebida', resReg.recebidas === 1, 'veio ' + resReg.recebidas);
-      verificar('Resumo passa a 5 pendentes', resReg.pendentes === 5, 'veio ' + resReg.pendentes);
+      verificar('Resumo passa a ' + (VIAS_CONSOLIDADO - 1) + ' pendentes', resReg.pendentes === VIAS_CONSOLIDADO - 1, 'veio ' + resReg.pendentes);
       verificar('Resumo continua incompleto', resReg.completa === false,
         'veio ' + resReg.completa);
     }
@@ -787,7 +795,7 @@ async function main() {
     verificar('Emissao oficial sai como oficial', eOficial.estado === 'oficial',
       'veio ' + eOficial.estado);
 
-    verificar('Emissao oficial cria as suas 6 vias', eOficial.ciencia_criada === 6,
+    verificar('Emissao oficial cria as suas ' + VIAS_CONSOLIDADO + ' vias', eOficial.ciencia_criada === VIAS_CONSOLIDADO,
       'veio ' + eOficial.ciencia_criada);
 
     if (idValido(eOficialId)) {
@@ -797,8 +805,8 @@ async function main() {
         ? cienciaOficial.corpo.ciencia.vias
         : [];
 
-      verificar('A nova emissao tem 6 vias pendentes',
-        viasOficial.length === 6 && viasOficial.every((v) => v.situacao === 'pendente'),
+      verificar('A nova emissao tem ' + VIAS_CONSOLIDADO + ' vias pendentes',
+        viasOficial.length === VIAS_CONSOLIDADO && viasOficial.every((v) => v.situacao === 'pendente'),
         'vias ' + viasOficial.length);
 
       const fechamentoGravado = banco
@@ -812,7 +820,7 @@ async function main() {
         Boolean(fechamentoGravado && fechamentoGravado.fechamento_periodo_id !== null),
         fechamentoGravado ? String(fechamentoGravado.fechamento_periodo_id) : 'sem linha');
     } else {
-      pular('A nova emissao tem 6 vias pendentes', 'emissao oficial nao criada');
+      pular('A nova emissao tem ' + VIAS_CONSOLIDADO + ' vias pendentes', 'emissao oficial nao criada');
       pular('No mes fechado, a via grava fechamento_periodo_id', 'emissao oficial nao criada');
     }
 
@@ -822,8 +830,8 @@ async function main() {
         ? cienciaParcialDepois.corpo.ciencia.vias
         : [];
 
-      verificar('A emissao anterior mantem as suas 6 vias',
-        viasParcialDepois.length === 6, 'veio ' + viasParcialDepois.length);
+      verificar('A emissao anterior mantem as suas ' + VIAS_CONSOLIDADO + ' vias',
+        viasParcialDepois.length === VIAS_CONSOLIDADO, 'veio ' + viasParcialDepois.length);
 
       const fechamentoParcialGravado = banco
         .prepare(
@@ -837,7 +845,7 @@ async function main() {
         fechamentoParcialGravado
           ? String(fechamentoParcialGravado.fechamento_periodo_id) : 'sem linha');
     } else {
-      pular('A emissao anterior mantem as suas 6 vias', 'emissao inicial nao criada');
+      pular('A emissao anterior mantem as suas ' + VIAS_CONSOLIDADO + ' vias', 'emissao inicial nao criada');
       pular('No mes aberto, a via grava fechamento_periodo_id NULL', 'emissao inicial nao criada');
     }
 

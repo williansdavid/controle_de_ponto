@@ -462,6 +462,87 @@ async function main() {
       Boolean(jsonQuebrado.corpo && jsonQuebrado.corpo.erro === 'CORPO_INVALIDO'),
       jsonQuebrado.corpo ? jsonQuebrado.corpo.erro : 'sem corpo');
 
+    // ======================================================================
+    // ADMINISTRADOR FORA DO RELATORIO (04/12/2026)
+    //
+    // O dono viu o administrador aparecendo no espelho de ponto. O
+    // administrador nao bate ponto: nao tem escala, nao bate, nao tem folha
+    // para assinar. As tres rotas precisam recusa-lo, e o consolidado precisa
+    // nao conta-lo.
+    // ======================================================================
+    console.log('\nAdministrador fora do relatorio');
+
+    const adminId = banco
+      .prepare("SELECT id FROM colaborador WHERE papel = 'admin' AND ativo = 1 LIMIT 1")
+      .get();
+
+    if (adminId) {
+      const individualAdmin = await pedir('POST', '/api/relatorio/gerar', {
+        mes, escopo: 'individual', colaboradorId: adminId.id, emitidoPor: ADMIN,
+      });
+      verificar('Individual recusa administrador (422)',
+        individualAdmin.status === 422 && individualAdmin.corpo &&
+        individualAdmin.corpo.erro === 'ADMINISTRADOR_NAO_ENTRA',
+        'veio ' + individualAdmin.status + ' ' + JSON.stringify(individualAdmin.corpo || {}).slice(0, 100));
+
+      const multiploAdmin = await pedir('POST', '/api/relatorio/gerar', {
+        mes, escopo: 'multiplo', colaboradores: [adminId.id], emitidoPor: ADMIN,
+      });
+      verificar('Multiplo recusa administrador (422)',
+        multiploAdmin.status === 422 && multiploAdmin.corpo &&
+        multiploAdmin.corpo.erro === 'ADMINISTRADOR_NAO_ENTRA',
+        'veio ' + multiploAdmin.status);
+
+      const ativosOperacao = banco
+        .prepare("SELECT COUNT(*) n FROM colaborador WHERE ativo = 1 AND papel = 'colaborador'")
+        .get().n;
+      // A contagem nao fica na emissao: a prova fica nas VIAS DE CIENCIA,
+      // uma por colaborador com espelho. Se o administrador entrasse, haveria
+      // via com o id dele.
+      const eConsol = banco
+        .prepare(
+          "SELECT id FROM relatorio_emissao " +
+          "WHERE mes_referencia = ? AND escopo = 'consolidado' " +
+          "ORDER BY id DESC LIMIT 1"
+        )
+        .get(mes);
+      const viasConsol = eConsol
+        ? banco
+          .prepare('SELECT COUNT(*) n FROM ciencia_espelho WHERE relatorio_emissao_id = ?')
+          .get(eConsol.id).n
+        : 0;
+      const viaDoAdmin = eConsol
+        ? banco
+          .prepare(
+            'SELECT COUNT(*) n FROM ciencia_espelho ' +
+            'WHERE relatorio_emissao_id = ? AND colaborador_id = ?'
+          )
+          .get(eConsol.id, adminId.id).n
+        : 0;
+
+      // A CONTAGEM de vias e' provada em testar-ciencia (VIAS_CONSOLIDADO).
+      // Aqui a prova que cabe e' a ausencia: nenhuma via do mes, em nenhuma
+      // emissao, pertence a um administrador.
+      const viasDoAdminNoMes = banco
+        .prepare(
+          'SELECT COUNT(*) n FROM ciencia_espelho ce ' +
+          'JOIN relatorio_emissao re ON re.id = ce.relatorio_emissao_id ' +
+          "JOIN colaborador c ON c.id = ce.colaborador_id " +
+          "WHERE re.mes_referencia = ? AND c.papel = 'admin'"
+        )
+        .get(mes).n;
+      verificar('Administrador nao ganha via de ciencia no consolidado',
+        viaDoAdmin === 0 && viasDoAdminNoMes === 0,
+        'vias do admin: ' + viaDoAdmin + ' na emissao, ' + viasDoAdminNoMes + ' no mes');
+      verificar('Consolidado tem colaboradores que batem ponto',
+        ativosOperacao > 0 && viasConsol <= ativosOperacao,
+        'vias ' + viasConsol + ', ativos operacionais ' + ativosOperacao);
+    } else {
+      pular('Individual recusa administrador (422)', 'seed sem administrador ativo');
+      pular('Multiplo recusa administrador (422)', 'seed sem administrador ativo');
+      pular('Consolidado conta so quem bate ponto', 'seed sem administrador ativo');
+    }
+
     const semMes = await pedir('POST', '/api/relatorio/gerar', { escopo: 'consolidado', emitidoPor: ADMIN });
     verificar('POST sem mes retorna 400', semMes.status === 400, 'veio ' + semMes.status);
 
