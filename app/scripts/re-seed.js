@@ -1007,11 +1007,16 @@ function main() {
     .all();
   const mapaInicios = new Map(inicios.map((i) => [i.colaborador_id, i.inicio]));
 
+  // So' cobra inicio de quem bate ponto (04/12/2026). O administrador nao tem
+  // marcacao NENHUMA de proposito — exigir dele reprovava o proprio seed que
+  // acabamos de corrigir.
   let semInicio = 0;
   for (const c of colaboradores) {
     const inicio = mapaInicios.get(c.id);
     if (inicio) {
       console.log('  ' + c.nome + ': ' + inicio);
+    } else if (c.papel === 'admin') {
+      console.log('  ' + c.nome + ': sem marcacao (administrador nao bate ponto)');
     } else {
       console.log('  ' + c.nome + ': SEM MARCACAO (desconsiderado na triagem)');
       semInicio++;

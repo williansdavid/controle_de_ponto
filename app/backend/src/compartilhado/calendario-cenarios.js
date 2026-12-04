@@ -124,7 +124,23 @@ function calendario(agora) {
   const hoje = formatarData(ref);
   const mesCorrente = hoje.slice(0, 7);
 
-  const uteisCorrentes = diasUteisDoMes(mesCorrente).filter((d) => d <= hoje);
+  // ESTRITAMENTE ANTERIORES A HOJE (04/12/2026).
+  //
+  // Era `d <= hoje`, e isso punha o cenario DU-1 EM HOJE. Duas consequencias:
+  //
+  // 1. A triagem so' conta pendencia em dia ENCERRADO (data < hoje), porque
+  //    o dia corrente ainda pode receber batida. O cenario de hoje nao
+  //    aparecia e o backlog vinha 2 em vez de 3.
+  // 2. O proprio re-seed recusa semear marcacao no dia corrente
+  //    (`Marcacoes hoje: esperado 0`), entao o seed produzia um estado que
+  //    ele mesmo reprovava.
+  //
+  // Decisao do dono (04/12/2026): o seed NAO semeia hoje. Os cenarios ocupam
+  // os ultimos 4 dias uteis JA' ENCERRADOS; se o mes ainda nao tem 4, eles
+  // vao para o mes anterior inteiro. Custo aceito: nos primeiros 4 dias uteis
+  // do mes o mes corrente fica sem cenario — que e' a verdade dele, nao um
+  // defeito.
+  const uteisCorrentes = diasUteisDoMes(mesCorrente).filter((d) => d < hoje);
 
   let mes = mesCorrente;
   let ultimos = uteisCorrentes.slice(-4);
